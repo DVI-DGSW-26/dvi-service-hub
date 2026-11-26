@@ -18,7 +18,8 @@ import java.security.SecureRandom;
  * 통합 로그인을 Custom Tab(Chrome)에서 한다 — Google 은 WebView 의 Google 로그인을 막는다(400 invalid_request).
  * 허브 로그인(/api/auth/login)으로 가는 이동을 가로채 Custom Tab 으로 열고, 끝나면 허브가 com.dviind.servicehub://auth?ticket= 으로
  * 로그인 쿠키를 담은 티켓을 넘긴다. 그 티켓과 여기서 만든 verifier 를 WebView 로 /api/auth/app 에 내면 WebView 가 쿠키를 받는다
- * (apps/web/lib/session.ts 의 sealTicket). 통합 로그인 세션이 Chrome 에 있어 계정 콘솔(설정의 로그인 수단)도 Custom Tab 으로 연다
+ * (apps/web/lib/session.ts 의 sealTicket). 통합 로그인 세션이 Chrome 에 있어 계정 콘솔(설정의 로그인 수단)도 Custom Tab 으로 연다.
+ * 다른 사내 서비스 · 바깥 링크도 시스템 브라우저 대신 Custom Tab 으로 — 앱 위에 떠서 닫으면 돌아오고, 그 통합 로그인 세션을 같이 쓴다
  */
 @CapacitorPlugin(name = "AppLogin")
 public class AppLogin extends Plugin {
@@ -58,11 +59,17 @@ public class AppLogin extends Plugin {
         String path = url.getPath() == null ? "" : url.getPath();
         if (HUB_HOST.equals(host) && path.equals("/api/auth/login")) {
             verifier = Base64.encodeToString(random(32), B64);
-            openTab(url.buildUpon().appendQueryParameter("app", s256(verifier)).build());
+            openTab(url.buildUpon().appendQueryParameter("app", s256(verifier)).build(), true);
             return true;
         }
         if ("api.dvi-ind.com".equals(host) && path.contains("/account")) {
-            openTab(url);
+            openTab(url, false);
+            return true;
+        }
+        // 허브 · 통합 로그인(로그아웃은 앱 안에서 마친다) · 앱의 오류 화면(localhost) 밖의 웹 주소
+        boolean web = "https".equals(url.getScheme()) || "http".equals(url.getScheme());
+        if (web && !HUB_HOST.equals(host) && !"api.dvi-ind.com".equals(host) && !"localhost".equals(host)) {
+            openTab(url, false);
             return true;
         }
         return null;
@@ -99,19 +106,25 @@ public class AppLogin extends Plugin {
         webView.loadUrl(getBridge().getErrorUrl() + "#login");
     }
 
-    private void openTab(Uri url) {
+    /** login 이면 닫고 돌아왔을 때 로그인 안내를 띄울 수 있게 기다린다 */
+    private void openTab(Uri url, boolean login) {
+        try {
+            getActivity().startActivity(tab(url));
+            waiting = login;
+        } catch (ActivityNotFoundException e) {
+            // 브라우저가 없다 — 로그인이면 할 수 없어 안내만 한다
+            if (login) showLoginNeeded(getBridge().getWebView());
+        }
+    }
+
+    /** url 을 Custom Tab 으로 여는 Intent */
+    static Intent tab(Uri url) {
         Intent intent = new Intent(Intent.ACTION_VIEW, url);
         // 이 값이 있으면 브라우저가 Custom Tab 으로 연다 — androidx.browser 의 CustomTabsIntent 가 붙이는 것과 같다
         Bundle extras = new Bundle();
         extras.putBinder("android.support.customtabs.extra.SESSION", null);
         intent.putExtras(extras);
-        try {
-            getActivity().startActivity(intent);
-            waiting = true;
-        } catch (ActivityNotFoundException e) {
-            // 브라우저가 없다 — 로그인할 수 없어 안내만 한다
-            showLoginNeeded(getBridge().getWebView());
-        }
+        return intent;
     }
 
     private static byte[] random(int n) {
