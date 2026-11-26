@@ -1,6 +1,7 @@
 export { addDays, addMonths, dtf, eventsOn, fromIso, inMonth, monthKey, monthOf, monthTitle, monthWeeks, pad, toIso, weekdayNames } from './calendar'
 export type { Month } from './calendar'
 export { fitImage } from './image'
+export { lazyPreload, whenIdle } from './lazy'
 export { motionOff, reducedMotion } from './motion'
 export { releaseSpeed, type Trail } from './trail'
 export { KEYS, readPref, writePref } from './prefs'

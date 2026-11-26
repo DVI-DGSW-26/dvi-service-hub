@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { CalendarDays, ChevronRight } from 'lucide-react'
-import { Suspense, lazy } from 'react'
+import { Suspense, useEffect } from 'react'
 import { useNow, useClipRows, useLazyModal } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
-import { toIso } from '@/shared/lib'
+import { lazyPreload, toIso, whenIdle } from '@/shared/lib'
 import { clockTime, nowMinutes, useTitle } from '@/shared/format'
 import { isMini, type StackSize } from '@/shared/widget'
 import { scheduleQueries } from '../api/queries'
@@ -11,8 +11,8 @@ import { MiniPanel, PANEL_LINK, Panel, SMALL_BODY, SmallPanel, SourceTag, LoadEr
 import { statusOf } from '../lib/status'
 import { NowGuide, ScheduleRow } from './ScheduleRow'
 
-// 눌러서 열 때 받는다 — 첫 화면 번들에서 뺀다
-const TodayModal = lazy(() => import('./TodayModal').then((m) => ({ default: m.TodayModal })))
+// 첫 화면 번들에서 빼고 한가할 때 미리 받는다 — 처음 누를 때 받고 기다리느라 늦게 열렸다
+const TodayModal = lazyPreload(() => import('./TodayModal').then((m) => ({ default: m.TodayModal })))
 
 /** 패널에 보여줄 일정 수 — 나머지는 전체 일정 모달에서 */
 const VISIBLE = 3
@@ -25,6 +25,7 @@ const VISIBLE = 3
  */
 export function TodayPanel({ size, className = '' }: { size?: StackSize; className?: string }) {
   const modal = useLazyModal()
+  useEffect(() => whenIdle(() => void TodayModal.preload().catch(() => undefined)), [])
   const { t, f, lang } = useI18n()
   const title = useTitle()
   const date = useNow()

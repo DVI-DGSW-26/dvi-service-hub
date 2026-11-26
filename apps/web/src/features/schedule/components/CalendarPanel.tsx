@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { CalendarHeart, Maximize2 } from 'lucide-react'
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useNow, useClipRows, useLazyModal } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
-import { dtf, eventsOn, monthKey, monthOf, monthTitle, toIso } from '@/shared/lib'
+import { dtf, eventsOn, lazyPreload, monthKey, monthOf, monthTitle, toIso, whenIdle } from '@/shared/lib'
 import { longToday, shortDate, useTitle } from '@/shared/format'
 import { isMini, type StackSize } from '@/shared/widget'
 import { calendarQueries } from '../api/queries'
@@ -11,8 +11,8 @@ import type { CalendarEvent } from '@/shared/types'
 import { CountTag, MiniPanel, Panel, SMALL_BODY, SmallPanel, SourceTag, LoadError, Skeleton } from '@/shared/ui'
 import { DayDot, EventDot, MonthGrid, WeekdayRow } from './MonthGrid'
 
-// 눌러서 열 때 받는다 — 첫 화면 번들에서 뺀다
-const CalendarModal = lazy(() => import('./CalendarModal').then((m) => ({ default: m.CalendarModal })))
+// 첫 화면 번들에서 빼고 한가할 때 미리 받는다 — 처음 누를 때 받고 기다리느라 늦게 열렸다
+const CalendarModal = lazyPreload(() => import('./CalendarModal').then((m) => ({ default: m.CalendarModal })))
 
 
 /**
@@ -30,6 +30,7 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
   const { data, isPending: loading, error } = useQuery(calendarQueries.month(monthKey(month)))
   const modal = useLazyModal()
   const [start, setStart] = useState(today)
+  useEffect(() => whenIdle(() => void CalendarModal.preload().catch(() => undefined)), [])
   const events = data ?? []
   // 오늘부터 이달 끝까지. 아래 줄은 높이가 늘 같도록 가장 가까운 하나만 쓰고 나머지는 '외 n건' 으로 — 전체는 크게 보기에서
   const [next, ...later] = events.filter((e) => (e.end ?? e.date) >= today) as [CalendarEvent?, ...CalendarEvent[]]
