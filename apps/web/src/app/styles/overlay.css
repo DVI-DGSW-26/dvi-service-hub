@@ -75,6 +75,11 @@
     .modal[open] {
       animation: sheet-in 380ms cubic-bezier(0.32, 0.72, 0, 1);
     }
+    /* 뒤 막은 어둡게만 — 펼침 메뉴 시트와 같다. 시트가 거의 다 덮어 흐림은 위 틈에만 보이는데, 막이 옅어지는 동안 화면 전체를 매 프레임 다시 흐려 첫 열기가 끊겼다 */
+    .modal::backdrop {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
     .modal[open] > :is(.glass-chrome, .glass-strong)::before {
       animation-duration: 380ms;
     }
