@@ -115,5 +115,16 @@
       <!-- capacitor.config.ts 의 server.url 과 같은 주소 — 옮기면 둘 다 고친다 -->
       <button type="button" class="btn" onclick="location.href = 'https://service-hub.dvi-ind.com/'">다시 시도</button>
     </main>
+    <!-- #login: 로그인 창(Custom Tab)을 닫고 돌아왔다(AppLogin). 이 화면이 떠 있을 때 붙으면 다시 읽지 않아 hashchange 로도 본다 -->
+    <script>
+      const showLogin = () => {
+        if (location.hash !== '#login') return
+        document.querySelector('h1').textContent = '로그인이 필요해요'
+        document.querySelector('p').textContent = '로그인하면 허브가 열려요.'
+        document.querySelector('.btn').textContent = '로그인'
+      }
+      showLogin()
+      addEventListener('hashchange', showLogin)
+    </script>
   </body>
 </html>

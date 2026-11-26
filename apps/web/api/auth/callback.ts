@@ -13,7 +13,7 @@
  * 입사자도 허브에는 들어와서 "부서가 지정되지 않았다"는 안내를 봐야 한다.
  * 빈 화면이나 403 은 본인에게 고장으로 보인다.
  */
-import { AUTH_COOKIE, authCookie, buildCookie, readCookie, verifySession } from '../../lib/session.js';
+import { APP_RETURN, AUTH_COOKIE, authCookie, buildCookie, readCookie, sealTicket, verifySession } from '../../lib/session.js';
 import { configError, decodeJwt, discover, htmlError, redirect, safePath,
   type JwtClaims, type OidcMetadata, type PendingLogin } from '../../lib/oidc.js';
 import { sessionCookies, type TokenResponse } from '../../lib/keycloak.js';
@@ -32,6 +32,7 @@ function retryExpiredLogin(url: URL, pending: PendingLogin | null, clearPending:
   const login = new URL('/api/auth/login', url.origin);
   login.searchParams.set('next', safePath(pending?.next));
   if (pending?.action) login.searchParams.set('action', pending.action);
+  if (pending?.app) login.searchParams.set('app', pending.app);
   login.searchParams.set('retried', '1');
   return redirect(login.toString(), clearPending);
 }
@@ -47,6 +48,17 @@ function withActionResult(pending: PendingLogin, status: string | null, origin: 
     dest.searchParams.set('kc_action_status', status);
   }
   return dest.toString();
+}
+
+/**
+ * 로그인을 마치고 dest 로 보낸다. 앱이 Custom Tab 에서 시작한 로그인이면 쿠키를 여기(Chrome)에 심지 않고
+ * 티켓에 담아 앱으로 넘긴다 — 앱 WebView 가 /api/auth/app 에서 받는다 (lib/session.ts)
+ */
+async function finish(pending: PendingLogin, dest: string, cookies: string[], secret: string): Promise<Response> {
+  const clearPending = buildCookie(authCookie(pending.state), '', 0);
+  if (!pending.app) return redirect(dest, ...cookies, clearPending);
+  const { pathname, search, hash } = new URL(dest);
+  return redirect(`${APP_RETURN}?ticket=${await sealTicket(cookies, pathname + search + hash, pending.app, secret)}`, clearPending);
 }
 
 export default async function handler(req: Request): Promise<Response> {
@@ -67,7 +79,7 @@ export default async function handler(req: Request): Promise<Response> {
     // 설정에서 보낸 일(kc_action)을 취소 · 실패한 것이면 로그인은 그대로 두고 설정으로 돌아간다
     const status = url.searchParams.get('kc_action_status');
     if (status && pending?.action) {
-      return redirect(withActionResult(pending, status, url.origin), clearPending);
+      return finish(pending, withActionResult(pending, status, url.origin), [], secret);
     }
     const retry = retryExpiredLogin(url, pending, clearPending);
     if (retry) return retry;
@@ -145,9 +157,5 @@ export default async function handler(req: Request): Promise<Response> {
 
   // 세션은 짧게 만들고 refresh token 으로 늘린다 (lib/keycloak.ts)
   const { cookies } = await sessionCookies(token, claims, access, secret);
-  return redirect(
-    withActionResult(pending, url.searchParams.get('kc_action_status'), url.origin),
-    ...cookies,
-    clearPending,
-  );
+  return finish(pending, withActionResult(pending, url.searchParams.get('kc_action_status'), url.origin), cookies, secret);
 }

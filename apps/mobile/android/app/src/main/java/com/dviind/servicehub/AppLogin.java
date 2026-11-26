@@ -1,0 +1,130 @@
+package com.dviind.servicehub;
+
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.util.Base64;
+import android.webkit.WebView;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.WebViewListener;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+
+/**
+ * 통합 로그인을 Custom Tab(Chrome)에서 한다 — Google 은 WebView 의 Google 로그인을 막는다(400 invalid_request).
+ * 허브 로그인(/api/auth/login)으로 가는 이동을 가로채 Custom Tab 으로 열고, 끝나면 허브가 com.dviind.servicehub://auth?ticket= 으로
+ * 로그인 쿠키를 담은 티켓을 넘긴다. 그 티켓과 여기서 만든 verifier 를 WebView 로 /api/auth/app 에 내면 WebView 가 쿠키를 받는다
+ * (apps/web/lib/session.ts 의 sealTicket). 통합 로그인 세션이 Chrome 에 있어 계정 콘솔(설정의 로그인 수단)도 Custom Tab 으로 연다
+ */
+@CapacitorPlugin(name = "AppLogin")
+public class AppLogin extends Plugin {
+
+    private static final String HUB_HOST = "service-hub.dvi-ind.com";
+    private static final int B64 = Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP;
+
+    /** 진행 중인 로그인의 verifier. 앱이 그사이 닫혔으면 사라지지만, 다시 열 때 허브가 로그인을 새로 시작한다 */
+    private String verifier;
+    /** Custom Tab 을 열어 두었다 — 티켓 없이 돌아오면 닫은 것이다 */
+    private boolean waiting;
+    /** 로그인 창을 닫았고 허브 화면이 없다 — 허브가 뜰 때까지 오류 화면 대신 로그인 안내를 띄운다 */
+    private boolean loginNeeded;
+    /** 마지막으로 다 뜬 화면 주소 */
+    private String loaded;
+
+    private final WebViewListener pages = new WebViewListener() {
+        @Override
+        public void onPageLoaded(WebView webView) {
+            loaded = webView.getUrl();
+            if (loaded != null && loaded.startsWith("https://" + HUB_HOST)) loginNeeded = false;
+            // 가로챈 이동을 Capacitor 가 오류로 보고 띄운 오류 화면 — 앱이 돌아온 뒤에 늦게 와 로그인 안내를 덮는다
+            else if (loginNeeded && getBridge().getErrorUrl().equals(loaded)) showLoginNeeded(webView);
+        }
+    };
+
+    @Override
+    protected void handleOnStart() {
+        // load() 에서 걸면 Capacitor 가 그 뒤 듣는 목록을 통째로 바꿔 빠진다
+        getBridge().removeWebViewListener(pages);
+        getBridge().addWebViewListener(pages);
+    }
+
+    @Override
+    public Boolean shouldOverrideLoad(Uri url) {
+        String host = url.getHost();
+        String path = url.getPath() == null ? "" : url.getPath();
+        if (HUB_HOST.equals(host) && path.equals("/api/auth/login")) {
+            verifier = Base64.encodeToString(random(32), B64);
+            openTab(url.buildUpon().appendQueryParameter("app", s256(verifier)).build());
+            return true;
+        }
+        if ("api.dvi-ind.com".equals(host) && path.contains("/account")) {
+            openTab(url);
+            return true;
+        }
+        return null;
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        Uri data = intent.getData();
+        if (data == null || !"com.dviind.servicehub".equals(data.getScheme()) || !"auth".equals(data.getHost())) return;
+        waiting = false;
+        String ticket = data.getQueryParameter("ticket");
+        WebView webView = getBridge().getWebView();
+        if (ticket == null || verifier == null) {
+            showLoginNeeded(webView);
+            return;
+        }
+        String body = "ticket=" + Uri.encode(ticket) + "&verifier=" + Uri.encode(verifier);
+        verifier = null;
+        webView.postUrl("https://" + HUB_HOST + "/api/auth/app", body.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Override
+    protected void handleOnResume() {
+        if (!waiting) return;
+        waiting = false;
+        // 로그인을 마쳤으면 handleOnNewIntent 가 먼저 와 waiting 이 꺼져 있다. 보던 허브 화면이 있으면 그대로 둔다
+        if (loaded != null && loaded.startsWith("https://" + HUB_HOST)) return;
+        loginNeeded = true;
+        showLoginNeeded(getBridge().getWebView());
+    }
+
+    /** 앱의 오류 화면(www/index.html)을 로그인 안내로 — 버튼을 누르면 허브를 다시 열어 로그인이 다시 시작된다 */
+    private void showLoginNeeded(WebView webView) {
+        webView.loadUrl(getBridge().getErrorUrl() + "#login");
+    }
+
+    private void openTab(Uri url) {
+        Intent intent = new Intent(Intent.ACTION_VIEW, url);
+        // 이 값이 있으면 브라우저가 Custom Tab 으로 연다 — androidx.browser 의 CustomTabsIntent 가 붙이는 것과 같다
+        Bundle extras = new Bundle();
+        extras.putBinder("android.support.customtabs.extra.SESSION", null);
+        intent.putExtras(extras);
+        try {
+            getActivity().startActivity(intent);
+            waiting = true;
+        } catch (ActivityNotFoundException e) {
+            // 브라우저가 없다 — 로그인할 수 없어 안내만 한다
+            showLoginNeeded(getBridge().getWebView());
+        }
+    }
+
+    private static byte[] random(int n) {
+        byte[] b = new byte[n];
+        new SecureRandom().nextBytes(b);
+        return b;
+    }
+
+    private static String s256(String s) {
+        try {
+            return Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.US_ASCII)), B64);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e); // Android 는 SHA-256 을 늘 갖고 있다
+        }
+    }
+}

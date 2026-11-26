@@ -88,6 +88,8 @@ public class AppUpdatePlugin extends Plugin {
                     session.fsync(out);
                 }
                 listen(call);
+                // 확인 창 없이 깔리면 앱이 바로 닫힌다 — 로그인 쿠키를 먼저 디스크에 쓴다(MainActivity.onPause 와 같은 이유)
+                CookieManager.getInstance().flush();
                 Intent status = new Intent(ACTION).setPackage(getContext().getPackageName());
                 int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? PendingIntent.FLAG_MUTABLE : 0);
                 session.commit(PendingIntent.getBroadcast(getContext(), id, status, flags).getIntentSender());

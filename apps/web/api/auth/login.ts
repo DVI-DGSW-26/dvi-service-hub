@@ -7,7 +7,7 @@
  * ?action= 이 있으면 Keycloak 에 kc_action 으로 넘긴다 (Application Initiated Action) — 설정 화면의
  * 비밀번호 변경 · OTP 등록 · 패스키 등록 · 삭제. 이미 로그인돼 있으면 Keycloak 이 그 화면만 띄우고 돌려보낸다.
  */
-import { AUTH_COOKIE, authCookie, buildCookie, signSession } from '../../lib/session.js';
+import { AUTH_COOKIE, CHALLENGE, authCookie, buildCookie, signSession } from '../../lib/session.js';
 import { configError, discover, pkceChallenge, randomString, redirect, safePath, type PendingLogin }
   from '../../lib/oidc.js';
 
@@ -40,6 +40,9 @@ export default async function handler(req: Request): Promise<Response> {
   const action = requested && ACTION.test(requested) ? requested : undefined;
   // callback 이 authentication_expired 로 다시 보낸 것 — 한 번만 다시 시작하게 표시해 둔다
   const retried = url.searchParams.get('retried') === '1' || undefined;
+  // 휴대폰 앱이 Custom Tab 으로 연 로그인 — callback 이 쿠키 대신 티켓을 앱으로 넘긴다 (lib/session.ts)
+  const requestedApp = url.searchParams.get('app');
+  const app = requestedApp && CHALLENGE.test(requestedApp) ? requestedApp : undefined;
 
   const state = randomString(24);
   const nonce = randomString(24);
@@ -47,7 +50,7 @@ export default async function handler(req: Request): Promise<Response> {
 
   // 로그인 진행 상태는 10분만 유효하다
   const pending = await signSession(
-    { state, nonce, verifier, next, action, retried, exp: Math.floor(Date.now() / 1000) + 600 } satisfies PendingLogin,
+    { state, nonce, verifier, next, action, retried, app, exp: Math.floor(Date.now() / 1000) + 600 } satisfies PendingLogin,
     secret,
     AUTH_COOKIE,
   );
