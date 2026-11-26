@@ -11,7 +11,7 @@ import { FIT, clampView, zoomAt, type View } from './zoom'
 const TAP_SCALE = 2.5
 
 /**
- * 그림 크게 보기 — 화면 가득 검은 바탕에 그림 전체를 띄운다. 두 손가락으로 벌리거나 두 번 누르면(마우스는 휠 · 더블클릭) 키우고, 키운 뒤 끌어서 옮긴다.
+ * 그림 크게 보기 — 화면 가득 검은 바탕에 그림 전체를 띄운다. 그림 밖 빈 곳을 누르면 닫힌다. 두 손가락으로 벌리거나 두 번 누르면(마우스는 휠 · 더블클릭) 키우고, 키운 뒤 끌어서 옮긴다.
  * 앱(WebView)은 페이지 확대가 꺼져 있어 직접 받는다. 모달 시트 안에서 열어도 body 에 띄운다 — DOM 으로 시트 안에 있으면 시트의 끌어 내리기 · 스크롤 막기가 손가락을 가져간다
  */
 export function ImageViewer({ src, onClose }: { src: string; onClose: () => void }) {
@@ -20,6 +20,10 @@ export function ImageViewer({ src, onClose }: { src: string; onClose: () => void
   const boxRef = useRef<HTMLDivElement>(null)
   const imgRef = useRef<HTMLImageElement>(null)
   useBackToClose(true, onClose)
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  })
 
   useEffect(() => {
     const d = ref.current
@@ -44,6 +48,8 @@ export function ImageViewer({ src, onClose }: { src: string; onClose: () => void
     // 누른 자리 — 10px 넘게 움직였으면 누르기가 아니다
     let down = { x: 0, y: 0 }
     let moved = false
+    // 이미지 밖 빈 곳을 눌렀다 — 떼면 닫는다. 떼는 이벤트는 setPointerCapture 로 늘 칸(box)에 오니 누를 때 본다
+    let onBlank = false
     let lastTap = { t: 0, x: 0, y: 0 }
     const pinch = () => {
       const [a, b] = [...pts.values()]
@@ -56,6 +62,7 @@ export function ImageViewer({ src, onClose }: { src: string; onClose: () => void
       if (pts.size === 1) {
         down = at(e)
         moved = false
+        onBlank = e.target !== img
       }
     }
     const onMove = (e: PointerEvent) => {
@@ -80,6 +87,10 @@ export function ImageViewer({ src, onClose }: { src: string; onClose: () => void
       const single = pts.size === 1
       pts.delete(e.pointerId)
       if (!p || !single || moved) return
+      if (onBlank) {
+        close.current()
+        return
+      }
       // 두 번 누르기 — 키웠으면 맞춤으로, 아니면 누른 자리를 키운다
       if (e.timeStamp - lastTap.t < 300 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 30) {
         set(v.s > 1 ? FIT : zoomAt(v, TAP_SCALE, p.x, p.y), true)
