@@ -1,10 +1,10 @@
-import { ChevronRight, Zap } from 'lucide-react'
+import { ChevronRight, LoaderCircle, Zap } from 'lucide-react'
 import { Suspense, useState, type MouseEvent } from 'react'
 import { quickLinks } from '../lib/quickLinks'
 import { isMini, type StackSize } from '@/shared/widget'
 import type { QuickLink } from '@/shared/types'
 import { useI18n } from '@/shared/i18n'
-import { appUrlOf, openLink, savedChoice } from '../lib/openApp'
+import { appUrlOf, openLink, savedChoice, type OpenWith } from '../lib/openApp'
 import { OpenWithModal } from './OpenWithModal'
 import { Icon, Panel, SmallPanel } from '@/shared/ui'
 import { useClipRows, useLazyModal } from '@/shared/hooks'
@@ -18,12 +18,23 @@ export function QuickLinksPanel({ size, className = '' }: { size?: StackSize; cl
   const org = useLazyModal()
   const ask = useLazyModal()
   const [asking, setAsking] = useState<QuickLink>()
+  /** 앱 · 새 탭으로 여는 중인 바로가기 id — 앱 전환 · Custom Tab 이 뜨기까지 아무 표시가 없었다 */
+  const [opening, setOpening] = useState<string>()
   const rows = useClipRows<HTMLUListElement>(!!size)
+
+  const open = (q: QuickLink, how: OpenWith) => {
+    setOpening(q.id)
+    void openLink(q, how).finally(() => setOpening(undefined))
+  }
+  /** 바로가기 아이콘 — 여는 중이면 도는 표시 */
+  const icon = (q: QuickLink, className: string) =>
+    opening === q.id ? <LoaderCircle className={`${className} animate-spin`} aria-hidden="true" /> : <Icon name={q.icon} className={className} strokeWidth={2} />
 
   const linkProps = (q: QuickLink) => ({
     href: q.url,
     ...(isExternal(q.url) ? { target: '_blank', rel: 'noreferrer' } : {}),
     ...(q.modal && { 'aria-haspopup': 'dialog' as const }),
+    'aria-busy': opening === q.id || undefined,
     // 창으로 여는 바로가기(조직도)는 홈에서 바로, 이 기기에 앱이 있는 바로가기는 앱부터(ask 면 먼저 묻기)
     // — 새 탭 열기(가운데 · Ctrl 누르기)는 그대로 웹 주소로 간다
     onClick: (e: MouseEvent) => {
@@ -34,7 +45,7 @@ export function QuickLinksPanel({ size, className = '' }: { size?: StackSize; cl
       } else if (appUrlOf(q)) {
         e.preventDefault()
         const how = q.ask ? savedChoice(q.id) : 'app'
-        if (how) openLink(q, how)
+        if (how) open(q, how)
         else {
           setAsking(q)
           ask.show()
@@ -49,7 +60,7 @@ export function QuickLinksPanel({ size, className = '' }: { size?: StackSize; cl
           <OrgChartModal key={org.key} open={org.open} onClose={org.close} />
         </Suspense>
       )}
-      {asking && <OpenWithModal key={ask.key} link={asking} open={ask.open} onClose={ask.close} />}
+      {asking && <OpenWithModal key={ask.key} link={asking} open={ask.open} onOpen={(how) => open(asking, how)} onClose={ask.close} />}
     </>
   )
 
@@ -66,7 +77,7 @@ export function QuickLinksPanel({ size, className = '' }: { size?: StackSize; cl
                 title={q.title}
                 className="grid h-full place-items-center rounded-2xl bg-accent-soft text-accent ring-1 ring-line transition-[background-color,color,scale] duration-200 hover:bg-accent-fill hover:text-white active:scale-95"
               >
-                <Icon name={q.icon} className="size-6" strokeWidth={2} />
+                {icon(q, 'size-6')}
               </a>
             </li>
           ))}
@@ -88,7 +99,7 @@ export function QuickLinksPanel({ size, className = '' }: { size?: StackSize; cl
                 className="group flex h-full flex-col items-center justify-center gap-1.5 rounded-2xl transition-[scale] duration-200 active:scale-95"
               >
                 <span className="grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent ring-1 ring-line transition-colors group-hover:bg-accent-fill group-hover:text-white">
-                  <Icon name={q.icon} className="size-6" strokeWidth={2} />
+                  {icon(q, 'size-6')}
                 </span>
                 <span className="max-w-full truncate text-xs font-semibold">{q.title}</span>
               </a>
@@ -113,7 +124,7 @@ export function QuickLinksPanel({ size, className = '' }: { size?: StackSize; cl
                 title={q.title}
                 className="grid h-full place-items-center rounded-2xl bg-accent-soft text-accent ring-1 ring-line transition-[background-color,color,scale] duration-200 hover:bg-accent-fill hover:text-white active:scale-95"
               >
-                <Icon name={q.icon} className="size-6" strokeWidth={2} />
+                {icon(q, 'size-6')}
               </a>
             </li>
           ))}
@@ -137,7 +148,7 @@ export function QuickLinksPanel({ size, className = '' }: { size?: StackSize; cl
               className={`group flex h-full items-center gap-3 rounded-2xl bg-subtle p-3 ${wide ? 'py-2.5' : `@max-[380px]:justify-center ${size ? '' : 'max-sm:flex-col max-sm:items-start max-sm:gap-2.5'}`} tall:flex-col tall:items-start tall:justify-between tall:p-4 ring-1 ring-line transition-[background-color,box-shadow,scale] duration-200 hover:bg-raised hover:ring-fg/15 active:scale-[0.97]`}
             >
               <span className="grid size-10 flex-none place-items-center rounded-xl tall:size-12 bg-accent-soft text-accent transition-colors group-hover:bg-accent-fill group-hover:text-white">
-                <Icon name={q.icon} className="size-5" strokeWidth={2} />
+                {icon(q, 'size-5')}
               </span>
               <span className={`min-w-0 max-w-full ${wide ? '' : '@max-[380px]:sr-only'}`}>
                 <span className="block truncate text-[15px] font-bold tall:text-base">{q.title}</span>
