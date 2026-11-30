@@ -233,6 +233,12 @@ function hubRoute(method: string, path: string, params: Params, input: Record<st
     return ok(page, '소식 조회 성공')
   }
 
+  // 설정 › 내 정보의 부서 — empty 면 서버가 부서를 정하지 못한 경우(빈 객체)
+  if (method === 'get' && path === '/account/profile') {
+    if (scenarios.has('error')) throw new HttpError(502, 'ACCOUNT_UNAVAILABLE', '계정 서버에 연결하지 못했습니다.')
+    return ok(empty ? {} : { department: '기업부설연구소' }, '내 부서 조회 성공')
+  }
+
   // 설정 › 로그인 수단 — 서버에 요청 중인 API (docs/bd.md 3.1). 운영에는 아직 없다
   if (method === 'get' && path === '/account/credentials') {
     if (scenarios.has('error')) throw new HttpError(500, 'UNKNOWN', '서버 오류가 발생했습니다.')

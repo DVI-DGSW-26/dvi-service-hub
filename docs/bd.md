@@ -48,6 +48,10 @@ access token 이 없으므로, 서버가 **서비스 계정(client credentials)�
 
 ### 2.1 `GET /account/profile`
 
+2026-11-27 서버 회신: 이 방식(서버 API)으로 만들어 운영에 배포했다. 토큰 방식(아래 '다른 길')은 하지 않는다.
+부서를 정하지 못하면 `data` 가 `{}` 다. 오류는 401 `UNAUTHORIZED` · 503 `ACCOUNT_NOT_CONFIGURED` · 502 `ACCOUNT_REJECTED` ·
+404 `ACCOUNT_NOT_FOUND` · 502 `ACCOUNT_UNAVAILABLE`. 화면은 `features/account` 의 `useDepartment` 로 읽는다.
+
 ```json
 { "department": "연구개발팀" }
 ```
@@ -168,3 +172,4 @@ Keycloak 쪽 확인 **[정해 주세요]**:
 | --- | --- |
 | 2026-11-16 | 처음 씀 |
 | 2026-11-16 | 3장: 바꾸기 · 등록 · 삭제는 kc_action 으로(서버 API 불필요). 목록을 credential 단위(id · label · provider · 등록 일시)로 |
+| 2026-11-27 | 2.1: 서버가 API 방식으로 배포했다(회신 반영) |

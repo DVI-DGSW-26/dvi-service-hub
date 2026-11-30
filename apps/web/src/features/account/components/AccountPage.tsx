@@ -9,6 +9,7 @@ import { hrefOf } from '@/shared/hooks'
 import type { PortalTheme } from '@/features/theme'
 import { ACCOUNT_URL } from '../lib/account'
 import { LogoutConfirm } from './LogoutConfirm'
+import { useDepartment } from '../hooks/useDepartment'
 import { useI18n } from '@/shared/i18n'
 import { hasNoDepartment } from '@/shared/lib'
 import type { Me } from '@/shared/types'
@@ -135,6 +136,7 @@ export function AccountPage({ me, loading, services, theme, onCustomize }: Accou
 /** 이름 · 이메일 · 부서. 바꾸는 일은 관리팀 몫이라 보기만 한다 */
 function ProfileCard({ me, loading }: { me: Me | null; loading: boolean }) {
   const { t, f } = useI18n()
+  const dept = useDepartment()
   if (loading) {
     return (
       <section className="glass rounded-3xl p-6 sm:p-8" role="status" aria-label={t.account.profile.loading}>
@@ -167,9 +169,18 @@ function ProfileCard({ me, loading }: { me: Me | null; loading: boolean }) {
   }
 
   const noDept = hasNoDepartment(me)
-  // 부서는 아직 토큰에 실려 오지 않는다 — 재직자면 '준비 중', employee 가 없으면 정말 미지정
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- 빈 문자열 부서도 아직 없는 것으로 본다
-  const department = me.department || (noDept ? t.account.profile.unassigned : <span className="font-normal text-muted">{t.common.comingSoon}</span>)
+  // 부서 이름은 허브 서버가 준다. 서버가 정하지 못했으면 미지정, 못 받았으면 그렇다고만
+  const department =
+    dept.department ??
+    (dept.loading ? <SkeletonText className="h-4 w-20" />
+    : dept.failed ? <span className="font-normal text-muted">{t.common.loadError}</span>
+    : t.account.profile.unassigned)
+  // 이름 아래 배지 — 재직자가 아니면(employee 없음) 부서 이름이 없을 때 미지정 경고
+  const badge =
+    dept.department ? <Badge tone="accent">{dept.department}</Badge>
+    : noDept ? <Badge tone="warn">{t.account.profile.noDepartment}</Badge>
+    : dept.loading ? <Skeleton className="h-6 w-16 rounded-md" />
+    : <Badge tone="accent">{t.account.profile.defaultDepartment}</Badge>
 
   return (
     <section aria-labelledby="profile-name" className="glass rounded-3xl p-6 sm:p-8">
@@ -186,11 +197,7 @@ function ProfileCard({ me, loading }: { me: Me | null; loading: boolean }) {
           </h2>
           <p className="mt-1 truncate text-[15px] text-muted">{me.email}</p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {noDept ? (
-              <Badge tone="warn">{t.account.profile.noDepartment}</Badge>
-            ) : (
-              <Badge tone="accent">{me.department ?? t.account.profile.defaultDepartment}</Badge>
-            )}
+            {badge}
             <Badge tone="ok">{t.account.profile.signedIn}</Badge>
           </div>
         </div>
