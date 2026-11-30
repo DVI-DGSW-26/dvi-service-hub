@@ -161,18 +161,54 @@ export interface QuickLink {
   modal?: 'org'
 }
 
-/** 회사 캘린더 한 줄 (GET /calendar) — 플로우 방의 일정을 한 건당 한 줄로 */
-export interface CalendarEvent {
+/** 허브에서 올리는 경조사 · 행사의 종류 — 행사 · 경사 · 조사 */
+export type CalendarEntryKind = 'EVENT' | 'CONGRATS' | 'CONDOLENCE'
+
+/** 경조사 · 행사 한 건 (GET /calendar/manual) */
+export interface CalendarEntry {
+  /** 숫자로 된 문자열 */
   id: string
-  kind: 'event'
+  kind: CalendarEntryKind
+  title: string
+  /** 첫날 YYYY-MM-DD */
+  date: string
+  /** 여러 날에 걸친 것의 끝나는 날. 하루짜리면 없다 */
+  end?: string
+  /** 장소 · 시간 같은 자세한 내용(줄바꿈이 든 일반 글자). 없으면 없다 */
+  body?: string
+  url?: string
+}
+
+/** POST /calendar/manual — 빈 값은 null 로 보낸다 */
+export interface CalendarEntryInput {
+  kind: CalendarEntryKind
+  title: string
+  date: string
+  end: string | null
+  body: string | null
+  url: string | null
+}
+
+/**
+ * 회사 캘린더 한 줄 — 플로우 방의 일정(GET /calendar, source flow)과 허브의 경조사 · 행사(GET /calendar/manual, source hub)를 합친 것.
+ * 한 건당 한 줄
+ */
+export interface CalendarEvent {
+  /** 플로우는 서버 id 그대로, 허브는 hub- 를 붙인다(두 목록의 id 가 겹치지 않게) */
+  id: string
+  kind: 'event' | CalendarEntryKind
   title: string
   /** 첫날 YYYY-MM-DD */
   date: string
   /** 여러 날 일정의 끝나는 날. 하루짜리면 없다 */
   end?: string
-  source: 'flow'
+  source: 'flow' | 'hub'
   /** #RRGGBB */
   color?: string
+  /** 허브 것만 — 지울 때 쓰는 서버 id */
+  entryId?: string
+  body?: string
+  url?: string
 }
 
 /** 팀 아래 담당 하나. 그 아래 담당이 더 있으면 units (예: 생산관리 → AL압출 · 정밀가공) */
@@ -199,15 +235,12 @@ export interface OrgChart {
 
 /**
  * 로그인 수단 하나 (Keycloak credential). 날짜 · 시각은 따로 온다 (명세 1.3).
- * 요청 중인 API — docs/bd.md 3.1
  */
 export interface Credential {
   /** Keycloak credential id — 삭제(delete_credential:<id>)에 쓴다 */
   id: string
   /** 등록할 때 붙인 이름. 없으면 칸이 빠진다 */
   label?: string
-  /** 패스키를 만든 곳 ('Google Password Manager' · 'Windows Hello' 등). 모르면 칸이 빠진다 */
-  provider?: string
   /** YYYY-MM-DD */
   createdDate: string
   /** HH:mm */
@@ -218,6 +251,30 @@ export interface Credential {
 export interface AccountProfile {
   /** Keycloak 부서 그룹의 표시 이름. 정할 수 없으면 칸이 빠진다 */
   department?: string
+}
+
+/** GET /account/sessions — 로그인한 기기 한 곳. 날짜 · 시각은 한국 시간 */
+export interface AccountSession {
+  /** Keycloak 세션 id */
+  id: string
+  /** 모르면 desktop */
+  device: 'desktop' | 'mobile'
+  /** Windows · Android · iOS · macOS · ChromeOS · Linux. 모르면 칸이 빠진다 */
+  os?: string
+  /** Edge · Chrome · Safari · Samsung Internet · Whale 등. 모르면 칸이 빠진다 */
+  browser?: string
+  /** 없으면 빈 문자열 */
+  ip: string
+  /** ip 가 사내망 대역 안이면 true */
+  internal: boolean
+  /** 로그인한 시각 YYYY-MM-DD · HH:mm */
+  startDate: string
+  startTime: string
+  /** 마지막 활동 YYYY-MM-DD · HH:mm */
+  lastDate: string
+  lastTime: string
+  /** 지금 이 브라우저의 세션 */
+  current: boolean
 }
 
 /** GET /account/credentials — 내 로그인 수단 */

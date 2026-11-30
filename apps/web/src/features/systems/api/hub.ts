@@ -1,4 +1,4 @@
-// 허브 서버의 기존 API — 서비스 목록 · 내 즐겨찾기 · 최근 사용 · 서비스 관리. 플로우 글은 features/flow
+// 허브 서버의 기존 API — 서비스 목록 · 최근 사용 · 서비스 관리. 플로우 글은 features/flow
 // feat/flow-posts 브랜치의 src/api.ts(fetch)를 axios 로 옮긴 것이다. 경로 · 모양은 그대로다.
 
 import type { AuthMode, Service, ServiceLink } from '../lib/services'
@@ -64,15 +64,13 @@ export async function fetchServices({ signal }: Opts = {}): Promise<Service[]> {
 export interface HubMe {
   /** "서비스 관리" 버튼을 보여줄지. 실제 차단은 서버가 한다 */
   admin: boolean
-  favorites: string[]
+  /** 쓰기 권한 — notice:write · maintenance:write · calendar:write. 모르는 값은 무시한다 */
+  permissions: string[]
   recent: string[]
 }
 
 export const meApi = {
   get: ({ signal }: Opts = {}) => hubApi.get<HubMe>('/me', { signal }),
-  addFavorite: (serviceId: string) => hubApi.put(`/me/favorites/${seg(serviceId)}`),
-  removeFavorite: (serviceId: string) => hubApi.delete(`/me/favorites/${seg(serviceId)}`),
-  importFavorites: (ids: string[]) => hubApi.post('/me/favorites/import', { ids }),
   markRecent: (serviceId: string) => hubApi.post(`/me/recent/${seg(serviceId)}`),
 }
 

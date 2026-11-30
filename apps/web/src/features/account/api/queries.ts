@@ -28,11 +28,17 @@ export const accountQueries = {
       staleTime: 5 * 60_000,
     }),
 
-  /** 내 로그인 수단. 서버에 API 가 아직 없어 운영에서는 404 — 화면은 목록 없이 변경 · 등록만 보여준다 */
+  /** 내 로그인 수단 (GET /account/credentials). 못 받아도 변경 · 등록 버튼은 쓸 수 있다 */
   credentials: () =>
     queryOptions({
       queryKey: ['account', 'credentials'],
       queryFn: ({ signal }) => accountApi.credentials({ signal }),
-      retry: false,
+    }),
+
+  /** 로그인한 기기 (GET /account/sessions). 설정 화면을 열 때마다 새로 받는다 */
+  sessions: () =>
+    queryOptions({
+      queryKey: ['account', 'sessions'],
+      queryFn: ({ signal }) => accountApi.sessions({ signal }),
     }),
 }

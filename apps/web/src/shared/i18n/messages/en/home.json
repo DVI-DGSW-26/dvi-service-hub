@@ -3,8 +3,7 @@
     "lead": "Everything you need for work, all in one place.",
     "greetingLoading": "Loading greeting",
     "schedule": { "one": "{count} event today", "other": "{count} events today" },
-    "maintenance": { "one": "{count} maintenance update", "other": "{count} maintenance updates" },
-    "favorites": { "one": "{count} favorite", "other": "{count} favorites" }
+    "maintenance": { "one": "{count} maintenance update", "other": "{count} maintenance updates" }
   },
   "notice": {
     "label": "Company notice",
@@ -48,12 +47,7 @@
   "systems": {
     "title": "Systems",
     "total": { "one": "{count} total", "other": "{count} total" },
-    "filterLabel": "Services to show",
-    "all": "All",
-    "favorites": "Favorites {count}",
     "loading": "Loading systems",
-    "noFavorites": "No favorites yet.",
-    "noFavoritesHint": "Tap the star on any card to add one.",
     "noAccess": "No services are available for this account.",
     "pages": "System pages",
     "mobileAll": { "one": "See all {count} system", "other": "See all {count} systems" },

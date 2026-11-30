@@ -1,5 +1,4 @@
 import { LayoutGrid } from 'lucide-react'
-import { useState } from 'react'
 import { hrefOf } from '@/shared/hooks'
 import type { Service } from '../lib/services'
 import { markUsed } from '../api/queries'
@@ -8,21 +7,17 @@ import { isMini, type StackSize } from '@/shared/widget'
 import { CardPages } from './CardPages'
 import { ServiceCard, ServiceLogo } from './ServiceCard'
 import { ServiceCardSkeleton } from './ServiceSkeleton'
-import { CountTag, Panel, SmallPanel, Segmented, Skeleton, SkeletonText } from '@/shared/ui'
+import { CountTag, Panel, SmallPanel, Skeleton, SkeletonText } from '@/shared/ui'
 
 interface SystemsPanelProps {
   /** 로그인 정보(권한)를 받는 중 — 목록이 권한으로 걸러지기 전이라 카드 대신 자리만 */
   loading?: boolean
   /** 권한으로 거른 목록 (/api/auth/me 의 realm · svc 역할과 services.ts 의 access 를 맞춰 본다) */
   services: Service[]
-  favorites: string[]
-  onToggleFavorite: (id: string) => void
   /** 좁은 화면 크기 — 작게는 로고 네 개, 크게면 휴대폰에서도 카드를 모두 */
   stack?: StackSize
   className?: string
 }
-
-type Filter = 'all' | 'favorites'
 
 /** 실제 서비스 수와 비슷하게 */
 const SKELETON_COUNT = 10
@@ -67,14 +62,10 @@ function Tile({ service: s, named, bare = false }: { service: Service; named: bo
   )
 }
 
-export function SystemsPanel({ loading = false, services, favorites, onToggleFavorite, stack, className = '' }: SystemsPanelProps) {
-  const [filter, setFilter] = useState<Filter>('all')
+export function SystemsPanel({ loading = false, services, stack, className = '' }: SystemsPanelProps) {
   const { t, f, rich } = useI18n()
-  const favCount = services.filter((s) => favorites.includes(s.id)).length
-  // 전체 = 내 권한으로 쓸 수 있는 것 전부(권한 없는 서비스는 보여 주지 않는다)
-  const list = filter === 'all' ? services : services.filter((s) => favorites.includes(s.id))
 
-  // 작은 칸 — 로고(넓게 4×2 는 이름까지)를 칸마다 정해진 수씩 페이지로, 옆 · 위아래로 쓸어 넘긴다(점은 자리가 없어 없다). services 는 App 이 즐겨찾기를 앞에 둬서(sortByFavorite) 넘긴다
+  // 작은 칸 — 로고(넓게 4×2 는 이름까지)를 칸마다 정해진 수씩 페이지로, 옆 · 위아래로 쓸어 넘긴다(점은 자리가 없어 없다)
   const small = stack && stack in SMALL ? SMALL[stack as keyof typeof SMALL] : undefined
   const tiles = small && (
     <CardPages count={services.length} label={t.home.systems.pages} perPage={small[0]} grid={small[1]} dots={false}>
@@ -107,33 +98,18 @@ export function SystemsPanel({ loading = false, services, favorites, onToggleFav
     )
   }
 
-  const filterControl = (
-    <Segmented<Filter>
-      label={t.home.systems.filterLabel}
-      value={filter}
-      onChange={setFilter}
-      options={[
-        { value: 'all', label: t.home.systems.all },
-        { value: 'favorites', label: f(t.home.systems.favorites, { count: favCount }) },
-      ]}
-    />
-  )
-
   return (
     <Panel
       title={t.home.systems.title}
       icon={LayoutGrid}
       meta={
         <CountTag>
-          {rich(t.home.systems.total, { count: loading ? <SkeletonText className="h-3 w-3" /> : list.length }, loading ? undefined : list.length)}
+          {rich(t.home.systems.total, { count: loading ? <SkeletonText className="h-3 w-3" /> : services.length }, loading ? undefined : services.length)}
         </CountTag>
       }
-      // 휴대폰은 제목 줄에 자리가 없어 전환 단추를 본문 맨 위로 내린다
-      toolbar={<div className="max-sm:hidden">{filterControl}</div>}
       action={{ label: t.common.viewAll, href: hrefOf('systems') }}
       className={className}
     >
-      <div className="mb-3 flex-none sm:hidden">{filterControl}</div>
       {loading ? (
         <ul
           className="grid grid-cols-[repeat(auto-fill,minmax(min(240px,100%),1fr))] gap-3 fit:flex-1 auto-rows-fr fit:gap-2.5"
@@ -144,36 +120,27 @@ export function SystemsPanel({ loading = false, services, favorites, onToggleFav
             <ServiceCardSkeleton key={i} />
           ))}
         </ul>
-      ) : list.length === 0 ? (
+      ) : services.length === 0 ? (
         <div className="grid flex-1 place-items-center rounded-2xl border border-dashed border-line px-4 py-12 text-center">
-          {filter === 'favorites' ? (
-            <p className="text-sm text-muted">
-              {t.home.systems.noFavorites}
-              <br />
-              {t.home.systems.noFavoritesHint}
-            </p>
-          ) : (
-            // 권한으로 모두 걸러진 경우 — 별을 누를 카드도 없으니 권한 요청 쪽으로 안내한다
-            <p className="text-sm text-muted">
-              {t.home.systems.noAccess}
-              <br />
-              {t.home.systems.noAccessHint}
-            </p>
-          )}
+          {/* 권한으로 모두 걸러진 경우 — 권한 요청 쪽으로 안내한다 */}
+          <p className="text-sm text-muted">
+            {t.home.systems.noAccess}
+            <br />
+            {t.home.systems.noAccessHint}
+          </p>
         </div>
       ) : (
-        // 위젯 칸에 다 들어가는 만큼씩 페이지로 — 옆으로 밀거나 아래 점을 눌러 넘긴다. 반쯤 잘린 줄 없이 카드 크기는 모두 같다. 필터를 바꾸면 첫 페이지부터(key)
+        // 위젯 칸에 다 들어가는 만큼씩 페이지로 — 옆으로 밀거나 아래 점을 눌러 넘긴다. 반쯤 잘린 줄 없이 카드 크기는 모두 같다.
         // 보통(좁은 화면 4×3)은 카드 대신 휴대폰 홈 화면처럼 로고 · 이름을 한 줄에 넷 — 카드는 한 줄에 하나라 몇 개 안 보인다. 넓은 화면(stack 없음)은 반쪽 카드
         <CardPages
-          key={filter}
-          count={list.length}
+          count={services.length}
           label={t.home.systems.pages}
           perPage={stack === 'l' ? LARGE[0] : undefined}
           grid={stack === 'm' ? TILE_GRID : stack === 'l' ? LARGE[1] : stack ? undefined : DENSE_GRID}
           fill={!stack}
         >
           {(from, to) =>
-            list.slice(from, to).map((s) =>
+            services.slice(from, to).map((s) =>
               stack === 'm' ? (
                 <Tile key={s.id} service={s} named bare />
               ) : (
@@ -181,8 +148,6 @@ export function SystemsPanel({ loading = false, services, favorites, onToggleFav
                   key={s.id}
                   service={s}
                   variant={stack && stack !== 'l' ? 'compact' : 'dense'}
-                  favorite={favorites.includes(s.id)}
-                  onToggleFavorite={onToggleFavorite}
                 />
               ),
             )

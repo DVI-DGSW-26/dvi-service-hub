@@ -51,6 +51,8 @@ export interface Session extends Signed {
   name: string;
   realm: string[];
   svc: Record<string, string[]>;
+  /** Keycloak 세션 id (토큰의 sid). 허브 서버가 GET /account/sessions 의 current 를 정한다. 없으면 칸이 빠진다 */
+  sid?: string;
 }
 
 export function toB64url(bytes: Uint8Array | ArrayBuffer): string {

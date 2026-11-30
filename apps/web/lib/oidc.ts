@@ -42,6 +42,8 @@ export interface JwtClaims {
   email?: unknown; // 문자열이 아닌 값이 와도 callback 에서 String() 으로 받는다
   name?: string;
   preferred_username?: string;
+  /** Keycloak 세션 id — 허브 서버가 로그인한 기기 목록에서 '이 기기'를 고르는 데 쓴다 */
+  sid?: string;
   realm_access?: { roles?: string[] };
   resource_access?: Record<string, { roles?: string[] } | undefined>;
 }

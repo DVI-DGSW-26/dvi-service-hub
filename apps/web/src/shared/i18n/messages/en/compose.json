@@ -55,5 +55,26 @@
     "list": "Recent notices",
     "listHint": "Notices stay until you delete them.",
     "listEmpty": "No notices yet."
+  },
+  "calendar": {
+    "open": "Add event",
+    "eyebrow": "Events",
+    "title": "Add an event",
+    "description": "It shows up on the home calendar right away.",
+    "kind": "Type",
+    "subject": "Title",
+    "subjectPlaceholder": "e.g. Alex's wedding",
+    "date": "First day",
+    "end": "Last day",
+    "endHint": "For a single day, leave the last day empty or pick the first day. Up to 31 days.",
+    "endBefore": "The last day can't be before the first day.",
+    "tooLong": "An event can last up to 31 days.",
+    "body": "Details",
+    "bodyPlaceholder": "Place, time, etc.",
+    "url": "Link",
+    "urlHint": "Opens when tapped. Leave empty for no link.",
+    "list": "This month and next",
+    "listHint": "You can delete entries others posted too. Edit Flow events in Flow.",
+    "listEmpty": "No events yet."
   }
 }

@@ -3,40 +3,10 @@
 import { queryOptions } from '@tanstack/react-query'
 import { adminServicesApi, fetchServices, meApi, type HubMe, type ServiceInput } from './hub'
 import { queryClient, useWrite } from '@/shared/api'
-import { KEYS, readPref, writePref } from '@/shared/lib'
 
 // 관리 목록 열쇠가 ['services'] 로 시작해서 관리 화면에서 고치면 홈 · 업무시스템 목록도 함께 다시 받는다
 const serviceKeys = { list: ['services'] as const, admin: ['services', 'admin'] as const }
 export const preferenceKey = ['hub', 'me'] as const
-
-/** 이 브라우저의 즐겨찾기 사본 — 서버에 닿지 못할 때 이걸로 그린다 */
-export function readLocalFavorites(): string[] {
-  try {
-    const parsed: unknown = JSON.parse(readPref(KEYS.favorites) ?? '[]')
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []
-  } catch {
-    return []
-  }
-}
-
-export const writeLocalFavorites = (ids: string[]) => writePref(KEYS.favorites, JSON.stringify(ids))
-
-/**
- * 서버에 저장하기 전부터 이 브라우저에만 즐겨찾기가 있던 사람 — 처음 한 번 서버로 올린다.
- * 한 번 맞춘 브라우저는 표시를 남겨, 다른 기기에서 모두 지운 즐겨찾기를 이 브라우저의 옛 사본으로 되살리지 않는다.
- */
-async function fetchPreferences({ signal }: { signal?: AbortSignal }) {
-  const me = await meApi.get({ signal })
-  const local = readLocalFavorites()
-  if (readPref(KEYS.favoritesSynced) || me.favorites.length > 0 || local.length === 0) {
-    writePref(KEYS.favoritesSynced, '1')
-    writeLocalFavorites(me.favorites)
-    return me
-  }
-  await meApi.importFavorites(local)
-  writePref(KEYS.favoritesSynced, '1')
-  return { ...me, favorites: local }
-}
 
 export const serviceQueries = {
   /** 서버의 서비스 목록 (GET /services). 실패하면 호출부가 내장 목록(services.ts)으로 돌아간다 */
@@ -56,11 +26,11 @@ export const serviceQueries = {
 }
 
 export const preferenceQueries = {
-  /** 내 즐겨찾기 · 최근 사용 · 관리 버튼 여부 (GET /me). 못 받으면 즐겨찾기는 브라우저 사본으로 */
+  /** 최근 사용 · 관리 버튼 여부 (GET /me) */
   me: () =>
     queryOptions({
       queryKey: preferenceKey,
-      queryFn: fetchPreferences,
+      queryFn: ({ signal }) => meApi.get({ signal }),
       staleTime: 5 * 60_000,
     }),
 }

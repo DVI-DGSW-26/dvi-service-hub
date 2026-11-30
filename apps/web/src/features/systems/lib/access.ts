@@ -20,8 +20,3 @@ export function matchesQuery(s: Service, q: string) {
   const text = `${s.name} ${s.description} ${s.category}`.toLowerCase()
   return text.includes(q.trim().toLowerCase())
 }
-
-/** 즐겨찾기를 앞으로, 나머지는 services.ts 순서대로 */
-export function sortByFavorite(list: Service[], favorites: string[]) {
-  return [...list].sort((a, b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)))
-}

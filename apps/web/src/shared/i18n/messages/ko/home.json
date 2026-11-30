@@ -3,8 +3,7 @@
     "lead": "오늘도 DVI Portal에서 필요한 업무와 정보를 빠르게 확인하세요.",
     "greetingLoading": "인사말 불러오는 중",
     "schedule": { "one": "오늘 일정 {count}건", "other": "오늘 일정 {count}건" },
-    "maintenance": { "one": "점검 · 안내 {count}건", "other": "점검 · 안내 {count}건" },
-    "favorites": { "one": "즐겨찾기 {count}개", "other": "즐겨찾기 {count}개" }
+    "maintenance": { "one": "점검 · 안내 {count}건", "other": "점검 · 안내 {count}건" }
   },
   "notice": {
     "label": "전사 공지",
@@ -48,12 +47,7 @@
   "systems": {
     "title": "업무시스템",
     "total": { "one": "총 {count}개", "other": "총 {count}개" },
-    "filterLabel": "표시할 서비스",
-    "all": "전체",
-    "favorites": "즐겨찾기 {count}",
     "loading": "업무시스템 불러오는 중",
-    "noFavorites": "아직 즐겨찾기한 서비스가 없어요.",
-    "noFavoritesHint": "카드 오른쪽 위의 별을 눌러 추가하세요.",
     "noAccess": "지금 계정으로 쓸 수 있는 서비스가 없어요.",
     "pages": "업무시스템 페이지",
     "mobileAll": { "one": "업무시스템 {count}개 모두 보기", "other": "업무시스템 {count}개 모두 보기" },

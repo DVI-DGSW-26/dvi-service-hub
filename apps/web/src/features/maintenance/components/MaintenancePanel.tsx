@@ -2,11 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, PenLine, Wrench } from 'lucide-react'
 import { Suspense, useState } from 'react'
 import { useI18n } from '@/shared/i18n'
-import { canWriteMaintenance, lazyPreload } from '@/shared/lib'
+import { lazyPreload } from '@/shared/lib'
+import { useCanWrite } from '@/features/systems'
 import { shortDate } from '@/shared/format'
 import { isMini, type StackSize } from '@/shared/widget'
 import { maintenanceQueries } from '../api/queries'
-import type { Me } from '@/shared/types'
 import { Badge, MiniPanel, Panel, SMALL_BODY, SmallPanel, LoadError, Skeleton, SkeletonList, DetailModal } from '@/shared/ui'
 import { useClipRows, useLazyModal } from '@/shared/hooks'
 import { MAINTENANCE_TONE } from '../lib/constants'
@@ -23,7 +23,8 @@ const composeButton =
   'flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold text-accent transition-colors hover:bg-accent-soft'
 
 /** 시스템 점검 · 안내. maintenance:write · admin 이면 오른쪽 위에 작성 단추가 붙는다 */
-export function MaintenancePanel({ me, size, className = '' }: { me: Me | null; size?: StackSize; className?: string }) {
+export function MaintenancePanel({ size, className = '' }: { size?: StackSize; className?: string }) {
+  const canWrite = useCanWrite('maintenance:write')
   const { data, isPending: loading, error } = useQuery(maintenanceQueries.list())
   const { t, f, lang } = useI18n()
   const composer = useLazyModal(MaintenanceComposer.preload)
@@ -137,7 +138,7 @@ export function MaintenancePanel({ me, size, className = '' }: { me: Me | null; 
       title={t.home.maintenance.title}
       icon={Wrench}
       toolbar={
-        canWriteMaintenance(me) && (
+        canWrite && (
           <button
             type="button"
             onClick={() => {

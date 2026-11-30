@@ -116,7 +116,7 @@ ESLint(`pnpm lint`)가 위 규칙을 막는다. 위반은 에러다.
 | `schedule` | 캘린더 · 오늘 일정 |
 | `news` | 사내 주요 소식 |
 | `maintenance` | 시스템 점검 |
-| `systems` | 시스템 패널 · 서비스 카드 · 즐겨찾기 · 시스템 화면 |
+| `systems` | 시스템 패널 · 서비스 카드 · 시스템 화면 |
 | `quick-links` | 바로가기 |
 | `info` | 조직도 · 정보 화면 |
 | `account` | 로그인 수단 · 계정 화면 |

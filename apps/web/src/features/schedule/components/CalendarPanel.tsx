@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { CalendarHeart, Maximize2 } from 'lucide-react'
+import { CalendarHeart, Maximize2, PenLine } from 'lucide-react'
 import { Suspense, useEffect, useState } from 'react'
 import { useNow, useClipRows, useLazyModal } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
@@ -7,16 +7,19 @@ import { dtf, eventsOn, lazyPreload, monthKey, monthOf, monthTitle, toIso, whenI
 import { longToday, shortDate, useTitle } from '@/shared/format'
 import { isMini, type StackSize } from '@/shared/widget'
 import { calendarQueries } from '../api/queries'
+import { useCanWrite } from '@/features/systems'
 import type { CalendarEvent } from '@/shared/types'
 import { CountTag, MiniPanel, Panel, SMALL_BODY, SmallPanel, SourceTag, LoadError, Skeleton } from '@/shared/ui'
 import { DayDot, EventDot, MonthGrid, WeekdayRow } from './MonthGrid'
 
 // 첫 화면 번들에서 빼고 한가할 때 미리 받는다 — 처음 누를 때 받고 기다리느라 늦게 열렸다
 const CalendarModal = lazyPreload(() => import('./CalendarModal').then((m) => ({ default: m.CalendarModal })))
+const CalendarComposer = lazyPreload(() => import('./CalendarComposer').then((m) => ({ default: m.CalendarComposer })))
 
 
 /**
- * 회사 캘린더 — 플로우 "대외업무 공유방"의 이번 달 일정을 점으로 보여준다(조회만, 등록 · 수정은 플로우에서).
+ * 회사 캘린더 — 플로우 "대외업무 공유방"의 이번 달 일정과 허브에 올린 경조사 · 행사를 점으로 보여준다.
+ * 플로우 일정은 조회만(등록 · 수정은 플로우에서), 경조사 · 행사는 calendar:write 가 있으면 여기서 쓴다(보통 크기에서).
  * 날짜를 누르거나 오른쪽 위 버튼을 누르면 크게 보기(달마다 좌우로 넘기는 모달)가 열린다.
  * 아래 줄은 오늘부터 가장 가까운 일정 하나와 남은 개수. 한 화면 모드(fit) · 좁은 화면 크게(4×4)에서는 남는 높이에 맞춰 칸이 줄어든다.
  * 좁은 화면 넓게(4×2)는 오늘 날짜와 다가오는 일정, 보통(4×3)은 이번 주와 다가오는 일정 — 달력 한 달은 그 높이에 들어가지 않는다.
@@ -29,6 +32,8 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
   const today = toIso(now)
   const { data, isPending: loading, error } = useQuery(calendarQueries.month(monthKey(month)))
   const modal = useLazyModal(CalendarModal.preload)
+  const composer = useLazyModal(CalendarComposer.preload)
+  const canWrite = useCanWrite('calendar:write')
   const [start, setStart] = useState(today)
   useEffect(() => whenIdle(() => void CalendarModal.preload().catch(() => undefined)), [])
   const events = data ?? []
@@ -134,6 +139,8 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
     )
   }
 
+  const composeButton =
+    'flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold text-accent transition-colors hover:bg-accent-soft'
   const iconButton =
     'grid size-9 cursor-pointer place-items-center rounded-xl text-muted transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-90'
 
@@ -152,6 +159,13 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
       }
       toolbar={
         <div className="flex items-center gap-0.5">
+          {canWrite && (
+            <button type="button" onClick={composer.show} aria-haspopup="dialog" title={t.compose.calendar.open} className={composeButton}>
+              <PenLine className="size-4" aria-hidden="true" />
+              {/* 휴대폰 · 좁은 칸은 아이콘만 — 제목 줄이 두 줄로 밀리지 않게 */}
+              <span className="max-sm:sr-only">{t.compose.calendar.open}</span>
+            </button>
+          )}
           <button type="button" onClick={() => openAt(today)} aria-haspopup="dialog" aria-label={t.calendar.expand} title={t.calendar.expand} className={iconButton}>
             <Maximize2 className="size-[18px]" aria-hidden="true" />
           </button>
@@ -202,6 +216,11 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
         </div>
       )}
       {bigView}
+      {composer.mounted && (
+        <Suspense>
+          <CalendarComposer key={composer.key} open={composer.open} onClose={composer.close} />
+        </Suspense>
+      )}
     </Panel>
   )
 }

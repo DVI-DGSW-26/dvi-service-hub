@@ -1,4 +1,4 @@
-import { ArrowUpRight, Star } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import type { Service } from '../lib/services'
 import { markUsed } from '../api/queries'
 import { useI18n } from '@/shared/i18n'
@@ -6,17 +6,15 @@ import { ServiceBadge, ServiceLogo } from './ServiceCard'
 
 interface ServiceRowProps {
   service: Service
-  favorite: boolean
-  onToggleFavorite: (id: string) => void
 }
 
 /**
  * 업무시스템 리스트 보기의 한 줄. 카드와 같이 줄 전체가 첫 번째 링크로 가는 큰 링크이고,
- * 별 · 보조 링크는 그 위(z-10)에 올려 따로 눌린다.
+ * 보조 링크는 그 위(z-10)에 올려 따로 눌린다.
  * 좁은 화면에서는 설명을 이름 아래로 내리고 주소 · 로그인 방식은 뺀다.
  */
-export function ServiceRow({ service: s, favorite, onToggleFavorite }: ServiceRowProps) {
-  const { t, f } = useI18n()
+export function ServiceRow({ service: s }: ServiceRowProps) {
+  const { t } = useI18n()
   const primary = s.links[0]
 
   return (
@@ -59,18 +57,6 @@ export function ServiceRow({ service: s, favorite, onToggleFavorite }: ServiceRo
         </span>
       </div>
 
-      <div className="relative z-10 flex flex-none items-center">
-        <button
-          type="button"
-          onClick={() => onToggleFavorite(s.id)}
-          aria-pressed={favorite}
-          aria-label={favorite ? f(t.systems.favorite.removeNamed, { name: s.name }) : f(t.systems.favorite.addNamed, { name: s.name })}
-          title={favorite ? t.systems.favorite.remove : t.systems.favorite.add}
-          className="grid size-10 cursor-pointer place-items-center rounded-xl text-muted transition-[background-color,color,scale] duration-150 hover:bg-raised hover:text-amber active:scale-90"
-        >
-          <Star className={`size-[18px] ${favorite ? 'fill-amber text-amber' : ''}`} aria-hidden="true" />
-        </button>
-      </div>
       <ArrowUpRight
         className="hidden size-4 flex-none text-muted transition-[translate,color] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent sm:block"
         aria-hidden="true"
