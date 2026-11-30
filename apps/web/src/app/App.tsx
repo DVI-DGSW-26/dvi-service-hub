@@ -33,8 +33,6 @@ export default function App() {
 
   // 권한으로 거르고 즐겨찾기를 앞으로 — 홈과 업무시스템 화면이 같은 목록을 쓴다
   const mine = sortByFavorite(services.filter((s) => canSee(s, me)), favorites)
-  // 권한과 상관없이 전부 — 홈 업무시스템의 '전체' 보기
-  const all = sortByFavorite(services, favorites)
 
   // 상단 검색칸은 어느 화면에서든 업무시스템 화면으로 데려가 결과를 보여준다
   const onQueryChange = (q: string) => {
@@ -168,7 +166,7 @@ export default function App() {
             {/* 홈은 떠나도 숨겨 둔다 — 돌아올 때 위젯을 처음부터 다시 그리면 휴대폰에서 끊긴다 */}
             <Activity mode={home ? 'visible' : 'hidden'}>
               <HomePage
-                ctx={{ me, meLoading, servicesLoading, services: mine, allServices: all, favorites, onToggleFavorite: toggleFavorite, hero: decor.hero ? { src: decor.hero, pos: decor.pos.hero } : null }}
+                ctx={{ me, meLoading, servicesLoading, services: mine, favorites, onToggleFavorite: toggleFavorite, hero: decor.hero ? { src: decor.hero, pos: decor.pos.hero } : null }}
                 layout={widgets}
                 defs={visible}
                 editing={editing}

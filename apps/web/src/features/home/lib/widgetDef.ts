@@ -15,7 +15,6 @@ export interface WidgetContext {
   servicesLoading: boolean
   /** 권한으로 거르고 즐겨찾기 순으로 정렬한 목록 */
   services: Service[]
-  allServices: Service[]
   favorites: string[]
   onToggleFavorite: (id: string) => void
   /** 인사 카드 배경 그림과 자리 — 위젯 편집의 꾸미기에서 고른 것, 없으면 기본 건물 그림 */

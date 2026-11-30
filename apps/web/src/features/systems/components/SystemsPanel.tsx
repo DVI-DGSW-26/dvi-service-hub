@@ -4,8 +4,6 @@ import { hrefOf } from '@/shared/hooks'
 import type { Service } from '../lib/services'
 import { markUsed } from '../api/queries'
 import { useI18n } from '@/shared/i18n'
-import { canSee } from '../lib/access'
-import type { Me } from '@/shared/types'
 import { isMini, type StackSize } from '@/shared/widget'
 import { CardPages } from './CardPages'
 import { ServiceCard, ServiceLogo } from './ServiceCard'
@@ -13,13 +11,10 @@ import { ServiceCardSkeleton } from './ServiceSkeleton'
 import { CountTag, Panel, SmallPanel, Segmented, Skeleton, SkeletonText } from '@/shared/ui'
 
 interface SystemsPanelProps {
-  me: Me | null
   /** 로그인 정보(권한)를 받는 중 — 목록이 권한으로 걸러지기 전이라 카드 대신 자리만 */
   loading?: boolean
   /** 권한으로 거른 목록 (/api/auth/me 의 realm · svc 역할과 services.ts 의 access 를 맞춰 본다) */
   services: Service[]
-  /** 권한과 상관없이 전부 — 권한 없는 서비스는 '권한 없음' 으로 표시한다 */
-  allServices: Service[]
   favorites: string[]
   onToggleFavorite: (id: string) => void
   /** 좁은 화면 크기 — 작게는 로고 네 개, 크게면 휴대폰에서도 카드를 모두 */
@@ -27,7 +22,7 @@ interface SystemsPanelProps {
   className?: string
 }
 
-type Filter = 'mine' | 'all' | 'favorites'
+type Filter = 'all' | 'favorites'
 
 /** 실제 서비스 수와 비슷하게 */
 const SKELETON_COUNT = 10
@@ -47,10 +42,10 @@ const DENSE_GRID = 'grid-cols-[repeat(auto-fill,minmax(min(170px,100%),1fr))] ga
 const LARGE = [4, 'grid-rows-4 gap-1.5 [&>li]:min-h-0'] as const
 
 /**
- * 로고 한 칸 — named 면 이름까지, locked 면 흐리게('전체' 보기의 권한 없는 서비스).
+ * 로고 한 칸 — named 면 이름까지.
  * bare 는 휴대폰 홈 화면처럼 칸 배경 없이 로고 아래 이름 — 칸 배경과 로고 크기가 거의 같으면 답답해 보인다
  */
-function Tile({ service: s, named, locked = false, bare = false }: { service: Service; named: boolean; locked?: boolean; bare?: boolean }) {
+function Tile({ service: s, named, bare = false }: { service: Service; named: boolean; bare?: boolean }) {
   const { t } = useI18n()
   return (
     <li className="min-w-0">
@@ -60,10 +55,10 @@ function Tile({ service: s, named, locked = false, bare = false }: { service: Se
         target="_blank"
         rel="noreferrer"
         aria-label={`${s.name} ${t.common.newTab}`}
-        title={locked ? t.home.systems.lockedHint : s.name}
+        title={s.name}
         className={`flex h-full flex-col items-center justify-center rounded-2xl transition-[background-color,scale] duration-200 active:scale-95 ${
           bare ? 'gap-1.5 hover:bg-subtle' : 'gap-1 bg-subtle ring-1 ring-line hover:bg-raised'
-        } ${locked ? 'opacity-60' : ''}`}
+        }`}
       >
         <ServiceLogo service={s} size="md" />
         {named && <span className="max-w-full truncate px-1 text-xs/[14px] font-semibold">{s.name}</span>}
@@ -72,11 +67,12 @@ function Tile({ service: s, named, locked = false, bare = false }: { service: Se
   )
 }
 
-export function SystemsPanel({ me, loading = false, services, allServices, favorites, onToggleFavorite, stack, className = '' }: SystemsPanelProps) {
-  const [filter, setFilter] = useState<Filter>('mine')
+export function SystemsPanel({ loading = false, services, favorites, onToggleFavorite, stack, className = '' }: SystemsPanelProps) {
+  const [filter, setFilter] = useState<Filter>('all')
   const { t, f, rich } = useI18n()
   const favCount = services.filter((s) => favorites.includes(s.id)).length
-  const list = filter === 'all' ? allServices : filter === 'mine' ? services : services.filter((s) => favorites.includes(s.id))
+  // 전체 = 내 권한으로 쓸 수 있는 것 전부(권한 없는 서비스는 보여 주지 않는다)
+  const list = filter === 'all' ? services : services.filter((s) => favorites.includes(s.id))
 
   // 작은 칸 — 로고(넓게 4×2 는 이름까지)를 칸마다 정해진 수씩 페이지로, 옆 · 위아래로 쓸어 넘긴다(점은 자리가 없어 없다). services 는 App 이 즐겨찾기를 앞에 둬서(sortByFavorite) 넘긴다
   const small = stack && stack in SMALL ? SMALL[stack as keyof typeof SMALL] : undefined
@@ -117,7 +113,6 @@ export function SystemsPanel({ me, loading = false, services, allServices, favor
       value={filter}
       onChange={setFilter}
       options={[
-        { value: 'mine', label: t.home.systems.mine },
         { value: 'all', label: t.home.systems.all },
         { value: 'favorites', label: f(t.home.systems.favorites, { count: favCount }) },
       ]}
@@ -180,7 +175,7 @@ export function SystemsPanel({ me, loading = false, services, allServices, favor
           {(from, to) =>
             list.slice(from, to).map((s) =>
               stack === 'm' ? (
-                <Tile key={s.id} service={s} named bare locked={filter === 'all' && !canSee(s, me)} />
+                <Tile key={s.id} service={s} named bare />
               ) : (
                 <ServiceCard
                   key={s.id}
@@ -188,7 +183,6 @@ export function SystemsPanel({ me, loading = false, services, allServices, favor
                   variant={stack && stack !== 'l' ? 'compact' : 'dense'}
                   favorite={favorites.includes(s.id)}
                   onToggleFavorite={onToggleFavorite}
-                  locked={filter === 'all' && !canSee(s, me)}
                 />
               ),
             )
