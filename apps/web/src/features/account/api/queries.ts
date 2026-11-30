@@ -17,6 +17,17 @@ export const accountQueries = {
       retry: false,
     }),
 
+  /**
+   * 내 부서 (GET /account/profile). 서버가 Keycloak 그룹을 그때그때 읽어, 부서를 옮기면 다음 조회에 바로 바뀐다.
+   * 표시용이다 — 권한은 토큰의 역할로 본다
+   */
+  profile: () =>
+    queryOptions({
+      queryKey: ['account', 'profile'],
+      queryFn: ({ signal }) => accountApi.profile({ signal }),
+      staleTime: 5 * 60_000,
+    }),
+
   /** 내 로그인 수단. 서버에 API 가 아직 없어 운영에서는 404 — 화면은 목록 없이 변경 · 등록만 보여준다 */
   credentials: () =>
     queryOptions({

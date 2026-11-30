@@ -206,8 +206,10 @@ API 요청이 실패하면 운영 화면에서도 콘솔에 빨간 줄이 하나
 Vercel 대시보드에서 허브 프로젝트를 열고 **Logs** 탭으로 갑니다. 허브는 로그를 한 줄짜리 JSON 으로 남깁니다.
 
 ```json
-{"event":"refresh.rejected","who":"keycloak","rid":"9f8e7d6c","status":400,"error":"invalid_grant","detail":"Session not active"}
+{"event":"refresh.rejected","who":"keycloak","hint":"Keycloak 이 세션 갱신을 거절했다 — detail 이 Session not active 면 통합 로그인이 끝난 것(정상). 통합 로그인으로 보낸다","rid":"9f8e7d6c","status":400,"error":"invalid_grant","detail":"Session not active"}
 ```
+
+모든 줄에 `hint` 가 붙습니다. 그 `event` 가 무슨 뜻인지 적은 설명이라, 아래 표를 펴지 않아도 줄 하나로 알 수 있습니다. 설명은 `apps/web/lib/log.ts` 의 `HINTS` 한곳에 있고, 아래 표와 같습니다.
 
 검색창에 이렇게 넣어 찾습니다.
 
@@ -229,6 +231,13 @@ Vercel 대시보드에서 허브 프로젝트를 열고 **Logs** 탭으로 갑�
 
 | event | 언제 남나 |
 | --- | --- |
+| `session.renew` | 로그인 정보가 없거나 10분이 지나, 페이지 이동을 세션 갱신으로 보냈을 때(302). `reason` 이 `none`(없음) · `expired`(10분 지남) · `invalid`(깨짐)입니다. 정상 흐름입니다 |
+| `refresh.ok` | 세션을 늘리고 원래 페이지로 돌려보냈을 때(302) |
+| `login.start` | 통합 로그인으로 보냈을 때(302). `app` 이 `true` 면 휴대폰 앱이 시작한 로그인입니다 |
+| `login.ok` | 로그인을 마치고 원래 페이지(앱이면 앱)로 보냈을 때(302) |
+| `login.app_ok` | 앱이 낸 로그인 티켓으로 앱에 로그인 정보를 심었을 때(302) |
+| `login.app_ticket_invalid` | 앱 로그인 티켓이 깨졌거나 60초가 지났을 때 |
+| `logout` | 로그아웃해서 통합 로그아웃으로 보냈을 때(302) |
 | `session.invalid` | 로그인 정보의 서명이 맞지 않을 때. 한 사람이면 쿠키가 깨진 것이고, **모든 사람에게 한꺼번에 나오면 `SESSION_SECRET` 이 바뀐 것**입니다 |
 | `session.no_secret` | Vercel 에 `SESSION_SECRET` 이 설정돼 있지 않을 때 |
 | `refresh.missing` | 갱신용 열쇠가 없을 때. 통합 로그인에 한 번 다녀오면 해결됩니다 |
@@ -242,7 +251,7 @@ Vercel 대시보드에서 허브 프로젝트를 열고 **Logs** 탭으로 갑�
 
 일부러 남기지 않는 것도 있습니다.
 
-- 세션 갱신 성공, 그리고 단순히 10분이 지나서 생긴 401 은 남기지 않습니다. 양만 많고 쓸모가 적기 때문입니다.
+- 페이지 이동 때 생기는 302 는 위 표처럼 모두 이유를 남깁니다. 다만 화면이 뒤에서 미리 하는 세션 갱신의 성공과, 단순히 10분이 지나서 API 마다 생기는 401 은 남기지 않습니다. 양만 많고 쓸모가 적기 때문입니다. 그 401 의 이유는 브라우저 콘솔의 `from=hub-web(reason)` 으로 봅니다.
 - 토큰이나 쿠키 값은 남기지 않습니다.
 - 주소창으로 들어온 값은 짧은 코드 형태만 남기고, 긴 문장이면 `other` 로 바꿔 남깁니다.
 
@@ -250,8 +259,13 @@ Vercel 대시보드에서 허브 프로젝트를 열고 **Logs** 탭으로 갑�
 
 ### 5.3 로그는 얼마나 남나
 
-Vercel 로그는 요금제에 따라 **1시간에서 1일** 정도만 남습니다. **[정해 주세요]** 현재 요금제를 확인합니다.
-며칠 지난 문의까지 추적하려면 Vercel 의 **Log Drain** 기능으로 로그를 다른 저장소에 보내야 합니다.
+Vercel 로그(Runtime Logs)는 요금제에 따라 Hobby 1시간, Pro 1일, Enterprise 3일만 남습니다(Observability Plus 를 더하면 30일). **[정해 주세요]** 현재 요금제를 확인합니다.
+
+며칠 지난 문의까지 추적하려면 Vercel 의 **Drains**(Log Drain)로 로그를 다른 저장소에 보내야 합니다. 2026-11-26 Vercel 문서 기준으로 알아 둘 것은 이렇습니다.
+
+- Pro · Enterprise 요금제에서만 쓸 수 있습니다. 보낸 양에 따라 1GB 에 0.5달러가 붙습니다.
+- 받는 곳은 HTTPS 주소(우리가 만든 수집 서버 등)나 Vercel Marketplace 의 연동 서비스입니다. 형식은 JSON 이나 NDJSON 입니다.
+- Edge 함수와 middleware 의 기록에는 응답 상태 코드가 없습니다. 그래서 허브는 302 · 401 의 이유를 직접 로그 줄(`event` · `reason` · `hint`)로 남깁니다.
 
 ---
 

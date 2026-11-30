@@ -151,3 +151,57 @@ export async function buildAccessCookie(session: Signed & Partial<Pick<Session, 
   const maxAge = Math.max(0, session.exp - Math.floor(Date.now() / 1000));
   return buildCookie(ACCESS_COOKIE, await signSession({ realm: session.realm, svc: session.svc, exp: session.exp }, secret, ACCESS_COOKIE), maxAge);
 }
+
+/**
+ * 휴대폰 앱(apps/mobile)의 로그인을 시스템 브라우저에서 앱 WebView 로 넘기는 티켓
+ *
+ * Google 은 앱 WebView 의 Google 로그인을 막는다(400 invalid_request). 그래서 앱은 /api/auth/login 을 Custom Tab(Chrome)에서 열고,
+ * callback 은 Chrome 에 쿠키를 심는 대신 그 쿠키를 암호화한 티켓을 앱 주소(APP_RETURN)로 넘긴다. 앱은 티켓을 /api/auth/app 에 내고
+ * WebView 가 쿠키를 받는다. 앱 주소는 다른 앱도 가로챌 수 있어, 로그인을 시작할 때 앱이 낸 challenge 의 verifier(앱만 안다)가 있어야 열린다(PKCE 와 같다).
+ */
+
+/** 앱의 AndroidManifest intent-filter 와 같은 주소 */
+export const APP_RETURN = 'com.dviind.servicehub://auth';
+/** 티켓 수명(초) — 리다이렉트 한 번이면 앱에 닿는다 */
+const TICKET_SECONDS = 60;
+/** S256 challenge 모양(base64url SHA-256) */
+export const CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
+
+interface Ticket {
+  /** 심을 Set-Cookie 값들 */
+  c: string[];
+  /** 돌아갈 주소 */
+  n: string;
+  /** challenge */
+  h: string;
+  exp: number;
+}
+
+const aesKey = async (secret: string) =>
+  crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', enc.encode(`${secret}:app-ticket`)), 'AES-GCM', false,
+    ['encrypt', 'decrypt']);
+
+const s256 = async (verifier: string) => toB64url(await crypto.subtle.digest('SHA-256', enc.encode(verifier)));
+
+// shortcut: 서버에 저장하지 않아 수명(60초) 안에는 같은 티켓을 또 낼 수 있다 — verifier 가 앱 안에만 있어 남이 쓰지는 못한다
+export async function sealTicket(cookies: string[], next: string, challenge: string, secret: string): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const body: Ticket = { c: cookies, n: next, h: challenge, exp: Math.floor(Date.now() / 1000) + TICKET_SECONDS };
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(secret), enc.encode(JSON.stringify(body))));
+  const out = new Uint8Array(iv.length + sealed.length);
+  out.set(iv);
+  out.set(sealed, iv.length);
+  return toB64url(out);
+}
+
+/** 티켓을 열어 쿠키와 돌아갈 주소를 준다. 깨졌거나 · 끝났거나 · verifier 가 맞지 않으면 null */
+export async function openTicket(ticket: string, verifier: string, secret: string): Promise<Pick<Ticket, 'c' | 'n'> | null> {
+  let body: Ticket;
+  try {
+    const raw = fromB64url(ticket);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, await aesKey(secret), raw.slice(12));
+    body = JSON.parse(dec.decode(plain)) as Ticket;
+  } catch { return null; }
+  if (body.exp * 1000 < Date.now() || body.h !== (await s256(verifier))) return null;
+  return { c: body.c, n: body.n };
+}

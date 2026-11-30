@@ -22,6 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- 로그인을 마친 Custom Tab 이 티켓을 넘기는 주소(AppLogin) — apps/web/lib/session.ts 의 APP_RETURN -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.dviind.servicehub" android:host="auth" />
+            </intent-filter>
+
         </activity>
 
         <provider

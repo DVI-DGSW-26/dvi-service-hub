@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { LazySystemsPage } from '@/features/systems'
-import { LazyInfoPage } from '@/features/info'
+import { LazyInfoPage, LazyOrgChartModal } from '@/features/info'
 import { LazyAccountPage } from '@/features/account'
-import { motionOff } from '@/shared/lib'
+import { motionOff, whenIdle } from '@/shared/lib'
 
 /** 화면이 옮긴 방향에서 밀려 들어오는 길이 · 시간 — 앱의 탭 넘김처럼 */
 const PAGE_IN = { dx: 28, ms: 280, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
@@ -14,11 +14,9 @@ export function useAppStart() {
     window.Capacitor?.nativePromise('SplashScreen', 'hide').catch(() => undefined)
   }, [])
 
-  // 다른 화면 코드는 처음 갈 때 받는데, 받고 그리는 일이 한꺼번에 몰려 첫 이동이 끊긴다 — 한가할 때 미리 받아 둔다
+  // 다른 화면 · 조직도 창 코드는 처음 열 때 받는데, 받고 그리는 일이 한꺼번에 몰려 첫 이동이 끊긴다 — 한가할 때 미리 받아 둔다
   useEffect(() => {
-    const preload = () => [LazySystemsPage, LazyInfoPage, LazyAccountPage].forEach((p) => void p.preload().catch(() => undefined))
-    if ('requestIdleCallback' in window) requestIdleCallback(preload)
-    else setTimeout(preload, 2000)
+    whenIdle(() => [LazySystemsPage, LazyInfoPage, LazyAccountPage, LazyOrgChartModal].forEach((p) => void p.preload().catch(() => undefined)))
   }, [])
 }
 

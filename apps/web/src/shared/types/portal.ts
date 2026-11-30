@@ -6,8 +6,6 @@ export interface Me {
   signedIn: boolean
   name: string
   email: string
-  /** 토큰에 부서 클레임이 생기면 채운다. 없으면 헤더에 이메일을 보여준다. */
-  department?: string
   realm: string[]
   svc: Record<string, string[]>
   /** 세션 만료 시각(초). 화면이 끝나기 전에 늘린다 (shared/api/session.ts) */
@@ -214,6 +212,12 @@ export interface Credential {
   createdDate: string
   /** HH:mm */
   createdTime?: string
+}
+
+/** GET /account/profile — 내 부서. 표시용이고 권한 판단에는 쓰지 않는다 */
+export interface AccountProfile {
+  /** Keycloak 부서 그룹의 표시 이름. 정할 수 없으면 칸이 빠진다 */
+  department?: string
 }
 
 /** GET /account/credentials — 내 로그인 수단 */

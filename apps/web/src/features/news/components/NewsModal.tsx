@@ -1,10 +1,10 @@
 import { ChevronRight } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { useI18n } from '@/shared/i18n'
 import { formatDate, useTitle } from '@/shared/format'
 import type { NewsItem } from '@/shared/types'
 import { useLastIndex } from '@/shared/hooks'
-import { Modal, OpenLink, Pager } from '@/shared/ui'
+import { ImageViewer, Modal, OpenLink, Pager } from '@/shared/ui'
 import { NewsThumb } from './NewsThumb'
 
 interface NewsModalProps {
@@ -27,6 +27,10 @@ export function NewsModal({ news, index, onIndexChange, viewAll }: NewsModalProp
   const shown = useLastIndex(index, news.length)
   // 소식이 없으면 shown 이 -1 이다
   const item = news[shown] as NewsItem | undefined
+  // 큰 그림을 눌러 화면 가득 — 키워서 볼 수 있다
+  const [zoom, setZoom] = useState(false)
+  const big = item && (item.imageLarge ?? item.image)
+  const thumbClass = 'aspect-[16/8] w-full @2xl:aspect-auto @2xl:h-full'
 
   return (
     <Modal open={index !== null} onClose={() => onIndexChange(null)} labelledBy={titleId} wide className="lg:h-[64dvh]">
@@ -34,7 +38,13 @@ export function NewsModal({ news, index, onIndexChange, viewAll }: NewsModalProp
         <>
           {/* 다른 소식으로 넘기면 맨 위부터(key) */}
           <div key={shown} className="min-h-0 flex-1 overflow-y-auto overscroll-contain @2xl:grid @2xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] @2xl:overflow-hidden">
-            <NewsThumb item={item} large className="aspect-[16/8] w-full @2xl:aspect-auto @2xl:h-full" />
+            {big ? (
+              <button type="button" onClick={() => setZoom(true)} aria-label={t.common.viewImage} className={`block cursor-zoom-in ${thumbClass}`}>
+                <NewsThumb item={item} large className="size-full" />
+              </button>
+            ) : (
+              <NewsThumb item={item} large className={thumbClass} />
+            )}
 
             <div className="p-6 sm:p-8 @2xl:overflow-y-auto @2xl:overscroll-contain @2xl:p-10 @2xl:pt-14">
               <p className="text-[15px] font-semibold text-accent tabular-nums">{formatDate(item.date, lang)}</p>
@@ -95,6 +105,7 @@ export function NewsModal({ news, index, onIndexChange, viewAll }: NewsModalProp
             <OpenLink href={item.url} label={t.home.news.original} />
             {news.length > 1 && <Pager index={shown} count={news.length} onChange={onIndexChange} prevLabel={t.home.news.prev} nextLabel={t.home.news.next} />}
           </div>
+          {zoom && big && <ImageViewer src={big} onClose={() => setZoom(false)} />}
         </>
       )}
     </Modal>

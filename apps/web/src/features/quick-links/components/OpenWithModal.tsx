@@ -3,10 +3,10 @@ import { useId, useState } from 'react'
 import type { QuickLink } from '@/shared/types'
 import { useI18n } from '@/shared/i18n'
 import { Modal } from '@/shared/ui'
-import { openLink, saveChoice, type OpenWith } from '../lib/openApp'
+import { saveChoice, type OpenWith } from '../lib/openApp'
 
-/** 바로가기를 웹 · 앱 중 어디로 열지 묻는다. '다시 묻지 않기'를 고르면 다음부터 그 답대로 바로 연다 */
-export function OpenWithModal({ link, open, onClose }: { link: QuickLink; open: boolean; onClose: () => void }) {
+/** 바로가기를 웹 · 앱 중 어디로 열지 묻는다. '다시 묻지 않기'를 고르면 다음부터 그 답대로 바로 연다. 여는 것은 onOpen(바로가기 칸이 여는 중을 보인다) */
+export function OpenWithModal({ link, open, onOpen, onClose }: { link: QuickLink; open: boolean; onOpen: (how: OpenWith) => void; onClose: () => void }) {
   const { t } = useI18n()
   const c = t.home.quickLinks.openWith
   const titleId = useId()
@@ -14,7 +14,7 @@ export function OpenWithModal({ link, open, onClose }: { link: QuickLink; open: 
 
   const choose = (how: OpenWith) => {
     if (remember) saveChoice(link.id, how)
-    openLink(link, how)
+    onOpen(how)
     onClose()
   }
   const option = (how: OpenWith, Icon: LucideIcon, label: string, hint: string) => (

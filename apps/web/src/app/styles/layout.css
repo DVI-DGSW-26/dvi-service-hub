@@ -34,7 +34,7 @@
  * 휴대폰 상단 바 — 앱처럼 화면 맨 위에 붙는다(떠 있는 둥근 카드 대신). 맨 위에서는 바탕에 녹아 있다가
  * 내용이 밑으로 지나가기 시작하면 유리가 깔린다(TopBar 의 data-scrolled)
  */
-@media (max-width: 639.98px) {
+@variant max-sm {
   .app-bar {
     top: 0;
     margin: -0.75rem -0.75rem 0;

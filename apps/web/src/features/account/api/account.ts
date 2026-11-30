@@ -1,11 +1,13 @@
-// 설정 화면의 계정 정보 — 허브 서버에 요청 중인 API (docs/bd.md). 생기기 전에는 404 가 온다.
+// 설정 화면의 계정 정보 — 허브 서버의 /account/* (서버 저장소 docs/account-api.md).
 
-import type { AccountCredentials } from '@/shared/types'
+import type { AccountCredentials, AccountProfile } from '@/shared/types'
 import { hubApi } from '@/shared/api'
 
 interface Opts { signal?: AbortSignal }
 
 export const accountApi = {
+  /** 내 부서 — 정할 수 없으면 빈 객체 */
+  profile: ({ signal }: Opts = {}) => hubApi.get<AccountProfile>('/account/profile', { signal }),
   /** 내 로그인 수단 (비밀번호 · OTP · 패스키) */
   credentials: ({ signal }: Opts = {}) => hubApi.get<AccountCredentials>('/account/credentials', { signal }),
 }

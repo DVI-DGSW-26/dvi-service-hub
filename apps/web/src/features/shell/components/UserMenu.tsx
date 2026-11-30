@@ -2,7 +2,7 @@ import { ChevronDown, Download, LogOut, Settings } from 'lucide-react'
 import { useState } from 'react'
 import { PHONE } from '@/shared/constants'
 import { hrefOf, useMedia, usePopover } from '@/shared/hooks'
-import { LogoutConfirm } from '@/features/account'
+import { LogoutConfirm, useDepartment } from '@/features/account'
 import { useI18n } from '@/shared/i18n'
 import type { Me } from '@/shared/types'
 import { PopoverPanel } from '@/shared/ui'
@@ -12,6 +12,7 @@ const ITEM = 'flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left 
 export function UserMenu({ me }: { me: Me }) {
   const { open, toggle, close, ref } = usePopover()
   const { t, f } = useI18n()
+  const { department } = useDepartment()
   // 확인 시트는 메뉴 밖에 둔다 — 메뉴가 닫혀도(바깥 누르기) 시트는 남아야 한다
   const [confirm, setConfirm] = useState(false)
   // 앱 받기 — 휴대폰 브라우저에서만(앱 안에서는 이미 앱이고, APK 는 Android 만 깔린다). shortcut: iPhone 앱이 생기면 조건을 넓힌다
@@ -34,8 +35,8 @@ export function UserMenu({ me }: { me: Me }) {
         </span>
         <span className="hidden text-left leading-tight md:block" aria-hidden="true">
           <span className="block text-sm font-semibold">{f(t.layout.user.name, { name: me.name })}</span>
-          {/* eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- 부서가 빈 글자로 와도 메일을 보인다 */}
-          <span className="block max-w-36 truncate text-xs text-muted">{me.department || me.email}</span>
+          {/* 부서를 받기 전이나 못 받았으면 메일 */}
+          <span className="block max-w-36 truncate text-xs text-muted">{department ?? me.email}</span>
         </span>
         <ChevronDown className={`size-4 text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>

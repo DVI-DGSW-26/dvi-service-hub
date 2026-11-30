@@ -85,5 +85,8 @@ export default async function handler(req: Request): Promise<Response> {
     return redirect(login.toString());
   }
 
-  return page ? redirect(new URL(next, url.origin).toString(), ...outcome.cookies) : json({ exp: outcome.exp }, 200, outcome.cookies);
+  if (!page) return json({ exp: outcome.exp }, 200, outcome.cookies);
+  // 화면이 미리 늘리는 갱신(POST)은 남기지 않고(renew), 페이지 이동만 — 302 의 이유가 보이게
+  log('info', 'refresh.ok', 'user', { next, rid: requestId(req) });
+  return redirect(new URL(next, url.origin).toString(), ...outcome.cookies);
 }
