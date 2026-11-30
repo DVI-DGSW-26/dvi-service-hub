@@ -15,7 +15,7 @@ const isExternal = (url: string) => /^https?:/.test(url)
 
 export function QuickLinksPanel({ size, className = '' }: { size?: StackSize; className?: string }) {
   const { t } = useI18n()
-  const org = useLazyModal()
+  const org = useLazyModal(OrgChartModal.preload)
   const ask = useLazyModal()
   const [asking, setAsking] = useState<QuickLink>()
   /** 앱 · 새 탭으로 여는 중인 바로가기 id — 앱 전환 · Custom Tab 이 뜨기까지 아무 표시가 없었다 */

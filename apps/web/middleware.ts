@@ -58,11 +58,11 @@ export default async function middleware(req: Request): Promise<Response> {
   const mode = req.headers.get('sec-fetch-mode');
   const isPage = mode ? mode === 'navigate' : (req.headers.get('accept') ?? '').includes('text/html');
 
-  // 쿠키가 없거나 끝난 것은 정상 흐름이라 남기지 않는다(만료 순간 API 마다 401 이라 양만 많다) — 화면 로그의 from=hub-web(reason) 으로 보인다
+  // API 의 401 은 남기지 않는다(만료 순간 API 마다 401 이라 양만 많다) — 화면 로그의 from=hub-web(reason) 으로 보인다. 페이지 이동의 302 는 아래에서 남긴다
   const reason = await sessionProblem(cookie, secret);
   if (!secret) log('error', 'session.no_secret', 'config', { path: url.pathname, rid: requestId(req) });
   else if (reason === 'invalid') {
-    log('warn', 'session.invalid', 'request', { path: url.pathname, rid: requestId(req), hint: '서명이 맞지 않는다 — 깨지거나 조작된 쿠키, 또는 SESSION_SECRET 이 바뀌었다' });
+    log('warn', 'session.invalid', 'request', { path: url.pathname, rid: requestId(req) });
   }
 
   if (!isPage) {
@@ -73,6 +73,7 @@ export default async function middleware(req: Request): Promise<Response> {
     });
   }
 
+  log('info', 'session.renew', 'user', { path: url.pathname, reason, rid: requestId(req) });
   const refresh = new URL('/api/auth/refresh', url.origin);
   refresh.searchParams.set('next', url.pathname + url.search);
   return redirect(refresh.toString());

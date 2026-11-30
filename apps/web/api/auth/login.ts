@@ -10,6 +10,7 @@
 import { AUTH_COOKIE, CHALLENGE, authCookie, buildCookie, signSession } from '../../lib/session.js';
 import { configError, discover, pkceChallenge, randomString, redirect, safePath, type PendingLogin }
   from '../../lib/oidc.js';
+import { log } from '../../lib/log.js';
 
 export const config = { runtime: 'edge' };
 
@@ -67,5 +68,6 @@ export default async function handler(req: Request): Promise<Response> {
   auth.searchParams.set('code_challenge_method', 'S256');
   if (action) auth.searchParams.set('kc_action', action);
 
+  log('info', 'login.start', 'user', { next, action, app: !!app, retried });
   return redirect(auth.toString(), buildCookie(authCookie(state), pending, 600));
 }

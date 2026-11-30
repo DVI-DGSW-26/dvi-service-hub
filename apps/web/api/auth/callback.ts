@@ -56,6 +56,7 @@ function withActionResult(pending: PendingLogin, status: string | null, origin: 
  */
 async function finish(pending: PendingLogin, dest: string, cookies: string[], secret: string): Promise<Response> {
   const clearPending = buildCookie(authCookie(pending.state), '', 0);
+  log('info', 'login.ok', 'user', { app: !!pending.app, action: pending.action });
   if (!pending.app) return redirect(dest, ...cookies, clearPending);
   const { pathname, search, hash } = new URL(dest);
   return redirect(`${APP_RETURN}?ticket=${await sealTicket(cookies, pathname + search + hash, pending.app, secret)}`, clearPending);

@@ -24,7 +24,7 @@ const VISIBLE = 3
  * 전체 · 지난 일정 · 검색은 '전체 N건' 버튼의 모달에서.
  */
 export function TodayPanel({ size, className = '' }: { size?: StackSize; className?: string }) {
-  const modal = useLazyModal()
+  const modal = useLazyModal(TodayModal.preload)
   useEffect(() => whenIdle(() => void TodayModal.preload().catch(() => undefined)), [])
   const { t, f, lang } = useI18n()
   const title = useTitle()

@@ -28,7 +28,7 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
   const month = monthOf(now)
   const today = toIso(now)
   const { data, isPending: loading, error } = useQuery(calendarQueries.month(monthKey(month)))
-  const modal = useLazyModal()
+  const modal = useLazyModal(CalendarModal.preload)
   const [start, setStart] = useState(today)
   useEffect(() => whenIdle(() => void CalendarModal.preload().catch(() => undefined)), [])
   const events = data ?? []

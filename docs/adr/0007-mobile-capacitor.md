@@ -14,11 +14,8 @@
 - **Capacitor 8** 로 `apps/mobile` 을 만들고, `server.url` 로 **배포된 허브(`https://service-hub.dvi-ind.com`)를 그대로 띄운다**.
   웹 빌드를 앱에 넣지 않는다 — 로그인 쿠키 · `/api/auth` Edge 함수 · `/api/hub` rewrite 가 Vercel 주소에서만 돈다.
   `www/` 는 Capacitor 가 요구하는 자리일 뿐이다.
-- 로그인은 **Custom Tab(Chrome)** 에서 한다(2026-11-26, `AppLogin`). Google 은 WebView 의 Google 로그인을 막는다(앱에서 `400 invalid_request`) —
-  서버 설정으로 풀 수 없다. 앱은 `/api/auth/login` 으로 가는 이동을 가로채 `?app=<challenge>` 를 붙여 Custom Tab 으로 열고, callback 은 쿠키를
-  Chrome 에 심지 않고 암호화한 60초짜리 티켓으로 `com.dviind.servicehub://auth` 에 넘긴다. 앱은 티켓과 verifier 를 WebView 로 `/api/auth/app` 에
-  POST 해 쿠키를 받는다(`lib/session.ts` 의 `sealTicket`). 앱 주소는 다른 앱도 가로챌 수 있어 verifier(앱만 안다)가 있어야 열린다.
-  통합 로그인 세션이 Chrome 에 있어 계정 콘솔(`api.dvi-ind.com/.../account`)도 Custom Tab 으로 연다. Keycloak 설정은 바꾸지 않았다.
+- 로그인은 **Custom Tab(Chrome)** 에서 하고, 끝난 로그인의 쿠키는 티켓으로 WebView 에 넘긴다(2026-11-26, `AppLogin`). Google 이 WebView 의
+  Google 로그인을 정책으로 막기 때문이다. 흐름 · 보안 · 검토한 대안은 ADR 0008 에 있다.
 - `allowNavigation` 에는 `api.dvi-ind.com` 만 둔다 — 로그아웃(end_session, `id_token_hint`)을 앱 안에서 마친다. 나머지 주소는 시스템 브라우저로 열린다.
 - 로그인 창을 닫고 돌아오면 허브 화면이 없을 때 앱의 `www/index.html#login`(로그인 안내)을 띄운다. 가로챈 이동을 Capacitor 가 오류로 보고
   오류 화면을 늦게 띄우므로 `AppLogin` 이 화면이 뜰 때마다 보고 덮는다.
@@ -43,6 +40,27 @@
 - Google 로 로그인: WebView 안에서는 Google 이 막았다(`400 invalid_request`) — 그래서 Custom Tab 으로 옮겼다(위 결정).
   Custom Tab 에서는 패스키 · 보안 키도 Chrome 이 처리해, WebView WebAuthn 설정(`Passkeys`)과 Google 버튼 자동 누르기 막기(`SkipAutoGoogle`)는 지웠다.
   `assetlinks.json` 요청도 필요 없다.
+
+## 공식 문서와 다른 점 (2026-11-26 확인)
+
+Capacitor 설정 문서(https://capacitorjs.com/docs/config)는 `server.url` 과 `server.allowNavigation` 둘 다 "This is not intended for use in
+production." 이라고 적는다. 원래 개발할 때 live reload 용이다. 원격 주소에서 플러그인(`window.Capacitor`)이 동작한다는 공식 설명도 없다.
+Capacitor 가 권하는 운영 방식은 웹 빌드를 앱에 넣고, 웹만 바뀌면 live update(Appflow)로 바꾸는 것이다.
+
+알고도 이 방식을 쓴다. 웹 빌드를 앱에 넣으면 로그인 쿠키 · `/api/auth` · `/api/hub` 가 다른 출처가 되어 인증을 새로 설계해야 하고,
+웹을 배포해도 앱이 바로 바뀌지 않는다. TWA 는 앱이 웹에 접근하지 못해 시스템 바 색 · 앱 업데이트를 잃는다.
+사내 Android 전용이고 Play 스토어 밖에서 배포하는(`/app/` APK 자가 업데이트) 지금은 이쪽이 싸다.
+
+그 대신 다음을 지킨다.
+
+- Capacitor 패키지는 정확한 버전으로 고정한다(`apps/mobile/package.json`). 원격 주소에서의 동작은 보장되지 않으니 버전을 올릴 때마다
+  에뮬레이터에서 시스템 바 색(테마 바꾸기) · 앱 업데이트 알림 · 로그인 티켓(ADR 0008) · 스플래시 내리기를 다시 확인한다.
+- 앱의 네이티브 통로는 허브 도메인의 모든 페이지에 열려 있다. 허브에 XSS 가 생기면 플러그인을 부를 수 있으므로, 플러그인은 받은 값을 믿지
+  않는다. 예를 들어 `AppUpdatePlugin` 은 허브 주소의 APK 만 받고, Android 는 서명 키가 같은 APK 만 업데이트로 깐다.
+- 허브를 열지 못하면 앱은 오류 화면(`errorPath`)만 보여 준다. Android 에서는 이 화면이 플러그인을 쓰지 못한다(Capacitor 문서).
+
+다음 중 하나가 생기면 이 결정을 다시 본다: Play 스토어 배포(자가 업데이트 권한 `REQUEST_INSTALL_PACKAGES` 와 웹사이트를 감싼 앱 심사),
+iOS, 오프라인에서도 써야 하는 기능, Capacitor 가 원격 주소의 플러그인을 막는 변경.
 
 ## 아직 안 한 것
 

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Grid3x3, LayoutGrid, List, Settings2 } from 'lucide-react'
-import { lazy, Suspense, useState, type ComponentType } from 'react'
+import { Suspense, useState, type ComponentType } from 'react'
 import { useLazyModal } from '@/shared/hooks'
 import { LoadError, NoDepartmentNotice, SearchBox, PageTitle, Segmented } from '@/shared/ui'
 import { ServiceCard } from './ServiceCard'
@@ -9,12 +9,12 @@ import { ServiceTile } from './ServiceTile'
 import { ServiceCardSkeleton, ServiceRowSkeleton, ServiceTileSkeleton } from './ServiceSkeleton'
 import type { Category, Service } from '../lib/services'
 import { useI18n } from '@/shared/i18n'
-import { hasNoDepartment, KEYS, readPref, writePref } from '@/shared/lib'
+import { hasNoDepartment, KEYS, lazyPreload, readPref, writePref } from '@/shared/lib'
 import { matchesQuery } from '../lib/access'
 import { preferenceQueries, serviceQueries } from '../api/queries'
 import type { Me } from '@/shared/types'
 
-const ServiceAdmin = lazy(() => import('./ServiceAdmin').then((m) => ({ default: m.ServiceAdmin })))
+const ServiceAdmin = lazyPreload(() => import('./ServiceAdmin').then((m) => ({ default: m.ServiceAdmin })))
 
 const CATEGORIES: ('전체' | Category)[] = ['전체', '업무', '인사', '정보', '사내문화']
 const SKELETON_COUNT = 9
@@ -63,7 +63,7 @@ export function SystemsPage({ me, loading = false, services, query, onQueryChang
   const prefs = useQuery(preferenceQueries.me()).data
   const listFailed = useQuery(serviceQueries.list()).isError
   const recent = (prefs?.recent ?? []).flatMap((id) => services.filter((s) => s.id === id))
-  const admin = useLazyModal()
+  const admin = useLazyModal(ServiceAdmin.preload)
 
   return (
     <>

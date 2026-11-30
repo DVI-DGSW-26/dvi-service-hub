@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, PenLine, Wrench } from 'lucide-react'
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useI18n } from '@/shared/i18n'
-import { canWriteMaintenance } from '@/shared/lib'
+import { canWriteMaintenance, lazyPreload } from '@/shared/lib'
 import { shortDate } from '@/shared/format'
 import { isMini, type StackSize } from '@/shared/widget'
 import { maintenanceQueries } from '../api/queries'
@@ -13,7 +13,7 @@ import { MAINTENANCE_TONE } from '../lib/constants'
 import { maintenanceWhen } from '../lib/maintenanceWhen'
 
 // 눌러서 열 때 받는다 — 첫 화면 번들에서 뺀다
-const MaintenanceComposer = lazy(() => import('./MaintenanceComposer').then((m) => ({ default: m.MaintenanceComposer })))
+const MaintenanceComposer = lazyPreload(() => import('./MaintenanceComposer').then((m) => ({ default: m.MaintenanceComposer })))
 
 /** 홈 패널에 보여줄 안내 수 — 옆 패널과 높이를 맞추려 고정하고, 나머지는 '외 n건' 에서 */
 const LISTED = 3
@@ -26,7 +26,7 @@ const composeButton =
 export function MaintenancePanel({ me, size, className = '' }: { me: Me | null; size?: StackSize; className?: string }) {
   const { data, isPending: loading, error } = useQuery(maintenanceQueries.list())
   const { t, f, lang } = useI18n()
-  const composer = useLazyModal()
+  const composer = useLazyModal(MaintenanceComposer.preload)
   const [detail, setDetail] = useState<number | null>(null)
   const items = data ?? []
   // 좁은 화면 고정 칸은 들어가는 만큼 — 나머지는 펼쳐 보기 창의 목록 · 다음으로. 넓은 화면 칸도 낮으면 다 들어가지 않는 줄은 숨긴다(useClipRows)

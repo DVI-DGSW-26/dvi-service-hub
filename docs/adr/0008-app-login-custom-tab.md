@@ -1,0 +1,66 @@
+# ADR 0008. 앱의 로그인은 WebView 가 아니라 Custom Tab 에서 하고, 쿠키는 티켓으로 넘긴다
+
+- 상태: 채택
+- 날짜: 2026-11-26
+- 관련: ADR 0007(Capacitor 껍데기), `apps/mobile/.../AppLogin.java`, `apps/web/api/auth/*`, `apps/web/lib/session.ts`
+
+## 맥락
+
+앱(ADR 0007)은 배포된 허브를 WebView 로 띄운다. 처음에는 로그인도 그 WebView 안에서 했는데, 통합 로그인(Keycloak)의 'Google 로 로그인'을
+누르면 Google 이 `400 invalid_request` 로 막았다.
+
+이것은 버그가 아니라 Google 의 정책이다. Google OAuth 2.0 정책의 'Use secure browsers' 항목은 개발자가 제어하는 내장 브라우저(embedded
+user-agent)로 인증 요청을 보내지 못하게 한다. 앱의 WebView 가 바로 그 내장 브라우저라서 Keycloak · Vercel 설정으로는 풀 수 없다.
+Android 문서도 외부 로그인("Sign in with…")에는 Custom Tabs 를 쓰라고 한다.
+
+문제는 허브가 WebView 안에서 돌고, 로그인 쿠키(`hub_session` 등)도 WebView 에 있어야 한다는 점이다. Custom Tab 은 Chrome 이라 쿠키 저장소가
+WebView 와 다르다. Custom Tab 에서 로그인을 마치면 쿠키가 Chrome 에만 생기고 앱은 여전히 로그인되지 않는다.
+
+## 결정
+
+로그인만 Custom Tab 에서 하고, 끝난 로그인의 쿠키를 암호화한 짧은 티켓에 담아 앱으로 돌려보낸다. 앱은 그 티켓을 WebView 로 서버에 내서
+WebView 가 쿠키를 받는다.
+
+1. 허브가 로그인이 필요해 WebView 를 `/api/auth/login` 으로 보내면, `AppLogin` 이 그 이동을 가로챈다. 무작위 verifier 를 만들어 앱 안에만
+   두고, 그 SHA-256 값(challenge)을 `?app=<challenge>` 로 붙여 Custom Tab 으로 연다.
+2. `/api/auth/login` 은 평소처럼 Keycloak 로그인을 시작하고, challenge 를 서명한 임시 쿠키(`PendingLogin.app`)에 같이 담는다.
+3. `/api/auth/callback` 은 challenge 가 있으면 Chrome 에 쿠키를 심지 않는다. 대신 쿠키 · 돌아갈 주소 · challenge 를 AES-GCM 으로 암호화한
+   60초짜리 티켓(`sealTicket`)을 만들어 `com.dviind.servicehub://auth?ticket=` 으로 보낸다. Android 가 이 주소를 앱에 넘긴다.
+4. `AppLogin` 은 티켓과 1번의 verifier 를 WebView 로 `/api/auth/app` 에 POST 한다. 서버는 verifier 의 SHA-256 이 티켓 속 challenge 와 같고
+   만료 전일 때만(`openTicket`) WebView 에 쿠키를 심고 돌아갈 주소로 보낸다.
+
+앱 주소(`com.dviind.servicehub://`)는 다른 앱도 같은 이름으로 가로챌 수 있다. 그래서 티켓만으로는 열리지 않게 하고, 로그인을 시작한 앱만 아는
+verifier 를 함께 내야 열리게 했다(PKCE 와 같은 방식).
+
+함께 정한 것:
+
+- 계정 콘솔(`api.dvi-ind.com/.../account`, 설정의 로그인 수단)도 Custom Tab 으로 연다. 통합 로그인 세션이 Chrome 에 있기 때문이다.
+- 로그아웃(end_session)은 WebView 안에서 마친다. 그래서 `allowNavigation` 에 `api.dvi-ind.com` 을 둔다(ADR 0007).
+- 로그인 창을 닫고 돌아왔는데 허브 화면이 없으면 앱의 `www/index.html#login`(로그인 안내)을 띄운다.
+- 기본 브라우저가 Custom Tab 을 지원하지 않으면 그 브라우저 전체 화면으로 열린다. 시스템 브라우저도 Google 정책이 허용하는 곳이라 로그인은 된다.
+  브라우저가 아예 없으면 로그인할 수 없어 안내 화면만 띄운다.
+- Keycloak 설정은 바꾸지 않았다. 등록된 redirect URI 는 웹과 같은 `/api/auth/callback` 이다.
+
+## 검토한 대안
+
+- **WebView 의 User-Agent 를 바꿔 Chrome 인 척하기**: 정책 위반이고, Google 이 다른 신호로도 내장 브라우저를 알아낸다. 언제 다시 막힐지 모른다.
+- **네이티브 Google 로그인(Credential Manager · Google Sign-In SDK)**: Google 계정만 된다. 허브 로그인은 Keycloak 을 거치고 비밀번호 · 패스키 ·
+  Google 등 여러 수단이 있어서, Keycloak 토큰 교환을 새로 설계해야 한다.
+- **커스텀 주소 대신 App Links(`https://` 주소로 앱 열기)**: 다른 앱이 가로챌 수 없지만, `assetlinks.json` 과 도메인 검증이 필요하다. verifier 로
+  가로채기를 막을 수 있어 커스텀 주소로 충분하다.
+- **TWA(Trusted Web Activity)로 앱 전체를 Chrome 에서 띄우기**: 로그인 문제가 아예 없지만, 앱이 웹에 접근할 수 없어 시스템 바 색 · 앱 업데이트 같은
+  네이티브 기능을 잃는다(ADR 0007).
+
+## 결과
+
+- 앱에서 Google 로그인이 된다. 패스키 · 보안 키도 Chrome 이 처리해서, WebView 용 WebAuthn 설정과 Google 버튼 자동 누르기 막기는 지웠다.
+- 티켓은 서버에 저장하지 않는다. 그래서 60초 안에는 같은 티켓을 다시 낼 수 있지만, verifier 가 앱 안에만 있어 남이 쓰지는 못한다(`lib/session.ts` 의 shortcut 주석).
+- 이 흐름은 로컬에서 끝까지 확인할 수 없다. `/api/auth/*` 는 Vercel Edge 함수라 `pnpm dev` 에서 돌지 않고, Keycloak 에는 운영 · Vercel 주소의
+  callback 만 등록되어 있다. 로컬 앱 확인은 목업(`pnpm run:mock`)으로 화면만 보고, 로그인은 배포한 뒤 실기기 · 에뮬레이터에서 확인한다.
+- 서버 쪽 티켓 검사는 `lib/appTicket.test.ts` 가 확인한다.
+
+## 근거
+
+- Google OAuth 2.0 Policies, Use secure browsers: https://developers.google.com/identity/protocols/oauth2/policies
+- Google OAuth 2.0 for Mobile & Desktop Apps, `disallowed_useragent`: https://developers.google.com/identity/protocols/oauth2/native-app
+- Android, Build web apps (WebView · Custom Tabs): https://developer.android.com/develop/ui/views/layout/webapps

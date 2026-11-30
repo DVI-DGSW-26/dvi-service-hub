@@ -1,5 +1,5 @@
 @layer components {
-  @media (min-width: 64rem) {
+  @variant lg {
     /* 옆 페이지는 잘라 숨긴다. 좌우로 조금 넓혀 둬 맨 끝 위젯의 − 단추(바깥으로 걸친다)는 잘리지 않게 */
     .widget-view {
       position: relative;

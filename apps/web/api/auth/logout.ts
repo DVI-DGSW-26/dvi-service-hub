@@ -10,6 +10,7 @@
 import { IDTOKEN_COOKIE, readCookie } from '../../lib/session.js';
 import { configError, discover, redirect } from '../../lib/oidc.js';
 import { clearSessionCookies } from '../../lib/keycloak.js';
+import { log } from '../../lib/log.js';
 
 export const config = { runtime: 'edge' };
 
@@ -31,5 +32,6 @@ export default async function handler(req: Request): Promise<Response> {
   if (idToken) end.searchParams.set('id_token_hint', idToken);
 
   // 세션 · refresh token · id token · 역할 쿠키를 모두 지운다
+  log('info', 'logout', 'user');
   return redirect(end.toString(), ...clearSessionCookies());
 }

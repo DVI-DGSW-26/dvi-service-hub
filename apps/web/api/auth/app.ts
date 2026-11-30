@@ -24,5 +24,6 @@ export default async function handler(req: Request): Promise<Response> {
     log('warn', 'login.app_ticket_invalid', 'request');
     return htmlError('로그인 시간이 지났어요', '처음부터 다시 로그인해 주세요.');
   }
+  log('info', 'login.app_ok', 'user');
   return redirect(new URL(safePath(opened.n), req.url).toString(), ...opened.c);
 }

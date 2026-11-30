@@ -1,12 +1,9 @@
 import { useEffect, useId, useRef,  type RefObject } from 'react'
 import { project } from '@/shared/lib'
-import { EASE } from '@/shared/constants'
+import { EASE, PHONE } from '@/shared/constants'
 
 /** 끌어 내려 닫을 때 남은 거리를 내려가는 최대 시간 */
 export const SHEET_MS = 240
-
-/** 휴대폰 — styles/overlay.css 의 시트 규칙과 같은 폭 */
-export const SHEET_QUERY = '(max-width: 639.98px)'
 
 /**
  * 휴대폰 시트를 끌어 내려 닫기. 손잡이뿐 아니라 시트 어디서든 — 누른 곳이 맨 위까지 스크롤된 상태에서
@@ -40,7 +37,7 @@ export function useSheetDrag(panel: RefObject<HTMLElement | null>, dialog: RefOb
     const back = () => settle('0', 420, EASE)
 
     const onStart = (e: TouchEvent) => {
-      if (e.touches.length > 1 || !matchMedia(SHEET_QUERY).matches) {
+      if (e.touches.length > 1 || !matchMedia(PHONE).matches) {
         s = null
         return
       }

@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { CalendarDays, ChevronLeft, ChevronRight, Megaphone, PenLine, Star, Wrench } from 'lucide-react'
-import { Suspense, lazy, useEffect, useRef, useState, type MouseEvent, type ReactNode, type TouchEvent } from 'react'
+import { Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode, type TouchEvent } from 'react'
 import { useNow, useLazyModal } from '@/shared/hooks'
 import { useI18n, type Plural } from '@/shared/i18n'
-import { canWriteNotice, toIso } from '@/shared/lib'
+import { canWriteNotice, lazyPreload, toIso } from '@/shared/lib'
 import { formatDate, longToday, shortDate } from '@/shared/format'
 import { placeStyle, type DecorPos } from '@/features/decor'
 import type { StackSize } from '@/shared/widget'
@@ -17,7 +17,7 @@ import { LoadError, SkeletonText, DetailModal } from '@/shared/ui'
 import { HeroIllustration } from './HeroIllustration'
 
 // 눌러서 열 때 받는다 — 첫 화면 번들에서 뺀다
-const NoticeComposer = lazy(() => import('./NoticeComposer').then((m) => ({ default: m.NoticeComposer })))
+const NoticeComposer = lazyPreload(() => import('./NoticeComposer').then((m) => ({ default: m.NoticeComposer })))
 
 interface HeroCardProps {
   me: Me | null
@@ -189,7 +189,7 @@ function NoticeTicker({ canWrite, compact = false, className = '' }: { canWrite:
   const { data, isPending: loading, error } = useQuery(noticeQueries.list())
   const { t, lang } = useI18n()
   const [index, setIndex] = useState(0)
-  const composer = useLazyModal()
+  const composer = useLazyModal(NoticeComposer.preload)
   const [detail, setDetail] = useState<number | null>(null)
   const notices = data ?? []
   const n = notices[index] as Notice | undefined
