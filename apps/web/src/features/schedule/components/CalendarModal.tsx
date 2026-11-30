@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { useI18n } from '@/shared/i18n'
@@ -8,7 +8,7 @@ import { project, settle, snap, spring, step, motionOff } from '@/shared/lib'
 import { DRAG_START, VELOCITY_WINDOW } from '@/shared/constants'
 import { longToday, shortDate, useTitle } from '@/shared/format'
 import { calendarQueries } from '../api/queries'
-import type { CalendarEvent } from '@/shared/types'
+import type { CalendarEntryKind, CalendarEvent } from '@/shared/types'
 import { Modal } from '@/shared/ui'
 import { EventDot, MonthGrid, WeekdayRow } from './MonthGrid'
 
@@ -361,11 +361,12 @@ function MonthPane({ month, today, selected, onSelect, inert, enabled }: { month
   )
 }
 
-/** 고른 날짜의 일정 한 줄 — 여러 날 일정이면 기간을 함께 */
+/** 고른 날짜의 일정 한 줄 — 여러 날 일정이면 기간을 함께. 허브 경조사 · 행사는 종류 · 내용 · 링크까지 */
 function EventRow({ event: e }: { event: CalendarEvent }) {
   const { t, f, lang } = useI18n()
   const title = useTitle()
   const period = e.end && e.end !== e.date ? f(t.calendar.period, { start: shortDate(e.date, lang), end: shortDate(e.end, lang) }) : t.calendar.oneDay
+  const kind = e.source === 'hub' ? t.calendar.kind[e.kind as CalendarEntryKind] : undefined
   return (
     <li className="flex items-start gap-3 rounded-2xl bg-subtle p-3 ring-1 ring-line">
       <span className="grid size-9 flex-none place-items-center rounded-xl bg-raised ring-1 ring-line">
@@ -373,7 +374,15 @@ function EventRow({ event: e }: { event: CalendarEvent }) {
       </span>
       <span className="min-w-0">
         <span className="block text-[15px] font-bold">{title(e.title)}</span>
-        <span className="mt-0.5 block text-[13px] text-muted">{period}</span>
+        <span className="mt-0.5 block text-[13px] text-muted">{kind ? `${kind} · ${period}` : period}</span>
+        {e.body && <span className="mt-1.5 block text-sm/relaxed whitespace-pre-line break-keep">{e.body}</span>}
+        {e.url && (
+          <a href={e.url} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-0.5 text-sm font-semibold text-accent hover:underline">
+            {t.calendar.open}
+            <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            <span className="sr-only"> {t.common.newTab}</span>
+          </a>
+        )}
       </span>
     </li>
   )

@@ -23,7 +23,6 @@
     "delete": "Delete",
     "register": "Add",
     "deleteLabel": "Delete {name}",
-    "listPending": "We're working on listing your sign-in methods. You can still change and add them now.",
     "password": {
       "title": "Password",
       "description": "Sign in by entering your password.",
@@ -56,7 +55,13 @@
   },
   "devices": {
     "title": "Signed-in devices",
-    "pending": "We're working on a list of devices you're signed in on. If you notice a sign-in you don't recognize, change your password and let the IT team know."
+    "hint": "If you see a device you don't recognize, change your password and let the IT team know.",
+    "current": "This device",
+    "unknown": "Unknown device",
+    "internal": "Office network",
+    "external": "Outside network",
+    "last": "Last active {when}",
+    "empty": "No signed-in devices."
   },
   "display": "Display",
   "services": {

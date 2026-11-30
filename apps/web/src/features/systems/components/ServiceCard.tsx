@@ -1,4 +1,4 @@
-import { ArrowUpRight, Star } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import type { AuthMode, Service } from '../lib/services'
 import { markUsed } from '../api/queries'
 import { useI18n } from '@/shared/i18n'
@@ -40,8 +40,6 @@ export function ServiceLogo({ service: s, size = 'md' }: { service: Service; siz
 
 interface ServiceCardProps {
   service: Service
-  favorite: boolean
-  onToggleFavorite: (id: string) => void
   /** detailed: 업무시스템 화면 — 분류, 주소, 로그인 방식, 보조 링크까지. dense: 넓은 화면 홈 — 작은 로고 · 이름 · 별 한 줄(설명은 마우스를 올리면) */
   variant?: 'compact' | 'detailed' | 'dense'
 }
@@ -51,8 +49,8 @@ interface ServiceCardProps {
  * 별 · 보조 링크는 그 위(z-10)에 올려 따로 눌리게 한다 — 링크 안에 버튼을 넣지 않기 위해서다.
  * 누르는 순간 살짝 눌리고(active), 올리면 떠오른다(hover).
  */
-export function ServiceCard({ service: s, favorite, onToggleFavorite, variant = 'compact' }: ServiceCardProps) {
-  const { t, f } = useI18n()
+export function ServiceCard({ service: s, variant = 'compact' }: ServiceCardProps) {
+  const { t } = useI18n()
   const primary = s.links[0]
   const detailed = variant === 'detailed'
   const dense = variant === 'dense'
@@ -92,24 +90,12 @@ export function ServiceCard({ service: s, favorite, onToggleFavorite, variant = 
           <p className={`mt-1 text-sm/normal text-muted ${dense ? 'line-clamp-2 [@container(max-height:5.5rem)]:hidden' : detailed ? '' : 'line-clamp-2 max-sm:line-clamp-1 fit:line-clamp-1 tall:line-clamp-2'}`}>{s.description}</p>
           {detailed && <p className="mt-1.5 text-xs text-muted">{new URL(primary.url).host}</p>}
         </div>
-        <div className={`relative z-10 flex flex-none flex-col items-center ${dense ? '-my-1 -mr-1' : '-mt-1.5 -mr-2 @max-[14rem]:absolute @max-[14rem]:top-2 @max-[14rem]:right-2 @max-[14rem]:m-0'}`}>
-          <button
-            type="button"
-            onClick={() => onToggleFavorite(s.id)}
-            aria-pressed={favorite}
-            aria-label={favorite ? f(t.systems.favorite.removeNamed, { name: s.name }) : f(t.systems.favorite.addNamed, { name: s.name })}
-            title={favorite ? t.systems.favorite.remove : t.systems.favorite.add}
-            className={`grid ${dense ? 'size-8' : 'size-9'} cursor-pointer place-items-center rounded-xl text-muted transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-amber active:scale-90`}
-          >
-            <Star className={`size-[18px] ${favorite ? 'fill-amber text-amber' : ''}`} aria-hidden="true" />
-          </button>
-          {!dense && (
-            <ArrowUpRight
-              className="pointer-events-none size-4 text-muted opacity-0 transition-[opacity,translate] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent group-hover:opacity-100"
-              aria-hidden="true"
-            />
-          )}
-        </div>
+        {!dense && (
+          <ArrowUpRight
+            className="pointer-events-none size-4 flex-none text-muted opacity-0 transition-[opacity,translate] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent group-hover:opacity-100 @max-[14rem]:absolute @max-[14rem]:top-3 @max-[14rem]:right-3"
+            aria-hidden="true"
+          />
+        )}
       </div>
 
       {/* 높은 화면의 홈 카드 — 늘어난 아래쪽에 로그인 방식을 붙인다 */}

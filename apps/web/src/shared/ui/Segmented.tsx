@@ -8,7 +8,7 @@ interface SegmentedProps<T extends string> {
   className?: string
 }
 
-/** 여러 값 중 하나를 고르는 칸 (화면 모드, 전체/즐겨찾기 …) */
+/** 여러 값 중 하나를 고르는 칸 (화면 모드, 보기 방식 …) */
 export function Segmented<T extends string>({ label, value, onChange, options, className = '' }: SegmentedProps<T>) {
   return (
     <div role="radiogroup" aria-label={label} className={`inline-flex gap-0.5 rounded-xl bg-subtle p-1 ring-1 ring-line ${className}`}>

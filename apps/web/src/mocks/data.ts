@@ -241,8 +241,8 @@ export function seedCredentials(): AccountCredentials {
     password: { id: '8d1f2c4e-0a6b-4f1e-9c3d-1b2a3c4d5e6f', createdDate: '2026-09-30', createdTime: '08:31' },
     otp: [{ id: '3e7a9b1c-2d4f-4a6b-8c0d-9e8f7a6b5c4d', label: 'otp', createdDate: '2026-09-30', createdTime: '08:33' }],
     passkeys: [
-      { id: '5c2b8a7d-1e3f-4b5a-9d6c-7e8f9a0b1c2d', provider: 'Google Password Manager', createdDate: '2026-09-30', createdTime: '08:33' },
-      { id: '9a1b2c3d-4e5f-4a6b-8c7d-6e5f4a3b2c1d', label: '업무용 노트북', provider: 'Windows Hello', createdDate: '2026-10-14', createdTime: '17:02' },
+      { id: '5c2b8a7d-1e3f-4b5a-9d6c-7e8f9a0b1c2d', createdDate: '2026-09-30', createdTime: '08:33' },
+      { id: '9a1b2c3d-4e5f-4a6b-8c7d-6e5f4a3b2c1d', label: '업무용 노트북', createdDate: '2026-10-14', createdTime: '17:02' },
     ],
   }
 }

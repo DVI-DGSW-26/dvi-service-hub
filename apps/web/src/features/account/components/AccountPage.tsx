@@ -2,9 +2,10 @@ import { ArrowUpRight, LayoutGrid, LogOut, MonitorSmartphone, Palette, ShieldChe
 import { useState, type ReactNode } from 'react'
 import type { Service } from '@/features/systems'
 import { SignInMethods } from './SignInMethods'
+import { DeviceList } from './DeviceList'
 import { ThemeSettings } from '@/features/theme'
 import { ServiceLogo } from '@/features/systems'
-import { Badge, ComingSoon, PageTitle, CountTag, PANEL_LINK, Panel, LoadError, Skeleton, SkeletonText } from '@/shared/ui'
+import { Badge, PageTitle, CountTag, PANEL_LINK, Panel, LoadError, Skeleton, SkeletonText } from '@/shared/ui'
 import { hrefOf } from '@/shared/hooks'
 import type { PortalTheme } from '@/features/theme'
 import { ACCOUNT_URL } from '../lib/account'
@@ -29,12 +30,10 @@ interface AccountPageProps {
  * 설정. 내 정보 · 로그인 수단 · 로그인한 기기를 보고, 바꾸는 일은 통합 로그인(Keycloak) 화면으로 보낸다
  * — 비밀번호 · OTP · 패스키는 로그인 서버만 다룰 수 있어서다. 화면 설정과 로그아웃도 여기 모았다.
  *
- * 로그인 수단의 바꾸기 · 등록 · 삭제는 통합 로그인으로 보내 지금도 된다. 목록과 로그인한 기기는 API 가 아직 없다
- * (docs/adr/0001-unbacked-features-coming-soon.md).
+ * 로그인 수단의 바꾸기 · 등록 · 삭제는 통합 로그인으로 보낸다. 목록과 로그인한 기기는 허브 서버의 /account/*.
  */
 export function AccountPage({ me, loading, services, theme, onCustomize }: AccountPageProps) {
   const { t, rich } = useI18n()
-  const soon = <Badge tone="neutral">{t.common.comingSoon}</Badge>
   const [confirm, setConfirm] = useState(false)
 
   return (
@@ -64,10 +63,10 @@ export function AccountPage({ me, loading, services, theme, onCustomize }: Accou
           <Panel
             title={t.account.devices.title}
             icon={MonitorSmartphone}
-            meta={soon}
+            description={t.account.devices.hint}
             className="max-lg:order-4"
           >
-            <ComingSoon>{t.account.devices.pending}</ComingSoon>
+            <DeviceList />
           </Panel>
         </div>
 

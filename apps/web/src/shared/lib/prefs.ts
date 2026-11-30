@@ -9,9 +9,6 @@ export const KEYS = {
   lang: 'portal-lang',
   sidebar: 'portal-sidebar',
   systemsView: 'portal-systems-view',
-  favorites: 'favorites',
-  /** 이 브라우저의 즐겨찾기를 서버와 한 번 맞췄다 — systems/api/queries.ts */
-  favoritesSynced: 'favorites-synced',
   widgets: 'portal-widgets-v2',
   /** 좁은 화면 배치(쌓는 순서 · 위젯별 크기) — 넓은 화면 칸 배치와 따로 */
   widgetsStack: 'portal-widgets-stack',

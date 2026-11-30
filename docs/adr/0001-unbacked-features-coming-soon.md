@@ -29,10 +29,10 @@ iPhone · macOS 기기가, "로그인 수단"에는 등록하지 않은 OTP · �
 
 ## 대상
 
+설정 › 로그인 수단의 목록과 로그인한 기기는 2026-11-30 허브 서버의 `GET /account/credentials` · `GET /account/sessions` 로 채워 표에서 뺐다.
+
 | 자리 | 지금 | 막힌 이유 | 풀리는 조건 |
 | --- | --- | --- | --- |
-| 설정 › 로그인 수단의 **목록** | 목록만 비우고 안내 한 줄. 변경 · 등록 버튼은 동작한다(kc_action). 삭제는 credential id 가 있어야 해서 목록이 생기면 나온다 | 허브에서 읽을 API 가 없다 | 허브 서버의 `GET /account/credentials` (docs/bd.md 3.1) |
-| 설정 › 로그인한 기기 | 준비 중 | 위와 같다. Keycloak 계정 콘솔도 로그인 수단 화면 하나로 줄여 두어 기기 화면으로 보낼 곳이 없다 | Keycloak 세션 API(`/account/sessions`) 연동 |
 | 상단 알림 | 숨김 | 알림 API 가 없다 | 알림 API |
 
 '준비 중' 대상이 아닌 것:

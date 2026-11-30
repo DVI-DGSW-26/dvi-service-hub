@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Fingerprint, KeyRound, SmartphoneNfc, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { isApiError } from '@/shared/api'
 import { useI18n } from '@/shared/i18n'
 import {
   accountActionUrl,
@@ -24,22 +23,19 @@ const NOTE = 'rounded-2xl bg-subtle px-4 py-3 text-sm/relaxed text-muted'
 /**
  * 로그인 수단 — 비밀번호 · OTP 앱 · 패스키를 보고, 바꾸기 · 등록 · 삭제는 통합 로그인(Keycloak) 화면으로 보낸다.
  * 기본 인증 · 2차 인증을 따로 묶은 목록(설정 앱처럼) — 수단마다 한 줄, 등록한 것은 그 아래 줄로.
- * 버튼은 지금도 동작한다(서버 API 불필요). 목록은 서버 API(docs/bd.md 3.1)가 생기기 전이라 운영에서는 비어 있고,
- * pnpm dev:mock 에서는 가짜 목록이 나온다.
+ * 버튼은 서버 API 없이 동작한다. 목록은 허브 서버의 GET /account/credentials.
  */
 export function SignInMethods() {
   const { t } = useI18n()
   const c = t.account.signIn
   const query = useQuery(accountQueries.credentials())
   const data = query.data
-  // 404 — 서버에 API 가 아직 없다. 목록 없이 변경 · 등록만
-  const notYet = isApiError(query.error) && query.error.status === 404
 
   return (
     <div className="space-y-5">
       <ActionResult />
 
-      {query.isError && (notYet ? <p className={NOTE}>{c.listPending}</p> : <LoadError error={query.error} className={NOTE} />)}
+      {query.isError && <LoadError error={query.error} className={NOTE} />}
 
       <Group title={c.basic}>
         <MethodRow
@@ -125,7 +121,7 @@ function MethodRow({ icon: I, title, description, action, children }: { icon: Lu
 function CredentialList({ items, loading, fallbackLabel, empty }: { items?: Credential[]; loading: boolean; fallbackLabel: string; empty: string }) {
   const { t, f } = useI18n()
   if (loading) return <div className="py-3 pr-4 pl-16"><Skeleton className="h-10 rounded-xl" /></div>
-  // 목록을 못 받았으면(서버 API 전) 아무것도 그리지 않는다 — 위에 안내가 한 번 나온다
+  // 목록을 못 받았으면 아무것도 그리지 않는다 — 위에 안내가 한 번 나온다
   if (!items) return null
   if (items.length === 0) return <p className="py-3 pr-4 pl-16 text-sm text-muted">{empty}</p>
   return (
@@ -137,7 +133,6 @@ function CredentialList({ items, loading, fallbackLabel, empty }: { items?: Cred
           <li key={cr.id} className="flex items-center gap-3 py-3 pr-4 pl-16">
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] font-semibold">{name}</p>
-              {cr.provider && <p className="truncate text-sm text-muted">{cr.provider}</p>}
               <Created credential={cr} />
             </div>
             <a href={accountActionUrl(`delete_credential:${cr.id}` satisfies AccountAction)} className={DANGER} aria-label={f(t.account.signIn.deleteLabel, { name })}>

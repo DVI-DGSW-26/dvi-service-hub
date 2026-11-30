@@ -1,4 +1,4 @@
-// pnpm dev:mock 의 서비스 목록 · 내 즐겨찾기 · 최근 사용 · 서비스 관리 · 플로우 공유방 글 (허브 서버의 기존 API)
+// pnpm dev:mock 의 서비스 목록 · 최근 사용 · 서비스 관리 · 플로우 공유방 글 (허브 서버의 기존 API)
 
 import { services } from '@/features/systems'
 import type { FlowPostPage } from '@/features/flow'
@@ -9,8 +9,7 @@ import { HttpError, bad, blank, done, ok, requireText, type Params, type Result 
 const svc = {
   // 서비스 관리에서 고치는 목록 — 내장 목록에서 시작한다. 숨긴 것(enabled false)은 /services 에 안 나온다
   services: services.map((s) => ({ ...s, enabled: true })),
-  // 처음 연 사람 — 이 브라우저의 즐겨찾기가 있으면 화면이 한 번 올려 보낸다(import)
-  prefs: { favorites: [] as string[], recent: [] as string[] },
+  prefs: { recent: [] as string[] },
   flowPosts: seedFlowPosts(),
 }
 type AdminService = (typeof svc.services)[number]
@@ -54,21 +53,13 @@ export function servicesRoute(method: string, path: string, params: Params, inpu
   const empty = scenarios.has('empty')
   if (method === 'get' && path === '/services') return ok(svc.services.filter((s) => s.enabled).map((s) => ({ ...s, enabled: undefined })), '서비스 목록 조회 성공')
 
-  // 내 즐겨찾기 · 최근 사용
-  if (method === 'get' && path === '/me') return ok({ admin: !scenarios.has('readonly'), ...svc.prefs }, '내 정보 조회 성공')
-  if (method === 'post' && path === '/me/favorites/import') {
-    const ids = Array.isArray(input.ids) ? input.ids.filter((x): x is string => typeof x === 'string' && svc.services.some((s) => s.id === x)) : []
-    svc.prefs.favorites = [...new Set([...svc.prefs.favorites, ...ids])]
-    return done('즐겨찾기 가져오기 성공')
-  }
-  let m: RegExpExecArray | null = /^\/me\/(favorites|recent)\/([^/]+)$/.exec(path)
+  // 최근 사용
+  if (method === 'get' && path === '/me') return ok({ admin: !scenarios.has('readonly'), permissions: scenarios.has('readonly') ? [] : ['notice:write', 'maintenance:write', 'calendar:write'], ...svc.prefs }, '내 정보 조회 성공')
+  let m: RegExpExecArray | null = /^\/me\/recent\/([^/]+)$/.exec(path)
   if (m) {
-    const id = decodeURIComponent(m[2])
+    const id = decodeURIComponent(m[1])
     if (!svc.services.some((s) => s.id === id)) throw new HttpError(404, 'SERVICE_NOT_FOUND', '서비스를 찾을 수 없습니다.')
-    const fav = svc.prefs.favorites.filter((x) => x !== id)
-    if (m[1] === 'favorites' && method === 'put') svc.prefs.favorites = [...fav, id]
-    else if (m[1] === 'favorites' && method === 'delete') svc.prefs.favorites = fav
-    else if (m[1] === 'recent' && method === 'post') svc.prefs.recent = [id, ...svc.prefs.recent.filter((x) => x !== id)].slice(0, 4)
+    if (method === 'post') svc.prefs.recent = [id, ...svc.prefs.recent.filter((x) => x !== id)].slice(0, 4)
     else throw new HttpError(405, 'METHOD_NOT_ALLOWED', '지원하지 않는 요청입니다.')
     return done('저장 성공')
   }
@@ -98,7 +89,6 @@ export function servicesRoute(method: string, path: string, params: Params, inpu
     }
     if (method === 'delete') {
       svc.services.splice(i, 1)
-      svc.prefs.favorites = svc.prefs.favorites.filter((x) => x !== id)
       svc.prefs.recent = svc.prefs.recent.filter((x) => x !== id)
       return done('서비스 삭제 성공')
     }

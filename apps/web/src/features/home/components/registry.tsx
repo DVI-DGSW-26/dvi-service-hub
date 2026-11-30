@@ -28,8 +28,8 @@ export const WIDGETS: WidgetDef[] = [
     decor: 'hero',
     // 1×1 · 1×2 는 인사 · 배경 그림이 들어가지 않아 뺀다
     stack: ['4x1', 's', '3x2', 'w', '2x3', 'm', 'l'],
-    render: ({ me, meLoading, services: list, favorites, hero, stack }) => (
-      <HeroCard me={me} loading={meLoading} favoriteCount={list.filter((s) => favorites.includes(s.id)).length} image={hero} size={lookOf(stack)} className={FILL} />
+    render: ({ me, meLoading, hero, stack }) => (
+      <HeroCard me={me} loading={meLoading} image={hero} size={lookOf(stack)} className={FILL} />
     ),
   },
   {
@@ -71,7 +71,7 @@ export const WIDGETS: WidgetDef[] = [
     sizes: ['s', 'm', 'l'],
     min: { w: 320, h: 300 },
     stack: STACK_SIZES,
-    render: ({ me, stack }) => <MaintenancePanel me={me} size={lookOf(stack)} className={FILL} />,
+    render: ({ stack }) => <MaintenancePanel size={lookOf(stack)} className={FILL} />,
   },
   {
     type: 'news',

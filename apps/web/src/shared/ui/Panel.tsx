@@ -8,7 +8,7 @@ interface PanelProps {
   /** 제목 옆 작은 표시 (From 플로우, 총 9개 …) */
   meta?: ReactNode
   description?: string
-  /** 오른쪽 위 조작 (전체/즐겨찾기 전환 …) */
+  /** 오른쪽 위 조작 (보기 전환 …) */
   toolbar?: ReactNode
   /** 오른쪽 위 링크 (더보기 · 전체보기) */
   action?: { label: string; href: string }

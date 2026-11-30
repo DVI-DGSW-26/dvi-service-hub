@@ -14,7 +14,7 @@
 
 import { AxiosError, AxiosHeaders, CanceledError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import { auth, hub, apiLog } from '@/shared/api'
-import type { CalendarEvent, Maintenance, MaintenanceInput, MaintenanceKind, NewsPage, Notice, NoticeInput, ScheduleDay, ScheduleItem } from '@/shared/types'
+import type { CalendarEntry, CalendarEntryKind, CalendarEvent, Maintenance, MaintenanceInput, MaintenanceKind, NewsPage, Notice, NoticeInput, ScheduleDay, ScheduleItem } from '@/shared/types'
 import { addDays, fromIso } from '@/shared/lib'
 import { flowEvents, seedCredentials, seedMaintenance, seedNews, seedNotices, today, type FlowEvent } from './data'
 import { mockMe } from './info'
@@ -30,6 +30,11 @@ const db = {
   maintenance: seedMaintenance(),
   news: seedNews(),
   credentials: seedCredentials(),
+  // 경조사 · 행사 — 이번 주에 경사 하나, 다음 주에 이틀짜리 조사 하나
+  calendarEntries: [
+    { id: '1', kind: 'CONGRATS', title: '김지현 님 결혼', date: addDays(today(), 2), body: '장소: OO웨딩홀 3층\n시간: 12:30', url: 'https://flow.team/' },
+    { id: '2', kind: 'CONDOLENCE', title: '박민수 님 부친상', date: addDays(today(), 8), end: addDays(today(), 9), body: '장소: OO장례식장 2호실' },
+  ] as CalendarEntry[],
   nextId: 200,
 }
 
@@ -68,6 +73,31 @@ function createNotice(input: Partial<NoticeInput>): Notice {
 }
 
 const KINDS: MaintenanceKind[] = ['MAINTENANCE', 'NOTICE', 'INCIDENT']
+const ENTRY_KINDS: CalendarEntryKind[] = ['EVENT', 'CONGRATS', 'CONDOLENCE']
+
+/** 경조사 · 행사 등록 — 형식 → 칸 검사 → 기간 순 (POST /calendar/manual) */
+function createCalendarEntry(input: Record<string, unknown>): CalendarEntry {
+  const unreadable = () => new HttpError(400, 'HTTP_MESSAGE_NOT_READABLE', '요청 본문을 읽을 수 없습니다.')
+  if (input.kind != null && !ENTRY_KINDS.includes(input.kind as CalendarEntryKind)) throw unreadable()
+  // 목업 — 문자열이 아닌 날짜는 형식이 틀린 것으로 본다
+  const date = typeof input.date === 'string' ? input.date : ''
+  const rawEnd = typeof input.end === 'string' ? input.end : ''
+  if ((input.date != null && !validDate(date)) || (input.end != null && input.end !== '' && !validDate(rawEnd))) throw unreadable()
+  if (input.kind == null) throw bad('kind', '종류를 골라 주세요.')
+  const title = requireText(input, 'title', '제목', 100)
+  if (!date) throw bad('date', '날짜를 입력해 주세요.')
+  const body = typeof input.body === 'string' && input.body.trim() ? input.body : undefined
+  if (body && body.length > 1000) throw bad('body', '내용은 1,000자 이하로 입력해 주세요.')
+  const url = cleanUrl(input.url)
+  const end = rawEnd && rawEnd !== date ? rawEnd : undefined
+  if (end && end < date) throw new HttpError(400, 'CALENDAR_RANGE_INVALID', '끝나는 날이 첫날보다 빠릅니다.', 'end')
+  if (end && addDays(date, 30) < end) throw new HttpError(400, 'CALENDAR_RANGE_INVALID', '기간은 31일 이하입니다.', 'end')
+  const entry: CalendarEntry = { id: String(db.nextId++), kind: input.kind as CalendarEntryKind, title, date }
+  if (end) entry.end = end
+  if (body) entry.body = body
+  if (url) entry.url = url
+  return entry
+}
 
 function createMaintenance(input: Partial<MaintenanceInput>): Maintenance {
   const i = input as Record<string, unknown>
@@ -218,6 +248,30 @@ function hubRoute(method: string, path: string, params: Params, input: Record<st
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new HttpError(400, 'INVALID_MONTH', 'month 형식이 올바르지 않습니다.', 'month')
     return ok(empty ? [] : calendarMonth(month), '캘린더 조회 성공')
   }
+  if (method === 'get' && path === '/calendar/manual') {
+    const month = String(params.month ?? '')
+    if (!month) throw new HttpError(400, 'MISSING_REQUEST_PARAMETER', 'month 는 필수입니다.')
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new HttpError(400, 'INVALID_MONTH', 'month 형식이 올바르지 않습니다.', 'month')
+    const inMonth = (e: CalendarEntry) => e.date.slice(0, 7) <= month && (e.end ?? e.date).slice(0, 7) >= month
+    const list = db.calendarEntries.filter(inMonth).sort((a, b) => byText(a.date, b.date) || Number(a.id) - Number(b.id))
+    return ok(empty ? [] : list, '경조사·행사 조회 성공')
+  }
+  if (method === 'post' && path === '/calendar/manual') {
+    if (scenarios.has('readonly')) throw new HttpError(403, 'ACCESS_DENIED', '접근 권한이 없습니다.')
+    const e = createCalendarEntry(input)
+    db.calendarEntries.push(e)
+    return ok(e, '경조사·행사 등록 성공', 201)
+  }
+  m = /^\/calendar\/manual\/([^/]+)$/.exec(path)
+  if (method === 'delete' && m) {
+    if (scenarios.has('readonly')) throw new HttpError(403, 'ACCESS_DENIED', '접근 권한이 없습니다.')
+    const id = decodeURIComponent(m[1])
+    if (!/^\d+$/.test(id)) throw new HttpError(400, 'METHOD_ARGUMENT_TYPE_MISMATCH', 'id 형식이 올바르지 않습니다.')
+    const i = db.calendarEntries.findIndex((x) => x.id === id)
+    if (i < 0) throw new HttpError(404, 'CALENDAR_ENTRY_NOT_FOUND', '경조사·행사를 찾을 수 없습니다.')
+    db.calendarEntries.splice(i, 1)
+    return done('경조사·행사 삭제 성공')
+  }
 
   // 소식
   if (method === 'get' && path === '/news') {
@@ -239,11 +293,22 @@ function hubRoute(method: string, path: string, params: Params, input: Record<st
     return ok(empty ? {} : { department: '기업부설연구소' }, '내 부서 조회 성공')
   }
 
-  // 설정 › 로그인 수단 — 서버에 요청 중인 API (docs/bd.md 3.1). 운영에는 아직 없다
+  // 설정 › 로그인 수단
   if (method === 'get' && path === '/account/credentials') {
     if (scenarios.has('error')) throw new HttpError(500, 'UNKNOWN', '서버 오류가 발생했습니다.')
     const c = db.credentials
     return ok(empty ? { password: c.password, otp: [], passkeys: [] } : c, '로그인 수단 조회 성공')
+  }
+
+  // 설정 › 로그인한 기기 — 이 기기 · 사내 휴대폰 앱 · 기기 정보를 모르는 외부 접속
+  if (method === 'get' && path === '/account/sessions') {
+    if (scenarios.has('error')) throw new HttpError(502, 'ACCOUNT_UNAVAILABLE', '계정 서버에 연결하지 못했습니다.')
+    const day = today()
+    return ok(empty ? [] : [
+      { id: 's-1', device: 'desktop', os: 'Windows', browser: 'Chrome', ip: '10.0.12.34', internal: true, startDate: day, startTime: '08:52', lastDate: day, lastTime: '15:20', current: true },
+      { id: 's-2', device: 'mobile', os: 'Android', browser: 'Chrome', ip: '10.0.40.7', internal: true, startDate: day, startTime: '09:10', lastDate: day, lastTime: '13:05', current: false },
+      { id: 's-3', device: 'desktop', ip: '211.234.1.2', internal: false, startDate: addDays(day, -2), startTime: '19:40', lastDate: addDays(day, -2), lastTime: '21:02', current: false },
+    ], '로그인한 기기 조회 성공')
   }
 
   throw new HttpError(404, 'NOT_FOUND', `목업에 없는 API 입니다: ${method.toUpperCase()} ${path}`)

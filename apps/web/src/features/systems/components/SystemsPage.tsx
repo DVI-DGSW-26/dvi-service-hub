@@ -37,15 +37,13 @@ interface SystemsPageProps {
   me: Me | null
   /** 로그인 정보(권한)를 받는 중 — 목록 대신 자리만 잡아 둔다 */
   loading?: boolean
-  /** 권한으로 거르고 즐겨찾기 순으로 정렬된 목록 */
+  /** 권한으로 거른 목록 */
   services: Service[]
   query: string
   onQueryChange: (q: string) => void
-  favorites: string[]
-  onToggleFavorite: (id: string) => void
 }
 
-export function SystemsPage({ me, loading = false, services, query, onQueryChange, favorites, onToggleFavorite }: SystemsPageProps) {
+export function SystemsPage({ me, loading = false, services, query, onQueryChange }: SystemsPageProps) {
   const { t, f } = useI18n()
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('전체')
   // 마지막으로 고른 보기 방식을 기억한다
@@ -59,7 +57,7 @@ export function SystemsPage({ me, loading = false, services, query, onQueryChang
   }
   const Skeleton = SKELETON[view]
   const visible = services.filter((s) => (category === '전체' || s.category === category) && matchesQuery(s, query))
-  // 관리 버튼 · 최근 사용은 허브 서버의 내 정보(GET /me) — 즐겨찾기와 같은 캐시
+  // 관리 버튼 · 최근 사용은 허브 서버의 내 정보(GET /me)
   const prefs = useQuery(preferenceQueries.me()).data
   const listFailed = useQuery(serviceQueries.list()).isError
   const recent = (prefs?.recent ?? []).flatMap((id) => services.filter((s) => s.id === id))
@@ -149,9 +147,9 @@ export function SystemsPage({ me, loading = false, services, query, onQueryChang
                 view === 'icon' ? (
                   <ServiceTile key={s.id} service={s} />
                 ) : view === 'list' ? (
-                  <ServiceRow key={s.id} service={s} favorite={favorites.includes(s.id)} onToggleFavorite={onToggleFavorite} />
+                  <ServiceRow key={s.id} service={s} />
                 ) : (
-                  <ServiceCard key={s.id} service={s} variant="detailed" favorite={favorites.includes(s.id)} onToggleFavorite={onToggleFavorite} />
+                  <ServiceCard key={s.id} service={s} variant="detailed" />
                 ),
               )}
         </ul>

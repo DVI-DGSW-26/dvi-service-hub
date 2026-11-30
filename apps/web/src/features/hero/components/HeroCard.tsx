@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { CalendarDays, ChevronLeft, ChevronRight, Megaphone, PenLine, Star, Wrench } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, Megaphone, PenLine, Wrench } from 'lucide-react'
 import { Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode, type TouchEvent } from 'react'
 import { useNow, useLazyModal } from '@/shared/hooks'
 import { useI18n, type Plural } from '@/shared/i18n'
-import { canWriteNotice, lazyPreload, toIso } from '@/shared/lib'
+import { lazyPreload, toIso } from '@/shared/lib'
+import { useCanWrite } from '@/features/systems'
 import { formatDate, longToday, shortDate } from '@/shared/format'
 import { placeStyle, type DecorPos } from '@/features/decor'
 import type { StackSize } from '@/shared/widget'
@@ -21,9 +22,8 @@ const NoticeComposer = lazyPreload(() => import('./NoticeComposer').then((m) => 
 
 interface HeroCardProps {
   me: Me | null
-  /** 로그인 정보를 받는 중 — 인사 · 즐겨찾기 수는 자리만 잡아 둔다 */
+  /** 로그인 정보를 받는 중 — 인사는 자리만 잡아 둔다 */
   loading?: boolean
-  favoriteCount: number
   /** 카드 배경 그림과 자리 — 사용자가 고른 그림(data URL), 없으면 오른쪽에 건물 그림 */
   image?: { src: string; pos: DecorPos } | null
   /** 좁은 화면 크기 — 작게는 날짜 · 인사만, 크게는 휴대폰에서도 오늘 요약까지 */
@@ -44,7 +44,7 @@ function Pill({ icon, children }: { icon: ReactNode; children: ReactNode }) {
  * 인사 + 오늘 요약 + 전사 공지. 옅은 하늘색 배경, 오른쪽에 건물 그림 — 위젯 편집의 꾸미기에서 그림을 고르면 카드 전체에 깐다.
  * 카드가 옆 패널 높이에 맞춰 늘어나도 내용은 세로 가운데에 둔다.
  */
-export function HeroCard({ me, loading = false, favoriteCount, image, size, className = '' }: HeroCardProps) {
+export function HeroCard({ me, loading = false, image, size, className = '' }: HeroCardProps) {
   // 자정을 넘겨 켜 두어도 날짜가 바뀌게
   const now = useNow()
   // 오늘 일정 수 — 오늘 패널과 같은 요청(오늘 + 지난 2주)의 마지막 날
@@ -81,7 +81,7 @@ export function HeroCard({ me, loading = false, favoriteCount, image, size, clas
           <p className="text-[13px] font-semibold text-accent">{longToday(now, lang)}</p>
           <Greeting name={me?.name} loading={loading} small />
         </div>
-        <NoticeTicker canWrite={canWriteNotice(me)} compact />
+        <NoticeTicker compact />
       </section>
     )
   }
@@ -121,13 +121,10 @@ export function HeroCard({ me, loading = false, favoriteCount, image, size, clas
           <Pill icon={<Wrench className="size-[18px]" aria-hidden="true" />}>
             <Count entry={t.home.hero.maintenance} value={maintenance.data?.length} loading={maintenance.isPending} />
           </Pill>
-          <Pill icon={<Star className="size-[18px]" aria-hidden="true" />}>
-            <Count entry={t.home.hero.favorites} value={favoriteCount} loading={loading} />
-          </Pill>
         </div>
       </div>
 
-      <NoticeTicker canWrite={canWriteNotice(me)} compact={!!size} className="flex-none" />
+      <NoticeTicker compact={!!size} className="flex-none" />
     </section>
   )
 }
@@ -185,7 +182,8 @@ function Greeting({ name, loading, small = false }: { name?: string; loading: bo
  * 카드가 좁으면(인사 카드 폭 720px 아래) 위 줄에 '전사 공지' · 넘김, 아래 줄에 공지 글을 폭 가득 — 글이 몇 글자로 잘리지 않게.
  */
 /** compact — 좁은 화면 고정 칸: 한 줄에 표시 · 제목 · 쓰기만(넘기기는 좌우로 쓸기 · 펼쳐 보기에서) */
-function NoticeTicker({ canWrite, compact = false, className = '' }: { canWrite: boolean; compact?: boolean; className?: string }) {
+function NoticeTicker({ compact = false, className = '' }: { compact?: boolean; className?: string }) {
+  const canWrite = useCanWrite('notice:write')
   const { data, isPending: loading, error } = useQuery(noticeQueries.list())
   const { t, lang } = useI18n()
   const [index, setIndex] = useState(0)

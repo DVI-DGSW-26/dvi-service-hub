@@ -57,7 +57,7 @@ function collectRoles(tokens: (JwtClaims | null)[]): Pick<Session, 'realm' | 'sv
 /**
  * 받은 토큰으로 로그인 쿠키를 모두 만든다 — 로그인(callback)과 갱신(refresh)이 같이 쓴다.
  * 역할은 매번 새 토큰에서 다시 읽는다. 그래서 권한 변경이 다음 갱신에 반영된다.
- * hub_session 의 모양(sub · email · name · realm · svc · exp)은 service-hub-server 의 HubSession 과 맞춘다.
+ * hub_session 의 모양(sub · email · name · realm · svc · sid · exp)은 service-hub-server 의 HubSession 과 맞춘다.
  */
 export async function sessionCookies(
   token: TokenResponse,
@@ -77,6 +77,8 @@ export async function sessionCookies(
     name: claims.name || claims.preferred_username || '사내 계정',
     realm: roles.realm,
     svc: roles.svc,
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- 빈 sid 는 없는 것으로
+    sid: claims.sid || access?.sid || undefined,
     exp: now + SESSION_SECONDS,
   };
 

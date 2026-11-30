@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Activity, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { useServices, useFavorites, canSee, sortByFavorite, LazySystemsPage } from '@/features/systems'
+import { useServices, canSee, LazySystemsPage } from '@/features/systems'
 import { AppUpdate } from '@/features/app-release'
 import { GooFilter, Sidebar, EditTabBar, SwipePeek, TabBar, TopBar } from '@/features/shell'
 import { DecorAdjust, Wallpaper, useDecor } from '@/features/decor'
@@ -26,13 +26,12 @@ export default function App() {
   const me = meQuery.data ?? null
   const meLoading = meQuery.isPending
   const [query, setQuery] = useState('')
-  const { favorites, toggleFavorite } = useFavorites()
   const { services, loading: servicesLoading } = useServices()
   const decor = useDecor()
   const [collapsed, setCollapsed] = useState(() => readPref(KEYS.sidebar) === 'collapsed')
 
-  // 권한으로 거르고 즐겨찾기를 앞으로 — 홈과 업무시스템 화면이 같은 목록을 쓴다
-  const mine = sortByFavorite(services.filter((s) => canSee(s, me)), favorites)
+  // 권한으로 거른다 — 홈과 업무시스템 화면이 같은 목록을 쓴다
+  const mine = services.filter((s) => canSee(s, me))
 
   // 상단 검색칸은 어느 화면에서든 업무시스템 화면으로 데려가 결과를 보여준다
   const onQueryChange = (q: string) => {
@@ -98,7 +97,7 @@ export default function App() {
 
   // 홈 밖의 화면 — 본문과 옆 탭 미리 보기(SwipePeek)가 같이 쓴다. 홈은 숨겨 둔 하나뿐이라 미리 보기에는 자리표시를, 사내정보는 첫 화면을
   const screen = (p: Page, peek = false) =>
-    p === 'systems' ? <LazySystemsPage me={me} loading={meLoading || servicesLoading} services={mine} query={query} onQueryChange={setQuery} favorites={favorites} onToggleFavorite={toggleFavorite} />
+    p === 'systems' ? <LazySystemsPage me={me} loading={meLoading || servicesLoading} services={mine} query={query} onQueryChange={setQuery} />
     : p === 'info' ? <LazyInfoPage categoryId={peek ? undefined : route.param} />
     : p === 'account' ? <LazyAccountPage me={me} loading={meLoading} services={mine} theme={theme} onCustomize={customize} />
     : <HomeSkeleton layout={widgets} defs={visible} />
@@ -166,7 +165,7 @@ export default function App() {
             {/* 홈은 떠나도 숨겨 둔다 — 돌아올 때 위젯을 처음부터 다시 그리면 휴대폰에서 끊긴다 */}
             <Activity mode={home ? 'visible' : 'hidden'}>
               <HomePage
-                ctx={{ me, meLoading, servicesLoading, services: mine, favorites, onToggleFavorite: toggleFavorite, hero: decor.hero ? { src: decor.hero, pos: decor.pos.hero } : null }}
+                ctx={{ me, meLoading, servicesLoading, services: mine, hero: decor.hero ? { src: decor.hero, pos: decor.pos.hero } : null }}
                 layout={widgets}
                 defs={visible}
                 editing={editing}
