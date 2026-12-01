@@ -14,11 +14,14 @@ import { maintenanceQueries } from '@/features/maintenance'
 import { scheduleQueries } from '@/features/schedule'
 import { noticeQueries } from '../api/queries'
 import type { Me, Notice } from '@/shared/types'
-import { LoadError, SkeletonText, DetailModal } from '@/shared/ui'
+import { DV_BUTTON, DV_CHIP, DV_ICON_BUTTON, DV_TONE, LoadError, SkeletonText, DetailModal } from '@/shared/ui'
 import { HeroIllustration } from './HeroIllustration'
 
 // 눌러서 열 때 받는다 — 첫 화면 번들에서 뺀다
 const NoticeComposer = lazyPreload(() => import('./NoticeComposer').then((m) => ({ default: m.NoticeComposer })))
+
+/** 디비전 — '중요' 표시는 danger 상태 배지(PDF 7.9) */
+const DV_IMPORTANT = `${DV_CHIP} ${DV_TONE.danger}`
 
 interface HeroCardProps {
   me: Me | null
@@ -33,8 +36,8 @@ interface HeroCardProps {
 
 function Pill({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <span className="hero-glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-[15px] font-semibold">
-      <span className="text-accent">{icon}</span>
+    <span className="hero-glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-[15px] font-semibold dv:h-9 dv:gap-1.5 dv:px-3 dv:py-0 dv:text-sm dv:font-medium dv:text-fg-muted">
+      <span className="text-accent dv:text-fg-subtle">{icon}</span>
       {children}
     </span>
   )
@@ -62,7 +65,7 @@ export function HeroCard({ me, loading = false, image, size, className = '' }: H
   // 한 줄(4×1) — 날짜와 인사 한 줄. 공지는 넓게 이상에서
   if (size === '4x1') {
     return (
-      <section className={`hero relative flex flex-col justify-center overflow-hidden rounded-3xl px-5 ${className}`}>
+      <section className={`hero relative flex flex-col justify-center overflow-hidden rounded-3xl px-5 dv:rounded-xl ${className}`}>
         {picture}
         <p className="relative text-xs font-semibold text-accent">{longToday(now, lang)}</p>
         <div className="relative [&_h1]:mt-0.5 [&_h1]:line-clamp-1 [&_h1]:text-base">
@@ -75,10 +78,10 @@ export function HeroCard({ me, loading = false, image, size, className = '' }: H
   // 넓게(4×2) — 날짜 · 인사(두 줄까지)와 전사 공지 한 줄
   if (size === 'w') {
     return (
-      <section className={`hero relative flex flex-col justify-center gap-3 overflow-hidden rounded-3xl p-5 ${className}`}>
+      <section className={`hero relative flex flex-col justify-center gap-3 overflow-hidden rounded-3xl p-5 dv:rounded-xl ${className}`}>
         {picture}
         <div className="relative [&_h1]:line-clamp-2">
-          <p className="text-[13px] font-semibold text-accent">{longToday(now, lang)}</p>
+          <p className="text-[13px] font-semibold text-accent dv:text-xs">{longToday(now, lang)}</p>
           <Greeting name={me?.name} loading={loading} small />
         </div>
         <NoticeTicker compact />
@@ -89,9 +92,9 @@ export function HeroCard({ me, loading = false, image, size, className = '' }: H
   // 작게(반 칸) — 날짜와 인사만. 공지는 넓게 이상에서
   if (size === 's') {
     return (
-      <section className={`hero relative flex flex-col overflow-hidden rounded-3xl p-4 ${className}`}>
+      <section className={`hero relative flex flex-col overflow-hidden rounded-3xl p-4 dv:rounded-xl ${className}`}>
         {picture}
-        <p className="relative text-[13px] font-semibold text-accent">{longToday(now, lang)}</p>
+        <p className="relative text-[13px] font-semibold text-accent dv:text-xs">{longToday(now, lang)}</p>
         <Greeting name={me?.name} loading={loading} small />
       </section>
     )
@@ -99,7 +102,7 @@ export function HeroCard({ me, loading = false, image, size, className = '' }: H
 
   return (
     // 넘치면 가운데 정렬이 위 · 아래를 같이 자른다 — center-safe 로 위(날짜)부터 붙인다. 글꼴을 키운 휴대폰에서 칸보다 길어진다
-    <section className={`hero @container relative flex flex-col justify-center-safe overflow-hidden rounded-3xl fit:gap-4 fit:px-8 fit:py-6 ${size ? 'gap-4 p-5' : 'gap-6 p-6 sm:p-8'} ${className}`}>
+    <section className={`hero @container relative flex flex-col justify-center-safe overflow-hidden rounded-3xl fit:gap-4 fit:px-8 fit:py-6 dv:rounded-xl dv:sm:p-6 dv:fit:px-6 dv:fit:py-5 ${size ? 'gap-4 p-5' : 'gap-6 p-6 sm:p-8'} ${className}`}>
       {/* 카드 높이에 맞춰 잘리지 않게 그리고, 왼쪽으로 갈수록 배경에 녹인다 */}
       {picture ?? (
         <HeroIllustration className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-auto max-w-[62%] mask-[linear-gradient(to_right,transparent,black_45%)] sm:block dark:opacity-35 dark:saturate-50" />
@@ -108,10 +111,10 @@ export function HeroCard({ me, loading = false, image, size, className = '' }: H
       {/* 칸이 모자라면 여기(인사 · 안내 · 요약)만 줄어든다 — 날짜와 공지 줄은 늘 보인다.
           세로로 줄 바꿈(flex-wrap)해 안 들어가는 줄은 옆 칸으로 넘겨 통째로 숨긴다 — 반쯤 잘린 줄이 보이지 않게 */}
       <div className="relative flex min-h-0 flex-col flex-wrap content-start overflow-hidden *:w-full sm:max-w-[60%]">
-        <p className="text-[15px] font-semibold text-accent">{longToday(now, lang)}</p>
+        <p className="text-[15px] font-semibold text-accent dv:text-sm">{longToday(now, lang)}</p>
         <Greeting name={me?.name} loading={loading} />
         {/* 한 칸 높이에서는 안내 문구를 뺀다 — 큰 칸(L)에서만 */}
-        <p className="mt-3 text-base/relaxed text-muted max-sm:mt-2 max-sm:text-[15px]/relaxed fit:hidden tall:block">{t.home.hero.lead}</p>
+        <p className="mt-3 text-base/relaxed text-muted max-sm:mt-2 max-sm:text-[15px]/relaxed fit:hidden tall:block dv:text-sm/relaxed dv:max-sm:text-sm/relaxed">{t.home.hero.lead}</p>
 
         {/* 휴대폰 · 좁은 칸에서는 요약을 뺀다 — 일정 · 점검 위젯이 같은 숫자를 보여준다. 크게면 휴대폰에서도 */}
         <div className={`mt-6 flex flex-wrap gap-2.5 fit:mt-4 fit:@max-[720px]:hidden ${size === 'l' ? 'max-sm:mt-4 max-sm:gap-2' : 'max-sm:hidden'}`}>
@@ -151,7 +154,7 @@ function Greeting({ name, loading, small = false }: { name?: string; loading: bo
 
   if (small) {
     return (
-      <h1 className="relative mt-1.5 line-clamp-4 text-lg/snug font-bold tracking-[-0.02em] break-keep">
+      <h1 className="relative mt-1.5 line-clamp-4 text-lg/snug font-bold tracking-[-0.02em] break-keep dv:text-base/snug dv:font-semibold dv:tracking-normal">
         {loading ? <SkeletonText className="h-[0.9em] w-full rounded-lg" /> : line}
       </h1>
     )
@@ -159,7 +162,7 @@ function Greeting({ name, loading, small = false }: { name?: string; loading: bo
 
   if (loading) {
     return (
-      <h1 className="mt-3 min-h-[2.5em] text-[clamp(26px,2.8vw,36px)]/[1.25] max-sm:mt-2 max-sm:min-h-[1.25em] max-sm:text-[25px] fit:min-h-0 fit:text-[32px]">
+      <h1 className="mt-3 min-h-[2.5em] text-[clamp(26px,2.8vw,36px)]/[1.25] max-sm:mt-2 max-sm:min-h-[1.25em] max-sm:text-[25px] fit:min-h-0 fit:text-[32px] dv:mt-2 dv:text-3xl/snug dv:max-sm:text-xl/snug dv:fit:text-3xl/snug">
         <span className="block">
           <SkeletonText className="h-[0.9em] w-[min(440px,90%)] rounded-xl" />
         </span>
@@ -169,7 +172,7 @@ function Greeting({ name, loading, small = false }: { name?: string; loading: bo
   }
 
   return (
-    <h1 className="mt-3 min-h-[2.5em] text-[clamp(26px,2.8vw,36px)]/[1.25] font-bold tracking-[-0.03em] text-balance max-sm:mt-2 max-sm:min-h-0 max-sm:text-[25px] fit:min-h-0 fit:text-[32px]">
+    <h1 className="mt-3 min-h-[2.5em] text-[clamp(26px,2.8vw,36px)]/[1.25] font-bold tracking-[-0.03em] text-balance max-sm:mt-2 max-sm:min-h-0 max-sm:text-[25px] fit:min-h-0 fit:text-[32px] dv:mt-2 dv:text-3xl/snug dv:tracking-normal dv:max-sm:text-xl/snug dv:fit:text-3xl/snug">
       <span key={line} className="block animate-greet fit:line-clamp-2">
         {line} <span aria-hidden="true">👋</span>
       </span>
@@ -199,33 +202,34 @@ function NoticeTicker({ compact = false, className = '' }: { compact?: boolean; 
   }
   const step = (d: number) => setIndex((i) => (i + d + notices.length) % notices.length)
   const swipe = useSwipe((d) => notices.length > 1 && step(d))
-  const arrow =
+  const arrowBase =
     'grid size-10 cursor-pointer place-items-center rounded-xl text-muted transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-90'
+  const arrow = `${arrowBase} ${DV_ICON_BUTTON}`
 
   return (
     <div
-      className={`hero-glass relative flex items-center rounded-2xl sm:max-w-[min(100%,760px)] ${compact ? 'gap-2.5 py-2 pr-3 pl-2' : 'flex-wrap gap-x-4 gap-y-2.5 py-3.5 pr-2.5 pl-4 @min-[720px]:flex-nowrap'} ${className}`}
+      className={`hero-glass relative flex items-center rounded-2xl sm:max-w-[min(100%,760px)] dv:rounded-lg ${compact ? 'gap-2.5 py-2 pr-3 pl-2' : 'flex-wrap gap-x-4 gap-y-2.5 py-3.5 pr-2.5 pl-4 @min-[720px]:flex-nowrap'} ${className}`}
     >
       {/* 한 줄(compact)은 아이콘만 — 좁은 칸(3×2)에서도 제목이 보이게 */}
-      <span className={`flex flex-none items-center gap-1.5 rounded-xl bg-accent-fill text-sm font-bold text-white ${compact ? 'p-1.5' : 'px-3 py-2 max-sm:px-2.5 max-sm:py-1.5'}`}>
-        <Megaphone className="size-4" aria-hidden="true" />
+      <span className={`flex flex-none items-center gap-1.5 rounded-xl bg-accent-fill text-sm font-bold text-white ${DV_CHIP} ${DV_TONE.brand} dv:gap-1 ${compact ? 'p-1.5' : 'px-3 py-2 max-sm:px-2.5 max-sm:py-1.5'}`}>
+        <Megaphone className="size-4 dv:size-3.5" aria-hidden="true" />
         <span className={compact ? 'sr-only' : ''}>{t.home.notice.label}</span>
       </span>
       {/* 좌우로 쓸면 이전 · 다음 공지 (위아래는 화면 스크롤 그대로 — touch-pan-y) */}
       <div {...swipe} className={`min-w-0 touch-pan-y overflow-hidden ${compact ? 'flex-1' : 'order-last w-full pr-1.5 @min-[720px]:order-none @min-[720px]:w-auto @min-[720px]:flex-1 @min-[720px]:pr-0'}`} aria-live="polite">
         {loading ? (
-          <div className="h-12 animate-pulse rounded-lg bg-fg/[0.07]" />
+          <div className="h-12 animate-pulse rounded-lg bg-fg/[0.07] dv:bg-surface-3" />
         ) : error ? (
-          <LoadError error={error} className="text-[15px]" />
+          <LoadError error={error} className="text-[15px] dv:text-sm" />
         ) : n ? (
           // 제목 · 요약은 한 줄로 잘리므로 누르면 전체를 펼쳐 본다 — 원문 링크는 그 안에서
           <NoticeBody key={n.id} notice={n} onOpen={() => setDetail(index)} brief={compact} />
         ) : (
-          <p className="text-[15px] text-muted">{t.home.notice.empty}</p>
+          <p className="text-[15px] text-muted dv:text-sm">{t.home.notice.empty}</p>
         )}
       </div>
       <div className="ml-auto flex flex-none items-center gap-1 @min-[720px]:ml-0">
-        {n && <span className="mr-2 hidden text-sm font-medium text-muted md:inline">{shortDate(n.date, lang)}</span>}
+        {n && <span className="mr-2 hidden text-sm font-medium text-muted md:inline dv:text-xs dv:tabular-nums">{shortDate(n.date, lang)}</span>}
         {notices.length > 1 && !compact && (
           <>
             <button type="button" onClick={() => step(-1)} aria-label={t.home.notice.prev} className={arrow}>
@@ -248,7 +252,7 @@ function NoticeTicker({ compact = false, className = '' }: { compact?: boolean; 
             aria-haspopup="dialog"
             aria-label={t.compose.notice.open}
             title={t.compose.notice.open}
-            className={`${arrow} ml-1 text-accent ring-1 ring-line`}
+            className={`${arrowBase} ml-1 text-accent ring-1 ring-line dv:size-10 dv:rounded-lg dv:[&>svg]:size-5 ${DV_BUTTON.secondary}`}
           >
             <PenLine className="size-[18px]" aria-hidden="true" />
           </button>
@@ -267,7 +271,7 @@ function NoticeTicker({ compact = false, className = '' }: { compact?: boolean; 
         content={(x) => ({
           eyebrow: (
             <>
-              {x.important && <span className="rounded-md bg-danger-fill px-2 py-0.5 text-xs font-bold text-white">{t.home.notice.important}</span>}
+              {x.important && <span className={`rounded-md bg-danger-fill px-2 py-0.5 text-xs font-bold text-white ${DV_IMPORTANT}`}>{t.home.notice.important}</span>}
               {t.home.notice.label} · {formatDate(x.date, lang)}
             </>
           ),
@@ -322,11 +326,11 @@ function NoticeBody({ notice: n, onOpen, brief = false }: { notice: Notice; onOp
   return (
     <button type="button" onClick={onOpen} aria-haspopup="dialog" title={t.home.notice.more} className="group block w-full min-w-0 animate-[notice-in_220ms_cubic-bezier(0.2,0.8,0.2,1)] cursor-pointer rounded-lg text-left">
       <span className="flex items-center gap-2.5">
-        {n.important && <span className="flex-none rounded-md bg-danger-fill px-2 py-0.5 text-xs font-bold text-white">{t.home.notice.important}</span>}
+        {n.important && <span className={`flex-none rounded-md bg-danger-fill px-2 py-0.5 text-xs font-bold text-white ${DV_IMPORTANT}`}>{t.home.notice.important}</span>}
         {/* min-w-0: flex 안에서 글자 길이만큼 버티지 않고 줄어들어 말줄임이 된다 — 없으면 긴 제목이 공지 줄을 화면 밖으로 넓힌다 */}
-        <span className="min-w-0 truncate text-base font-bold group-hover:text-accent group-hover:underline">{n.title}</span>
+        <span className="min-w-0 truncate text-base font-bold group-hover:text-accent group-hover:underline dv:text-sm dv:font-semibold">{n.title}</span>
       </span>
-      {!brief && <span className="mt-1.5 block truncate text-sm text-muted">{n.summary}</span>}
+      {!brief && <span className="mt-1.5 block truncate text-sm text-muted dv:mt-1 dv:text-xs">{n.summary}</span>}
     </button>
   )
 }
