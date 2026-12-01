@@ -25,18 +25,18 @@ export function DownloadPage() {
 
   return (
     <div className="mx-auto max-w-xl px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-10">
-      <a href="/" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-muted hover:text-fg">
+      <a href="/" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-muted hover:text-fg dv:rounded-md dv:hover:bg-surface-2">
         <ArrowLeft className="size-4" aria-hidden="true" />
         {d.back}
       </a>
 
       <main className="mt-3 space-y-4">
-        <section className="glass rounded-3xl p-6">
+        <section className="glass rounded-3xl p-6 dv:rounded-xl dv:p-5">
           <div className="flex items-center gap-4">
             <img src="/icons/icon-maskable-512.png" alt="" className="size-18 flex-none rounded-2xl shadow-sm ring-1 ring-line" />
             <div className="min-w-0">
               <h1 className="text-2xl font-bold tracking-[-0.025em]">{d.appName}</h1>
-              <p className="mt-1 text-[15px] text-muted">{d.tagline}</p>
+              <p className="mt-1 text-[15px] text-muted dv:text-sm">{d.tagline}</p>
             </div>
           </div>
 
@@ -55,7 +55,7 @@ export function DownloadPage() {
             <a
               href={APK_URL}
               download
-              className="mt-5 flex min-h-13 items-center justify-center gap-2 rounded-2xl bg-accent-fill text-base font-bold text-white transition-[scale] active:scale-[0.98]"
+              className="mt-5 flex min-h-13 items-center justify-center gap-2 rounded-2xl bg-accent-fill text-base font-bold text-white transition-[scale] active:scale-[0.98] dv:min-h-12 dv:gap-1.5 dv:rounded-md dv:font-semibold dv:transition-colors dv:hover:bg-brand-hover dv:active:scale-100"
             >
               <Download className="size-5" aria-hidden="true" />
               {d.action}
@@ -63,24 +63,24 @@ export function DownloadPage() {
           ) : failed ? (
             <p className="mt-5 text-sm text-muted">{d.loadError}</p>
           ) : (
-            <Skeleton className="mt-5 h-13 rounded-2xl" />
+            <Skeleton className="mt-5 h-13 rounded-2xl dv:h-12 dv:rounded-md" />
           )}
 
           {(window.Capacitor !== undefined || !android) && (
-            <p className="mt-4 flex gap-2.5 rounded-2xl bg-subtle px-4 py-3 text-sm text-muted">
+            <p className="mt-4 flex gap-2.5 rounded-2xl bg-subtle px-4 py-3 text-sm text-muted dv:rounded-lg">
               <Info className="mt-0.5 size-4 flex-none text-accent" aria-hidden="true" />
               {window.Capacitor ? d.inApp : d.notAndroid}
             </p>
           )}
         </section>
 
-        <section className="glass rounded-3xl p-6" aria-labelledby="how">
-          <h2 id="how" className="text-lg font-bold">
+        <section className="glass rounded-3xl p-6 dv:rounded-xl dv:p-5" aria-labelledby="how">
+          <h2 id="how" className="text-lg font-bold dv:text-base dv:font-semibold">
             {d.howTitle}
           </h2>
           <ol className="mt-4 space-y-3">
             {d.steps.map((step, i) => (
-              <li key={step} className="flex items-start gap-3 text-[15px]">
+              <li key={step} className="flex items-start gap-3 text-[15px] dv:text-sm">
                 <span className="grid size-7 flex-none place-items-center rounded-full bg-accent-soft text-sm font-bold text-accent">{i + 1}</span>
                 <span className="pt-0.5">{step}</span>
               </li>
@@ -89,8 +89,8 @@ export function DownloadPage() {
           <p className="mt-4 border-t border-line pt-4 text-sm text-muted">{d.howNote}</p>
         </section>
 
-        <section className="glass rounded-3xl p-6" aria-labelledby="history">
-          <h2 id="history" className="text-lg font-bold">
+        <section className="glass rounded-3xl p-6 dv:rounded-xl dv:p-5" aria-labelledby="history">
+          <h2 id="history" className="text-lg font-bold dv:text-base dv:font-semibold">
             {d.historyTitle}
           </h2>
           {releases ? (
@@ -103,7 +103,7 @@ export function DownloadPage() {
                       {i === 0 && <Badge tone="ok">{d.latest}</Badge>}
                       <span className="ml-auto text-sm text-muted">{date(r.date)}</span>
                     </div>
-                    <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px] text-muted marker:text-line">
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px] text-muted marker:text-line dv:text-sm">
                       {r.notes.map((n) => (
                         <li key={n}>{n}</li>
                       ))}

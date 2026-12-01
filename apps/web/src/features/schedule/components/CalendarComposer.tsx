@@ -79,8 +79,8 @@ export function CalendarComposer({ open, onClose }: CalendarComposerProps) {
                 <span className="flex items-start gap-2.5">
                   <Badge tone={ENTRY_TONE[e.kind as CalendarEntryKind]}>{t.calendar.kind[e.kind as CalendarEntryKind]}</Badge>
                   <span className="min-w-0">
-                    <span className="block text-[15px] font-semibold break-keep">{e.title}</span>
-                    <span className="mt-0.5 block text-[13px] text-muted">{period(e)}</span>
+                    <span className="block text-[15px] font-semibold break-keep dv:text-sm">{e.title}</span>
+                    <span className="mt-0.5 block text-[13px] text-muted dv:text-xs">{period(e)}</span>
                   </span>
                 </span>
               </DeletableItem>
@@ -108,7 +108,7 @@ export function CalendarComposer({ open, onClose }: CalendarComposerProps) {
           <DatePicker value={form.end} onChange={(v) => set('end', v)} label={c.end} invalid={!!err('end')} />
         </Field>
       </div>
-      <p className="-mt-2 text-[13px] text-muted">{c.endHint}</p>
+      <p className="-mt-2 text-[13px] text-muted dv:text-xs">{c.endHint}</p>
 
       <TextField label={c.body} error={err('body')} value={form.body} onChange={(v) => set('body', v)} placeholder={c.bodyPlaceholder} max={MAX.body} rows={4} />
 

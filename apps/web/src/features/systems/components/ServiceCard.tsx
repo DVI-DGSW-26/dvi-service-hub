@@ -57,14 +57,14 @@ export function ServiceCard({ service: s, variant = 'compact' }: ServiceCardProp
 
   return (
     <li
-      className={`group relative flex flex-col rounded-2xl ring-1 ring-line transition-[background-color,box-shadow,translate,scale] duration-200 hover:-translate-y-0.5 hover:bg-raised hover:shadow-[0_12px_28px_-14px_oklch(0_0_0/0.22)] hover:ring-fg/15 active:scale-[0.985] has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent ${
-        detailed ? 'glass' : 'bg-subtle'
+      className={`group relative flex flex-col rounded-2xl ring-1 ring-line transition-[background-color,box-shadow,translate,scale] duration-200 hover:-translate-y-0.5 hover:bg-raised hover:shadow-[0_12px_28px_-14px_oklch(0_0_0/0.22)] hover:ring-fg/15 active:scale-[0.985] has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent dv:rounded-xl dv:hover:translate-y-0 dv:hover:shadow-none dv:hover:ring-line-strong dv:active:scale-100 ${
+        detailed ? 'glass dv:ring-0 dv:hover:border-line-strong dv:hover:bg-surface' : 'bg-subtle dv:hover:bg-subtle'
       } ${variant === 'compact' ? '@container' : dense ? 'min-h-12 [container-type:size]' : ''}`}
       title={dense ? s.description : undefined}
     >
       {/* 홈 카드가 좁으면(위젯을 줄였을 때) 로고를 위로 올리고 별은 모서리로 — 이름 · 설명이 카드 폭을 다 쓴다 */}
       {/* dense 는 칸을 채워 높아지면(5.5rem 넘게) 넓은 여백 · 큰 이름 · 설명 두 줄 */}
-      <div className={dense ? 'flex h-full items-center gap-2.5 p-2 [@container(min-height:5.5rem)]:gap-3.5 [@container(min-height:5.5rem)]:p-4' : `flex items-start gap-3 p-4 ${detailed ? '' : 'max-sm:p-3 fit:p-3 tall:p-4 @max-[14rem]:flex-col @max-[14rem]:items-stretch @max-[14rem]:gap-2'}`}>
+      <div className={dense ? 'flex h-full items-center gap-2.5 p-2 [@container(min-height:5.5rem)]:gap-3.5 [@container(min-height:5.5rem)]:p-4' : `flex items-start gap-3 p-4 ${detailed ? 'dv:p-5' : 'max-sm:p-3 fit:p-3 tall:p-4 @max-[14rem]:flex-col @max-[14rem]:items-stretch @max-[14rem]:gap-2'}`}>
         <ServiceLogo service={s} size={detailed ? 'lg' : dense ? 'fluid' : 'md'} />
         <div className="min-w-0 flex-1">
           {/* 홈 카드는 이름 줄을 한 줄로(이름이 길면 …) — 개발 중 표시가 내려가 그 카드만 커지지 않게. 위젯 페이지의 카드 크기는 모두 같다 */}
@@ -75,14 +75,14 @@ export function ServiceCard({ service: s, variant = 'compact' }: ServiceCardProp
                 onClick={() => markUsed(s.id)}
                 target="_blank"
                 rel="noreferrer"
-                className="outline-none after:absolute after:inset-0 after:rounded-2xl after:content-['']"
+                className="outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] dv:after:rounded-xl"
               >
                 {s.name}
                 <span className="sr-only"> {t.common.newTab}</span>
               </a>
             </h3>
             {dense ? null : detailed ? (
-              <span className="flex-none rounded-md bg-subtle px-1.5 py-px text-xs text-muted ring-1 ring-line">{t.systems.category[s.category]}</span>
+              <span className="flex-none rounded-md bg-subtle px-1.5 py-px text-xs text-muted ring-1 ring-line dv:rounded-full dv:px-2">{t.systems.category[s.category]}</span>
             ) : (
               s.inDevelopment && <Badge tone="neutral">{t.systems.inDevelopment}</Badge>
             )}
@@ -106,7 +106,7 @@ export function ServiceCard({ service: s, variant = 'compact' }: ServiceCardProp
       )}
 
       {detailed && (
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-line px-4 py-3 text-[13px]">
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-line px-4 py-3 text-[13px] dv:px-5 dv:text-sm">
           <ServiceBadge service={s} />
           {s.links.length > 1 && (
             <div className="relative z-10 flex gap-3">

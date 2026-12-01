@@ -41,8 +41,8 @@ export function AccountPage({ me, loading, services, theme, onCustomize }: Accou
       <PageTitle title={t.account.title} description={t.account.description} />
 
       {/* 휴대폰은 한 줄로 — 두 칸을 풀어(contents) 자주 쓰는 순서로: 내 정보 · 화면 · 로그인 수단 · 내 서비스 · 기기 · 로그아웃 */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="min-w-0 max-lg:contents lg:space-y-5">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px] dv:gap-4">
+        <div className="min-w-0 max-lg:contents lg:space-y-5 dv:lg:space-y-4">
           <ProfileCard me={me} loading={loading} />
 
           <Panel
@@ -70,7 +70,7 @@ export function AccountPage({ me, loading, services, theme, onCustomize }: Accou
           </Panel>
         </div>
 
-        <div className="min-w-0 max-lg:contents lg:space-y-5">
+        <div className="min-w-0 max-lg:contents lg:space-y-5 dv:lg:space-y-4">
           <Panel title={t.account.display} icon={Palette} className="max-lg:order-1">
             <ThemeSettings theme={theme} onCustomize={onCustomize} />
           </Panel>
@@ -97,7 +97,7 @@ export function AccountPage({ me, loading, services, theme, onCustomize }: Accou
                       href={s.links[0].url}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1.5 text-sm font-semibold transition-colors hover:bg-subtle"
+                      className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1.5 text-sm font-semibold transition-colors hover:bg-subtle dv:rounded-lg"
                     >
                       <ServiceLogo service={s} size="sm" />
                       <span className="min-w-0 truncate">{s.name}</span>
@@ -109,8 +109,8 @@ export function AccountPage({ me, loading, services, theme, onCustomize }: Accou
             )}
           </Panel>
 
-          <section aria-labelledby="logout-title" className="glass rounded-3xl p-5 max-lg:order-5 sm:p-6">
-            <h2 id="logout-title" className="text-lg font-bold tracking-[-0.015em]">
+          <section aria-labelledby="logout-title" className="glass rounded-3xl p-5 max-lg:order-5 sm:p-6 dv:rounded-xl dv:sm:p-5">
+            <h2 id="logout-title" className="text-lg font-bold tracking-[-0.015em] dv:text-base dv:font-semibold dv:tracking-normal">
               {t.account.logout.title}
             </h2>
             <p className="mt-1.5 text-sm/relaxed text-muted">{t.account.logout.body}</p>
@@ -119,7 +119,7 @@ export function AccountPage({ me, loading, services, theme, onCustomize }: Accou
               type="button"
               onClick={() => setConfirm(true)}
               aria-haspopup="dialog"
-              className="mt-4 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-danger-soft text-[15px] font-semibold text-danger transition-[background-color,scale] duration-150 hover:bg-danger-fill hover:text-white active:scale-[0.98]"
+              className="mt-4 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-danger-soft text-[15px] font-semibold text-danger transition-[background-color,scale] duration-150 hover:bg-danger-fill hover:text-white active:scale-[0.98] dv:min-h-10 dv:gap-1.5 dv:rounded-md dv:border dv:border-danger-fill dv:bg-transparent dv:text-sm dv:hover:bg-danger-soft dv:hover:text-danger dv:active:scale-100"
             >
               <LogOut className="size-[18px]" aria-hidden="true" />
               {t.account.logout.action}
@@ -138,7 +138,7 @@ function ProfileCard({ me, loading }: { me: Me | null; loading: boolean }) {
   const dept = useDepartment()
   if (loading) {
     return (
-      <section className="glass rounded-3xl p-6 sm:p-8" role="status" aria-label={t.account.profile.loading}>
+      <section className="glass rounded-3xl p-6 sm:p-8 dv:rounded-xl dv:p-5 dv:sm:p-5" role="status" aria-label={t.account.profile.loading}>
         <div className="flex items-center gap-5">
           <Skeleton className="size-20 flex-none rounded-full" />
           <div className="min-w-0 flex-1">
@@ -161,7 +161,7 @@ function ProfileCard({ me, loading }: { me: Me | null; loading: boolean }) {
 
   if (!me) {
     return (
-      <section className="glass rounded-3xl p-6 sm:p-8">
+      <section className="glass rounded-3xl p-6 sm:p-8 dv:rounded-xl dv:p-5 dv:sm:p-5">
         <LoadError />
       </section>
     )
@@ -182,19 +182,19 @@ function ProfileCard({ me, loading }: { me: Me | null; loading: boolean }) {
     : <Badge tone="accent">{t.account.profile.defaultDepartment}</Badge>
 
   return (
-    <section aria-labelledby="profile-name" className="glass rounded-3xl p-6 sm:p-8">
+    <section aria-labelledby="profile-name" className="glass rounded-3xl p-6 sm:p-8 dv:rounded-xl dv:p-5 dv:sm:p-5">
       <div className="flex items-center gap-5">
         <span
-          className="grid size-20 flex-none place-items-center rounded-full bg-accent-fill text-[32px] font-bold text-white shadow-[inset_0_1px_0_oklch(1_0_0/0.3),0_8px_20px_-8px_oklch(0_0_0/0.35)]"
+          className="grid size-20 flex-none place-items-center rounded-full bg-accent-fill text-[32px] font-bold text-white shadow-[inset_0_1px_0_oklch(1_0_0/0.3),0_8px_20px_-8px_oklch(0_0_0/0.35)] dv:bg-brand-soft dv:text-3xl dv:font-semibold dv:text-brand-fg dv:shadow-none"
           aria-hidden="true"
         >
           {me.name.slice(0, 1)}
         </span>
         <div className="min-w-0">
-          <h2 id="profile-name" className="text-[clamp(22px,2.2vw,26px)]/tight font-bold tracking-[-0.025em]">
+          <h2 id="profile-name" className="text-[clamp(22px,2.2vw,26px)]/tight font-bold tracking-[-0.025em] dv:text-xl dv:font-semibold dv:tracking-normal">
             {f(t.account.profile.greeting, { name: me.name })}
           </h2>
-          <p className="mt-1 truncate text-[15px] text-muted">{me.email}</p>
+          <p className="mt-1 truncate text-[15px] text-muted dv:text-sm">{me.email}</p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {badge}
             <Badge tone="ok">{t.account.profile.signedIn}</Badge>
@@ -215,7 +215,7 @@ function ProfileCard({ me, loading }: { me: Me | null; loading: boolean }) {
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-sm text-muted">{label}</dt>
+      <dt className="text-sm text-muted dv:font-medium">{label}</dt>
       <dd className="mt-1 truncate text-base font-semibold">{children}</dd>
     </div>
   )

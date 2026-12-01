@@ -2,7 +2,7 @@ import { useI18n } from '@/shared/i18n'
 import { shortDate } from '@/shared/format'
 import { useCreateNotice, useDeleteNotice } from '../api/queries'
 import type { Notice } from '@/shared/types'
-import { ComposeModal, DeletableItem, TextField, isHttpUrl, useComposeForm } from '@/shared/ui'
+import { ComposeModal, DV_CHIP, DV_TILE, DV_TONE, DeletableItem, TextField, isHttpUrl, useComposeForm } from '@/shared/ui'
 
 /** 서버 한도 (명세 2.2) */
 const MAX = { title: 100, summary: 150, body: 5000, url: 500 }
@@ -61,10 +61,10 @@ export function NoticeComposer({ open, onClose, items }: NoticeComposerProps) {
             {items.map((n) => (
               <DeletableItem key={n.id} title={n.title} onDelete={() => remove.mutateAsync(n.id)}>
                 <span className="flex items-center gap-2">
-                  {n.important && <span className="flex-none rounded-md bg-danger-fill px-1.5 py-px text-xs font-bold text-white">{t.home.notice.important}</span>}
-                  <span className="min-w-0 truncate text-[15px] font-semibold">{n.title}</span>
+                  {n.important && <span className={`flex-none rounded-md bg-danger-fill px-1.5 py-px text-xs font-bold text-white ${DV_CHIP} ${DV_TONE.danger}`}>{t.home.notice.important}</span>}
+                  <span className="min-w-0 truncate text-[15px] font-semibold dv:text-sm">{n.title}</span>
                 </span>
-                <span className="mt-0.5 block text-[13px] text-muted">{shortDate(n.date, lang)}</span>
+                <span className="mt-0.5 block text-[13px] text-muted dv:text-xs">{shortDate(n.date, lang)}</span>
               </DeletableItem>
             ))}
           </ul>
@@ -81,16 +81,16 @@ export function NoticeComposer({ open, onClose, items }: NoticeComposerProps) {
       <TextField label={c.body} required error={err('body')} value={form.body} onChange={(v) => set('body', v)} placeholder={c.bodyPlaceholder} max={MAX.body} rows={6} />
 
       {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- 글은 span 두 겹 안(깊이 3)이라 규칙이 못 본다. input 을 감싸 이름은 붙는다 */}
-      <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-subtle p-3.5 ring-1 ring-line transition-colors hover:bg-raised">
+      <label className={`flex cursor-pointer items-start gap-3 rounded-xl bg-subtle p-3.5 ring-1 ring-line transition-colors hover:bg-raised ${DV_TILE} dv:gap-2 dv:p-3`}>
         <input
           type="checkbox"
           checked={form.important}
           onChange={(e) => set('important', e.target.checked)}
-          className="mt-0.5 size-5 flex-none cursor-pointer accent-[var(--color-danger-fill)]"
+          className="mt-0.5 size-5 flex-none cursor-pointer accent-[var(--color-danger-fill)] dv:size-4 dv:accent-[var(--color-brand)]"
         />
         <span>
-          <span className="block text-[15px] font-semibold">{c.important}</span>
-          <span className="mt-0.5 block text-[13px] text-muted">{c.importantHint}</span>
+          <span className="block text-[15px] font-semibold dv:text-sm">{c.important}</span>
+          <span className="mt-0.5 block text-[13px] text-muted dv:text-xs">{c.importantHint}</span>
         </span>
       </label>
 

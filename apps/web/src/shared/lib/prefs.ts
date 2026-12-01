@@ -4,6 +4,8 @@
 export const KEYS = {
   mode: 'theme',
   accent: 'portal-accent',
+  /** 화면 디자인(클래식 · 디비전) — shared/lib/design.ts. index.html 인라인 스크립트도 읽는다 */
+  design: 'portal-design',
   glass: 'portal-glass',
   motion: 'portal-motion',
   lang: 'portal-lang',

@@ -9,11 +9,11 @@ import { useI18n } from '@/shared/i18n'
 export function ComingSoon({ children, action }: { children: ReactNode; action?: ReactNode }) {
   const { t } = useI18n()
   return (
-    <div className="flex flex-col items-center gap-2 rounded-2xl bg-subtle px-5 py-8 text-center">
-      <span className="grid size-11 place-items-center rounded-xl bg-fg/[0.06] text-muted" aria-hidden="true">
+    <div className="flex flex-col items-center gap-2 rounded-2xl bg-subtle px-5 py-8 text-center dv:rounded-xl dv:bg-surface-2">
+      <span className="grid size-11 place-items-center rounded-xl bg-fg/[0.06] text-muted dv:size-10 dv:rounded-lg dv:bg-surface-3" aria-hidden="true">
         <Clock className="size-5" />
       </span>
-      <p className="text-[15px] font-semibold">{t.common.comingSoon}</p>
+      <p className="text-[15px] font-semibold dv:text-base">{t.common.comingSoon}</p>
       <p className="max-w-sm text-sm/relaxed text-muted">{children}</p>
       {action && <div className="mt-2">{action}</div>}
     </div>

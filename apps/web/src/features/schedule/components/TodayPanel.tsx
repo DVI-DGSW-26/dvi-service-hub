@@ -85,16 +85,16 @@ export function TodayPanel({ size, className = '' }: { size?: StackSize; classNa
                   const st = statusOf(s, now)
                   return (
                     <li key={s.id} className={`flex items-baseline gap-3 py-1 ${st === 'done' ? 'text-muted' : ''}`}>
-                      <span className={`w-[4.5rem] flex-none text-[13px] font-bold tabular-nums ${st === 'now' ? 'text-live' : 'text-muted'}`}>
+                      <span className={`w-[4.5rem] flex-none text-[13px] font-bold tabular-nums dv:text-xs dv:font-semibold ${st === 'now' ? 'text-live' : 'text-muted'}`}>
                         {s.allDay || !s.start ? t.schedule.allDay : clockTime(s.start, lang)}
                       </span>
-                      <span className="min-w-0 truncate text-[15px] font-semibold">{title(s.title)}</span>
+                      <span className="min-w-0 truncate text-[15px] font-semibold dv:text-sm dv:font-medium">{title(s.title)}</span>
                     </li>
                   )
                 })}
               </ol>
             ) : (
-              <span className="text-[15px] font-semibold break-keep text-muted">{t.schedule.empty}</span>
+              <span className="text-[15px] font-semibold break-keep text-muted dv:text-sm dv:font-medium">{t.schedule.empty}</span>
             )}
           </button>
         )}
@@ -116,14 +116,14 @@ export function TodayPanel({ size, className = '' }: { size?: StackSize; classNa
             {pick ? (
               <>
                 {/* 종일은 아래 시각 자리에 '종일' 이 들어가니 상태는 뺀다 */}
-                {st && st !== 'allDay' && <span className={`text-[13px] font-bold ${st === 'now' ? 'text-live' : 'text-muted'}`}>{t.schedule.status[st]}</span>}
-                <span className={`text-xl font-bold tabular-nums ${st === 'now' ? 'text-live' : ''}`}>{pick.allDay || !pick.start ? t.schedule.allDay : clockTime(pick.start, lang)}</span>
-                <span className="mt-1 line-clamp-2 text-[15px] font-semibold break-keep">{title(pick.title)}</span>
+                {st && st !== 'allDay' && <span className={`text-[13px] font-bold dv:text-xs dv:font-semibold ${st === 'now' ? 'text-live' : 'text-muted'}`}>{t.schedule.status[st]}</span>}
+                <span className={`text-xl font-bold tabular-nums dv:font-semibold ${st === 'now' ? 'text-live' : ''}`}>{pick.allDay || !pick.start ? t.schedule.allDay : clockTime(pick.start, lang)}</span>
+                <span className="mt-1 line-clamp-2 text-[15px] font-semibold break-keep dv:text-sm">{title(pick.title)}</span>
               </>
             ) : (
-              <span className="text-[15px] font-semibold break-keep text-muted">{items.length ? t.schedule.allDone : t.schedule.empty}</span>
+              <span className="text-[15px] font-semibold break-keep text-muted dv:text-sm dv:font-medium">{items.length ? t.schedule.allDone : t.schedule.empty}</span>
             )}
-            <span className="mt-auto pt-2 text-[13px] font-semibold text-accent">{f(t.schedule.viewAll, { count: items.length })}</span>
+            <span className="mt-auto pt-2 text-[13px] font-semibold text-accent dv:text-xs dv:font-medium">{f(t.schedule.viewAll, { count: items.length })}</span>
           </button>
         )}
         {listModal}
@@ -167,7 +167,7 @@ export function TodayPanel({ size, className = '' }: { size?: StackSize; classNa
           </ol>
         </>
       ) : (
-        <p className="py-4 text-base text-muted">{t.schedule.empty}</p>
+        <p className="py-4 text-base text-muted dv:text-sm">{t.schedule.empty}</p>
       )}
       {/* 오늘 일정이 없어도 지난 일정 · 검색은 볼 수 있게 목록 밖에 둔다 */}
       {listModal}

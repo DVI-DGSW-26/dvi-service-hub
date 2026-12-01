@@ -1,6 +1,6 @@
 // 테마 설정(화면 모드 · 강조색 · 유리 효과 · 애니메이션). 이 브라우저의 localStorage 에만 저장한다.
 
-import { KEYS, readPref } from '@/shared/lib'
+import { KEYS, applyDesign, readPref, savedDesign } from '@/shared/lib'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 
@@ -90,8 +90,9 @@ export function applySystemBars(t: 'light' | 'dark', bg: string) {
     .catch(() => undefined)
 }
 
-/** 첫 렌더 전에 저장된 강조색 · 유리 · 애니메이션 설정을 입힌다 (모드는 index.html 인라인 스크립트가 이미 정했다) */
+/** 첫 렌더 전에 저장된 강조색 · 유리 · 애니메이션 설정을 입힌다 (모드 · 디자인은 index.html 인라인 스크립트가 이미 정했다 — 디자인은 한 번 더 입혀 구독자와 맞춘다) */
 export function applySavedPrefs() {
+  applyDesign(savedDesign())
   applyAccent(readPref(KEYS.accent) ?? ACCENTS[0].id)
   applyGlass(savedGlass())
   applyMotion(savedMotion())

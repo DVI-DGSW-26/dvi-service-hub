@@ -14,9 +14,9 @@ export function DeviceList() {
   const d = t.account.devices
   const { data, isPending, error } = useQuery(accountQueries.sessions())
 
-  if (isPending) return <Skeleton className="h-16 rounded-2xl" />
+  if (isPending) return <Skeleton className="h-16 rounded-2xl dv:rounded-lg" />
   if (error) return <LoadError error={error} />
-  if (data.length === 0) return <p className="py-6 text-center text-sm text-muted">{d.empty}</p>
+  if (data.length === 0) return <p className="py-6 text-center text-sm text-muted dv:py-10 dv:text-fg-subtle">{d.empty}</p>
 
   return (
     <ul className="-my-1 divide-y divide-line">
@@ -25,11 +25,11 @@ export function DeviceList() {
         const name = [s.browser, s.os].filter(Boolean).join(' · ') || d.unknown
         return (
           <li key={s.id} className="flex items-start gap-3 py-3">
-            <span className="grid size-10 flex-none place-items-center rounded-xl bg-subtle text-muted ring-1 ring-line">
+            <span className="grid size-10 flex-none place-items-center rounded-xl bg-subtle text-muted ring-1 ring-line dv:rounded-lg dv:ring-0">
               <Icon className="size-5" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-semibold">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-semibold dv:text-sm">
                 <span className="min-w-0 truncate">{name}</span>
                 {s.current && <Badge tone="accent">{d.current}</Badge>}
               </p>

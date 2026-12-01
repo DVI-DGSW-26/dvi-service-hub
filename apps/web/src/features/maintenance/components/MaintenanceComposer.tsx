@@ -55,7 +55,7 @@ export function MaintenanceComposer({ open, onClose, items }: MaintenanceCompose
       value: OTHER,
       label: c.serviceOther,
       icon: (
-        <span className="grid size-7 flex-none place-items-center rounded-lg bg-accent-soft text-accent">
+        <span className="grid size-7 flex-none place-items-center rounded-lg bg-accent-soft text-accent dv:bg-surface-2 dv:text-fg-muted">
           <Globe className="size-4" aria-hidden="true" />
         </span>
       ),
@@ -108,8 +108,8 @@ export function MaintenanceComposer({ open, onClose, items }: MaintenanceCompose
                 <span className="flex items-start gap-2.5">
                   <Badge tone={MAINTENANCE_TONE[m.kind]}>{t.home.maintenance.kind[m.kind]}</Badge>
                   <span className="min-w-0">
-                    <span className="block text-[15px] font-semibold break-keep">{m.title}</span>
-                    <span className="mt-0.5 block text-[13px] text-muted">{maintenanceWhen(m, lang)}</span>
+                    <span className="block text-[15px] font-semibold break-keep dv:text-sm">{m.title}</span>
+                    <span className="mt-0.5 block text-[13px] text-muted dv:text-xs">{maintenanceWhen(m, lang)}</span>
                   </span>
                 </span>
               </DeletableItem>
@@ -154,7 +154,7 @@ export function MaintenanceComposer({ open, onClose, items }: MaintenanceCompose
           <TimePicker value={form.end} onChange={(v) => set('end', v)} onInvalidChange={setBadEnd} label={c.end} invalid={!!err('end')} clearable />
         </Field>
       </div>
-      <p className="-mt-2 text-[13px] text-muted">{c.timeHint}</p>
+      <p className="-mt-2 text-[13px] text-muted dv:-mt-3 dv:text-xs">{c.timeHint}</p>
 
       <TextField label={c.body} required error={err('body')} value={form.body} onChange={(v) => set('body', v)} placeholder={c.bodyPlaceholder} max={MAX.body} rows={4} />
     </ComposeModal>

@@ -5,7 +5,7 @@ import { useI18n, type Lang } from '@/shared/i18n'
 import { clockTime, formatDate, monthDay } from '@/shared/format'
 import { toIso } from '@/shared/lib'
 import { isMini, type StackSize } from '@/shared/widget'
-import { LoadError, MiniPanel, PANEL_LINK, Panel, SMALL_BODY, SkeletonList, SmallPanel, Skeleton, SourceTag } from '@/shared/ui'
+import { DV_CHIP, DV_TONE, LoadError, MiniPanel, PANEL_LINK, Panel, SMALL_BODY, SkeletonList, SmallPanel, Skeleton, SourceTag } from '@/shared/ui'
 import { FLOW_OPEN_URL, type FlowPost } from '../api/flow'
 import { flowQueries } from '../api/queries'
 
@@ -34,7 +34,7 @@ export function FlowPanel({ size, className = '' }: { size?: StackSize; classNam
   const unread = posts.filter((p) => p.read === false).length
   const code = isApiError(error) ? error.code : undefined
   const notice = NOTICE.find((n) => n === code)
-  const failed = error && (notice ? <p className="text-[13px] text-muted break-keep">{c.notice[notice]}</p> : <LoadError error={error} className="text-sm" />)
+  const failed = error && (notice ? <p className="text-[13px] text-muted break-keep dv:text-xs">{c.notice[notice]}</p> : <LoadError error={error} className="text-sm" />)
   const top = posts.at(0)
   const open = () => window.open(FLOW_OPEN_URL, '_blank', 'noopener')
 
@@ -52,12 +52,12 @@ export function FlowPanel({ size, className = '' }: { size?: StackSize; classNam
           (top ? (
             <a href={FLOW_OPEN_URL} target="_blank" rel="noreferrer" className={SMALL_BODY}>
               <span className="line-clamp-2 text-sm font-semibold break-keep">{postTitle(top)}</span>
-              <span className="mt-auto pt-1 text-[13px] text-muted">
+              <span className="mt-auto pt-1 text-[13px] text-muted dv:text-xs">
                 {top.author} · {when(top.registeredAt, lang)}
               </span>
             </a>
           ) : (
-            <p className="text-[13px] text-muted">{c.empty}</p>
+            <p className="text-[13px] text-muted dv:text-xs">{c.empty}</p>
           )))
         )}
       </SmallPanel>
@@ -91,18 +91,18 @@ export function FlowPanel({ size, className = '' }: { size?: StackSize; classNam
               <li key={p.id}>
                 {/* 글마다 같은 주소다 — 플로우가 글 단위 링크를 주지 않아 방이 열린다 */}
                 <a href={FLOW_OPEN_URL} target="_blank" rel="noreferrer" className="group flex items-start gap-3 py-2.5">
-                  <span className="mt-0.5 flex-none rounded-md bg-subtle px-1.5 py-px text-xs text-muted ring-1 ring-line">{c.type[p.type]}</span>
+                  <span className={`mt-0.5 flex-none rounded-md bg-subtle px-1.5 py-px text-xs text-muted ring-1 ring-line ${DV_CHIP} ${DV_TONE.neutral} dv:mt-0`}>{c.type[p.type]}</span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
-                      {p.read === false && <span className="size-2 flex-none rounded-full bg-accent-fill" role="img" aria-label={c.unread} />}
-                      <span className={`truncate text-[15px] group-hover:text-accent ${p.read === false ? 'font-bold' : 'font-semibold'}`}>{postTitle(p) || c.untitled}</span>
+                      {p.read === false && <span className="size-2 flex-none rounded-full bg-accent-fill dv:bg-danger-fill" role="img" aria-label={c.unread} />}
+                      <span className={`truncate text-[15px] group-hover:text-accent dv:text-sm ${p.read === false ? 'font-bold dv:font-semibold' : 'font-semibold dv:font-medium'}`}>{postTitle(p) || c.untitled}</span>
                     </span>
-                    <span className="mt-0.5 block truncate text-[13px] text-muted">
+                    <span className="mt-0.5 block truncate text-[13px] text-muted dv:text-xs">
                       {p.author}
                       {p.commentCount > 0 && ` · ${f(c.comments, { count: p.commentCount })}`}
                     </span>
                   </span>
-                  <time dateTime={p.registeredAt} className="flex-none text-[13px] text-muted tabular-nums">
+                  <time dateTime={p.registeredAt} className="flex-none text-[13px] text-muted tabular-nums dv:text-xs">
                     {when(p.registeredAt, lang)}
                   </time>
                 </a>

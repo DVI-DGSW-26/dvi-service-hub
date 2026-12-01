@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import type { Decor } from '@/features/decor'
 import { useI18n } from '@/shared/i18n'
 import { MAX_ZOOM, DecorMenu } from '@/features/decor'
+import { DV_BUTTON, DV_SIZE } from '@/shared/ui'
 
 interface EditDockProps {
   decor: Decor
@@ -18,8 +19,8 @@ interface EditDockProps {
 }
 
 const TOOL =
-  'flex h-10 flex-none cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold text-muted transition-[background-color,color,scale] hover:bg-subtle hover:text-fg active:scale-95 disabled:pointer-events-none disabled:opacity-40'
-const DONE = 'h-10 flex-none cursor-pointer rounded-xl bg-accent-fill px-5 text-[15px] font-semibold text-white active:scale-95'
+  `flex h-10 flex-none cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold text-muted transition-[background-color,color,scale] hover:bg-subtle hover:text-fg active:scale-95 disabled:pointer-events-none disabled:opacity-40 ${DV_SIZE.md} ${DV_BUTTON.ghost} dv:px-3`
+const DONE = `h-10 flex-none cursor-pointer rounded-xl bg-accent-fill px-5 text-[15px] font-semibold text-white active:scale-95 ${DV_SIZE.md} ${DV_BUTTON.primary}`
 
 /**
  * 홈 편집 중 화면 아래에 뜨는 도구 막대 — 배경 · 빈칸 정리 · 되돌리기 · 기본 배치 · 완료를 글자와 함께.
@@ -36,7 +37,7 @@ export function EditDock({ decor, onTidy, onUndo, onReset, onDone, side }: EditD
       role="toolbar"
       aria-label={kind ? t.widgets.decor.adjust : t.widgets.dock}
       style={{ '--side': `${side}px` } as CSSProperties}
-      className="glass-strong animate-materialize fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex flex-wrap items-center gap-x-1 gap-y-2 rounded-[22px] p-1.5 lg:inset-x-auto lg:bottom-6 lg:left-[calc((100%+var(--side))/2)] lg:w-max lg:max-w-[calc(100vw-24px)] lg:-translate-x-1/2 lg:justify-center lg:rounded-2xl lg:p-2"
+      className="glass-strong animate-materialize fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex flex-wrap items-center gap-x-1 gap-y-2 rounded-[22px] p-1.5 dv:rounded-xl dv:shadow-lg dv:lg:rounded-xl lg:inset-x-auto lg:bottom-6 lg:left-[calc((100%+var(--side))/2)] lg:w-max lg:max-w-[calc(100vw-24px)] lg:-translate-x-1/2 lg:justify-center lg:rounded-2xl lg:p-2"
     >
       {kind && pos ? (
         <>
@@ -50,7 +51,7 @@ export function EditDock({ decor, onTidy, onUndo, onReset, onDone, side }: EditD
               step={0.05}
               value={pos.zoom}
               onChange={(e) => decor.movePos({ ...pos, zoom: +e.target.value })}
-              className="w-32 accent-(--color-accent-fill)"
+              className="w-32 accent-(--color-accent-fill) dv:accent-(--color-brand)"
             />
           </label>
           {/* 조정하다 마음이 바뀌면 메뉴를 다시 열지 않고 기본으로 */}

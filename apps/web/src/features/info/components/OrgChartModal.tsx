@@ -40,13 +40,13 @@ export function OrgChartModal({ open, onClose, team }: { open: boolean; onClose:
 
   return (
     <Modal open={open} onClose={onClose} labelledBy={titleId} wide className="lg:h-[70dvh]">
-      <div className="flex flex-none flex-wrap items-end justify-between gap-4 border-b border-line p-6 pr-16 sm:p-8 sm:pr-20">
+      <div className="flex flex-none flex-wrap items-end justify-between gap-4 border-b border-line p-6 pr-16 sm:p-8 sm:pr-20 dv:px-6 dv:py-5 dv:pr-16 dv:sm:px-6 dv:sm:py-5 dv:sm:pr-16">
         <div className="min-w-0">
-          <p className="text-[15px] font-semibold text-accent">{t.info.title}</p>
-          <h2 id={titleId} className="mt-2 text-[clamp(22px,2.4vw,28px)]/[1.3] font-bold tracking-[-0.025em]">
+          <p className="text-[15px] font-semibold text-accent dv:text-sm">{t.info.title}</p>
+          <h2 id={titleId} className="mt-2 text-[clamp(22px,2.4vw,28px)]/[1.3] font-bold tracking-[-0.025em] dv:mt-1 dv:text-xl dv:font-semibold dv:tracking-normal">
             {t.info.org.title}
           </h2>
-          <p className="mt-1.5 text-base text-muted">{f(t.info.org.summary, { teams: teams.length, units })}</p>
+          <p className="mt-1.5 text-base text-muted dv:mt-1 dv:text-sm">{f(t.info.org.summary, { teams: teams.length, units })}</p>
         </div>
         <SearchBox
           value={query}
@@ -72,11 +72,11 @@ export function OrgChartModal({ open, onClose, team }: { open: boolean; onClose:
                     type="button"
                     onClick={() => focusTeam(team.id)}
                     aria-current={on ? 'true' : undefined}
-                    className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left transition-[background-color,color,scale] duration-150 active:scale-[0.98] ${
-                      on ? 'bg-accent-fill text-white' : 'hover:bg-subtle'
+                    className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left transition-[background-color,color,scale] duration-150 active:scale-[0.98] dv:h-10 dv:rounded-lg dv:px-3 dv:py-0 dv:active:scale-100 ${
+                      on ? 'bg-accent-fill text-white dv:shadow-md' : 'hover:bg-subtle dv:text-fg-muted dv:hover:text-fg'
                     }`}
                   >
-                    <span className="text-[15px] font-bold whitespace-nowrap">{team.name}</span>
+                    <span className="text-[15px] font-bold whitespace-nowrap dv:text-sm dv:font-semibold">{team.name}</span>
                     <span className={`text-sm font-semibold whitespace-nowrap tabular-nums ${on ? 'text-white/90' : 'text-muted'}`}>
                       {f(t.info.org.units, { count: unitCount(team) })}
                     </span>

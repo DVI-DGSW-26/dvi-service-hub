@@ -3,6 +3,7 @@ import { useEffect, useId, useRef,  type ReactNode } from 'react'
 import { useI18n } from '@/shared/i18n'
 import { Modal } from './Modal'
 import { useLastIndex } from '@/shared/hooks'
+import { DV_BUTTON, DV_ICON_BUTTON, DV_SIZE } from './dv'
 interface DetailContent {
   /** 제목 위 — 날짜 · 종류 · 중요 표시 등 */
   eyebrow: ReactNode
@@ -34,7 +35,7 @@ interface DetailModalProps<T> {
 export function OpenLink({ href, label }: { href: string; label: string }) {
   const { t } = useI18n()
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent-fill px-5 text-[15px] font-semibold text-white transition-[filter,scale] duration-150 hover:brightness-110 active:scale-[0.97]">
+    <a href={href} target="_blank" rel="noreferrer" className={`inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent-fill px-5 text-[15px] font-semibold text-white transition-[filter,scale] duration-150 hover:brightness-110 active:scale-[0.97] ${DV_SIZE.md} ${DV_BUTTON.primary}`}>
       {label}
       <ExternalLink className="size-4" aria-hidden="true" />
       <span className="sr-only">{t.common.newTab}</span>
@@ -42,7 +43,7 @@ export function OpenLink({ href, label }: { href: string; label: string }) {
   )
 }
 
-const NAV = 'grid size-11 cursor-pointer place-items-center rounded-full bg-subtle text-fg ring-1 ring-line transition-[background-color,scale] duration-150 hover:bg-raised active:scale-90'
+const NAV = `grid size-11 cursor-pointer place-items-center rounded-full bg-subtle text-fg ring-1 ring-line transition-[background-color,scale] duration-150 hover:bg-raised active:scale-90 ${DV_ICON_BUTTON}`
 
 /** 이전 · n / m · 다음 — 끝에서 넘기면 처음으로 돈다 */
 export function Pager({ index, count, onChange, prevLabel, nextLabel }: { index: number; count: number; onChange: (i: number) => void; prevLabel: string; nextLabel: string }) {
@@ -52,7 +53,7 @@ export function Pager({ index, count, onChange, prevLabel, nextLabel }: { index:
       <button type="button" onClick={() => step(-1)} aria-label={prevLabel} className={NAV}>
         <ChevronLeft className="size-5" aria-hidden="true" />
       </button>
-      <span className="w-12 text-center text-[15px] font-medium text-muted tabular-nums">
+      <span className="w-12 text-center text-[15px] font-medium text-muted tabular-nums dv:text-sm">
         {index + 1} / {count}
       </span>
       <button type="button" onClick={() => step(1)} aria-label={nextLabel} className={NAV}>
@@ -81,17 +82,17 @@ export function DetailModal<T>({ items, index, onIndexChange, content, prevLabel
 
   const detail = c && (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6 pr-16 sm:p-8 sm:pr-20">
-        <div className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-accent tabular-nums">{c.eyebrow}</div>
-        <h2 id={titleId} className="mt-2 text-[clamp(22px,2.4vw,28px)]/[1.35] font-bold tracking-[-0.025em] break-keep">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6 pr-16 sm:p-8 sm:pr-20 dv:px-6 dv:pt-5 dv:pb-6 dv:pr-16 dv:sm:px-6 dv:sm:pt-5 dv:sm:pb-6 dv:sm:pr-16">
+        <div className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-accent tabular-nums dv:min-h-6 dv:text-sm dv:font-medium dv:text-fg-muted">{c.eyebrow}</div>
+        <h2 id={titleId} className="mt-2 text-[clamp(22px,2.4vw,28px)]/[1.35] font-bold tracking-[-0.025em] break-keep dv:text-xl dv:font-semibold dv:tracking-normal">
           {c.title}
         </h2>
-        {c.lead && <p className="mt-2 text-base text-muted break-keep">{c.lead}</p>}
-        {c.body && <p className="mt-6 border-t border-line pt-6 text-[17px]/[1.75] whitespace-pre-line text-fg/90 break-keep select-text">{c.body}</p>}
+        {c.lead && <p className="mt-2 text-base text-muted break-keep dv:text-sm">{c.lead}</p>}
+        {c.body && <p className="mt-6 border-t border-line pt-6 text-[17px]/[1.75] whitespace-pre-line text-fg/90 break-keep select-text dv:mt-5 dv:pt-5 dv:text-sm/[1.75] dv:text-fg">{c.body}</p>}
       </div>
 
       {(c.link ?? items.length > 1) && (
-        <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4 sm:px-8">
+        <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4 sm:px-8 dv:gap-2 dv:sm:px-6">
           {c.link ? <OpenLink href={c.link.url} label={c.link.label} /> : <span />}
           {items.length > 1 && <Pager index={shown} count={items.length} onChange={onIndexChange} prevLabel={prevLabel} nextLabel={nextLabel} />}
         </div>
@@ -111,7 +112,7 @@ export function DetailModal<T>({ items, index, onIndexChange, content, prevLabel
         // 좁은 화면은 본문이 먼저, 목록은 아래
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain @2xl:flex-row @2xl:overflow-hidden">
           <nav aria-label={list.label} className="order-last flex-none border-t border-line p-3 @2xl:order-first @2xl:w-80 @2xl:overflow-y-auto @2xl:overscroll-contain @2xl:border-t-0 @2xl:border-r">
-            <h3 className="px-2 pt-1 pb-2 text-sm font-bold text-muted">
+            <h3 className="px-2 pt-1 pb-2 text-sm font-bold text-muted dv:text-[0.6875rem] dv:font-semibold dv:tracking-wide dv:text-fg-subtle">
               {list.label} · {items.length}
             </h3>
             <ul ref={listRef} className="space-y-1">
@@ -121,8 +122,8 @@ export function DetailModal<T>({ items, index, onIndexChange, content, prevLabel
                     type="button"
                     onClick={() => onIndexChange(i)}
                     aria-current={i === shown ? 'true' : undefined}
-                    className={`w-full cursor-pointer rounded-xl px-2.5 py-2 text-left transition-[background-color,scale] duration-150 active:scale-[0.99] ${
-                      i === shown ? 'bg-accent-soft ring-1 ring-accent/40' : 'hover:bg-subtle'
+                    className={`w-full cursor-pointer rounded-xl px-2.5 py-2 text-left transition-[background-color,scale] duration-150 active:scale-[0.99] dv:rounded-lg dv:px-3 ${
+                      i === shown ? 'bg-accent-soft ring-1 ring-accent/40 dv:ring-brand-line' : 'hover:bg-subtle'
                     }`}
                   >
                     {list.row(x)}
