@@ -140,24 +140,31 @@ export function QuickLinksPanel({ size, className = '' }: { size?: StackSize; cl
   // 크게 — 한 줄에 하나씩, 아이콘 옆에 이름 · 설명을 넓게. 보통(좁은 화면 4×3)은 두 줄 두 칸, 아이콘 옆에 이름
   // 두 칸인데 목록 폭이 좁으면(380px 아래) 이름이 몇 글자로 잘리므로 아이콘만 — 이름은 화면낭독 · 마우스 올리기로
   const wide = size === 'l'
-  /** 디비전 — 380px 아래에서도 이름을 아이콘 아래로 보여 준다(위 주석). 좁은 화면 고정 칸(size)은 높이가 모자라 설명은 빼고 이름만 */
+  /** 디비전 — 380px 아래에서도 이름을 아이콘 아래로 보여 준다(위 주석) */
   const DV_NARROW = 'dv:@max-[380px]:flex-col dv:@max-[380px]:items-start dv:@max-[380px]:justify-center dv:@max-[380px]:gap-2 dv:@max-[240px]:items-center'
+  // 좁은 화면 고정 칸(size)은 높이가 정해져 있어 이름을 붙인 두 줄이 다 들어가게 줄인다 — 설명은 빼고, 아이콘 28px · 안쪽 10px.
+  // 줄은 칸 높이를 나눠 채운다(auto-rows-fr) — 줄이 숨겨지거나 아래가 비지 않게
+  const dvFixed = size && !wide
+  // 고정 칸 목록은 넘치는 줄을 잘라 내니(overflow-hidden) 타일 테두리(ring 1px, 바깥에 그려짐)가 가장자리에서 잘린다 — 안쪽 1px 여유, 바깥 -1px 로 자리는 그대로
+  const DV_FIXED_LIST = `${size ? 'dv:-m-px dv:p-px' : ''} ${dvFixed ? 'dv:auto-rows-fr dv:gap-2' : ''}`
+  const DV_FIXED_TILE = dvFixed ? 'dv:@max-[380px]:gap-1.5 dv:@max-[380px]:p-2.5' : ''
+  const DV_FIXED_ICON = dvFixed ? 'dv:@max-[380px]:size-7 dv:@max-[380px]:[&>svg]:size-4' : ''
   return (
     <Panel title={t.home.quickLinks.title} icon={Zap} className={className}>
-      <ul ref={rows} className={`@container grid fit:flex-1 fit:auto-rows-fr ${wide ? 'grid-cols-1 gap-1.5' : 'grid-cols-2 gap-2.5'} ${size ? 'min-h-0 flex-1 overflow-hidden' : ''}`}>
+      <ul ref={rows} className={`@container grid fit:flex-1 fit:auto-rows-fr ${wide ? 'grid-cols-1 gap-1.5' : 'grid-cols-2 gap-2.5'} ${size ? 'min-h-0 flex-1 overflow-hidden' : ''} ${DV_FIXED_LIST}`}>
         {quickLinks.map((q) => (
           <li key={q.id}>
             <a
               {...linkProps(q)}
               title={q.title}
-              className={`group flex h-full items-center gap-3 rounded-2xl bg-subtle p-3 ${wide ? 'py-2.5' : `@max-[380px]:justify-center ${size ? '' : 'max-sm:flex-col max-sm:items-start max-sm:gap-2.5'} ${DV_NARROW}`} tall:flex-col tall:items-start tall:justify-between tall:p-4 ring-1 ring-line transition-[background-color,box-shadow,scale] duration-200 hover:bg-raised hover:ring-fg/15 active:scale-[0.97] ${DV_TILE} dv:tall:p-4`}
+              className={`group flex h-full items-center gap-3 rounded-2xl bg-subtle p-3 ${wide ? 'py-2.5' : `@max-[380px]:justify-center ${size ? '' : 'max-sm:flex-col max-sm:items-start max-sm:gap-2.5'} ${DV_NARROW}`} tall:flex-col tall:items-start tall:justify-between tall:p-4 ring-1 ring-line transition-[background-color,box-shadow,scale] duration-200 hover:bg-raised hover:ring-fg/15 active:scale-[0.97] ${DV_TILE} dv:tall:p-4 ${DV_FIXED_TILE}`}
             >
-              <span className={`grid size-10 flex-none place-items-center rounded-xl tall:size-12 bg-accent-soft text-accent transition-colors group-hover:bg-accent-fill group-hover:text-white ${DV_TILE_ICON} dv:tall:size-10 ${size && !wide ? 'dv:@max-[380px]:size-8' : ''}`}>
+              <span className={`grid size-10 flex-none place-items-center rounded-xl tall:size-12 bg-accent-soft text-accent transition-colors group-hover:bg-accent-fill group-hover:text-white ${DV_TILE_ICON} dv:tall:size-10 ${DV_FIXED_ICON}`}>
                 {icon(q, 'size-5')}
               </span>
               <span className={`min-w-0 max-w-full ${wide ? '' : '@max-[380px]:sr-only dv:@max-[380px]:not-sr-only dv:@max-[240px]:sr-only'}`}>
                 <span className="block truncate text-[15px] font-bold tall:text-base dv:text-sm dv:font-semibold dv:tall:text-sm">{q.title}</span>
-                <span className={`mt-1 block truncate text-[13px] text-muted dv:mt-0.5 dv:text-xs ${size && !wide ? 'dv:@max-[380px]:hidden' : ''}`}>{q.description}</span>
+                <span className={`mt-1 block truncate text-[13px] text-muted dv:mt-0.5 dv:text-xs ${dvFixed ? 'dv:@max-[380px]:hidden' : ''}`}>{q.description}</span>
               </span>
               {wide && <ChevronRight className="ml-auto size-5 flex-none text-muted dv:size-4 dv:text-fg-subtle" aria-hidden="true" />}
             </a>
