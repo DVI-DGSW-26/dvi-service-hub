@@ -42,7 +42,7 @@ export function Panel({ title, icon: IconC, meta, description, toolbar, action, 
                 <IconC className={`size-[18px] ${DV_TITLE_SVG}`} strokeWidth={2.2} aria-hidden="true" />
               </span>
             )}
-            <h2 id={headingId} className="text-lg font-bold tracking-[-0.015em] dv:text-sm dv:font-semibold dv:tracking-normal">
+            <h2 id={headingId} className="text-lg font-bold tracking-[-0.015em] dv:text-sm dv:font-semibold dv:tracking-normal dv:whitespace-nowrap">
               {title}
             </h2>
             {meta}
