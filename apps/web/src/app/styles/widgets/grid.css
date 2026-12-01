@@ -230,3 +230,10 @@
     scale: 0.96;
   }
 }
+
+/* 디비전 — 위젯 칸 모서리 12px 에 맞춘 놓일 자리 */
+@layer components {
+  :root[data-design='dvision'] .widget-board > .react-grid-placeholder {
+    border-radius: 0.75rem;
+  }
+}

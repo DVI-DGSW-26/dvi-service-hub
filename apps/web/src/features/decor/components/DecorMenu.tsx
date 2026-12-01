@@ -3,10 +3,10 @@ import { useRef, useState } from 'react'
 import type { Decor, DecorKind } from '../hooks/useDecor'
 import { usePopover } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
-import { PopoverPanel } from '@/shared/ui'
+import { DV_BUTTON, DV_SIZE, PopoverPanel } from '@/shared/ui'
 import { PRESETS, presetUrl } from '../lib/presets'
 
-const BUTTON = 'flex h-9 flex-none cursor-pointer items-center rounded-xl bg-subtle px-3 text-sm font-semibold ring-1 ring-line hover:bg-raised active:scale-95'
+const BUTTON = `flex h-9 flex-none cursor-pointer items-center rounded-xl bg-subtle px-3 text-sm font-semibold ring-1 ring-line hover:bg-raised active:scale-95 ${DV_SIZE.sm} ${DV_BUTTON.secondary}`
 
 interface DecorMenuProps {
   kind: DecorKind
@@ -36,7 +36,7 @@ export function DecorMenu({ kind, decor, className, panelClassName = '' }: Decor
       {open && (
         <PopoverPanel label={t.widgets.decor[kind]} onClose={close} className={`w-[min(320px,calc(100vw-24px))] p-4 ${panelClassName}`}>
           <DecorRow kind={kind} decor={decor} onAdjust={close} />
-          <p className="mt-3 text-[11px] text-muted">{t.theme.savedLocally}</p>
+          <p className="mt-3 text-[11px] text-muted dv:text-xs dv:text-fg-subtle">{t.theme.savedLocally}</p>
         </PopoverPanel>
       )}
     </div>
@@ -51,7 +51,7 @@ function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; on
 
   return (
     <div>
-      <p className="mb-2 text-xs font-semibold text-muted">{t.widgets.decor[kind]}</p>
+      <p className="mb-2 text-xs font-semibold text-muted dv:font-medium">{t.widgets.decor[kind]}</p>
       <ul aria-label={t.widgets.decor.presets} className="mb-3 grid grid-cols-5 gap-2">
         {PRESETS.map((id) => {
           const url = presetUrl(kind, id)
@@ -63,7 +63,7 @@ function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; on
                 aria-pressed={image === url}
                 aria-label={t.widgets.decor.names[id]}
                 title={t.widgets.decor.names[id]}
-                className={`block w-full cursor-pointer overflow-hidden rounded-lg transition-[scale] active:scale-95 ${kind === 'hero' ? 'aspect-[2/1]' : 'aspect-square'} ${image === url ? 'ring-2 ring-accent' : 'ring-1 ring-line'}`}
+                className={`block w-full cursor-pointer overflow-hidden rounded-lg transition-[scale] active:scale-95 ${kind === 'hero' ? 'aspect-[2/1]' : 'aspect-square'} ${image === url ? 'ring-2 ring-accent dv:ring-brand' : 'ring-1 ring-line'}`}
               >
                 <img src={url} alt="" loading="lazy" className="size-full object-cover" />
               </button>
@@ -73,7 +73,7 @@ function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; on
       </ul>
       <div className="flex flex-wrap items-center gap-2">
         <span className="grid h-12 w-20 flex-none place-items-center overflow-hidden rounded-lg bg-subtle ring-1 ring-line">
-          {image ? <img src={image} alt="" className="size-full object-cover" /> : <span className="text-[11px] text-muted">{t.widgets.decor.default}</span>}
+          {image ? <img src={image} alt="" className="size-full object-cover" /> : <span className="text-[11px] text-muted dv:text-xs dv:text-fg-subtle">{t.widgets.decor.default}</span>}
         </span>
         <button type="button" onClick={open} className={BUTTON}>
           {t.widgets.decor.choose}
@@ -98,7 +98,7 @@ function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; on
         {input}
       </div>
       {error && (
-        <p role="alert" className="mt-1.5 text-xs text-danger">
+        <p role="alert" className="mt-1.5 text-xs text-danger dv:mt-1 dv:text-danger-fg">
           {error}
         </p>
       )}

@@ -294,7 +294,7 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
       return nearest(sizes, across ? clamp(w + n) : w, across ? h : clamp(h + n), across)
     }
     return (
-      <div className="stack-frame absolute -inset-1.5 z-10 animate-materialize rounded-[30px] border-2 border-accent">
+      <div className="stack-frame absolute -inset-1.5 z-10 animate-materialize rounded-[30px] border-2 border-accent dv:rounded-[1.125rem] dv:border-brand">
         {sides.map((side) => (
           <button
             key={side}
