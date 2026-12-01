@@ -14,15 +14,16 @@ export const DV_SIZE = {
 /** 비활성은 불투명도가 아니라 바탕 · 글자색으로 */
 const OFF = 'dv:disabled:cursor-not-allowed dv:disabled:opacity-100 dv:disabled:bg-surface-3 dv:disabled:text-fg-faint dv:disabled:shadow-none dv:disabled:ring-transparent'
 
-/** 버튼 종류 */
+/** 누를 때 줄어드는 효과는 디비전에서 끈다 — 클래식 active:scale-95 · 90 은 우선순위가 높아 dv:active: 로 덮는다 */
+const PRESS = 'dv:active:scale-100'
+
+/** 버튼 종류 (모두 PRESS 포함 — DV_ICON_BUTTON 은 ghost 를 쓰니 함께 적용) */
 export const DV_BUTTON = {
-  primary: `dv:bg-brand dv:text-on-brand dv:shadow-none dv:ring-0 dv:hover:bg-brand-hover dv:hover:brightness-100 ${OFF}`,
-  secondary: `dv:bg-surface dv:text-fg-muted dv:shadow-none dv:ring-1 dv:ring-line-strong dv:hover:bg-surface-2 dv:hover:text-fg ${OFF}`,
-  danger: `dv:bg-danger-fill dv:text-on-brand dv:shadow-none dv:ring-0 dv:hover:bg-danger-hover dv:hover:brightness-100 ${OFF}`,
-  dangerOutline:
-    'dv:bg-transparent dv:text-danger-fg dv:shadow-none dv:ring-1 dv:ring-danger-fill dv:hover:bg-danger-soft dv:hover:text-danger-fg dv:disabled:cursor-not-allowed dv:disabled:opacity-100 dv:disabled:bg-transparent dv:disabled:text-fg-faint dv:disabled:ring-line',
-  ghost:
-    'dv:bg-transparent dv:text-fg-muted dv:shadow-none dv:ring-0 dv:hover:bg-surface-2 dv:hover:text-fg dv:disabled:cursor-not-allowed dv:disabled:opacity-100 dv:disabled:bg-transparent dv:disabled:text-fg-faint',
+  primary: `dv:bg-brand dv:text-on-brand dv:shadow-none dv:ring-0 dv:hover:bg-brand-hover dv:hover:brightness-100 ${PRESS} ${OFF}`,
+  secondary: `dv:bg-surface dv:text-fg-muted dv:shadow-none dv:ring-1 dv:ring-line-strong dv:hover:bg-surface-2 dv:hover:text-fg ${PRESS} ${OFF}`,
+  danger: `dv:bg-danger-fill dv:text-on-brand dv:shadow-none dv:ring-0 dv:hover:bg-danger-hover dv:hover:brightness-100 ${PRESS} ${OFF}`,
+  dangerOutline: `${PRESS} dv:bg-transparent dv:text-danger-fg dv:shadow-none dv:ring-1 dv:ring-danger-fill dv:hover:bg-danger-soft dv:hover:text-danger-fg dv:disabled:cursor-not-allowed dv:disabled:opacity-100 dv:disabled:bg-transparent dv:disabled:text-fg-faint dv:disabled:ring-line`,
+  ghost: `${PRESS} dv:bg-transparent dv:text-fg-muted dv:shadow-none dv:ring-0 dv:hover:bg-surface-2 dv:hover:text-fg dv:disabled:cursor-not-allowed dv:disabled:opacity-100 dv:disabled:bg-transparent dv:disabled:text-fg-faint`,
 } as const
 
 /** 아이콘만 있는 Ghost 버튼 — 40×40, 8px 모서리, 아이콘 20px (모달 닫기 · 넘기기) */

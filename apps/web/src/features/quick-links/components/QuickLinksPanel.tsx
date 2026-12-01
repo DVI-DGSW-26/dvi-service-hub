@@ -101,7 +101,7 @@ export function QuickLinksPanel({ size, className = '' }: { size?: StackSize; cl
                 {...linkProps(q)}
                 className="group flex h-full flex-col items-center justify-center gap-1.5 rounded-2xl transition-[scale] duration-200 active:scale-95"
               >
-                <span className={`grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent ring-1 ring-line transition-colors group-hover:bg-accent-fill group-hover:text-white ${DV_TILE_ICON} dv:bg-surface-2`}>
+                <span className={`grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent ring-1 ring-line transition-colors group-hover:bg-accent-fill group-hover:text-white ${DV_TILE_ICON} dv:bg-surface-2 dv:group-hover:bg-surface-2`}>
                   {icon(q, 'size-6')}
                 </span>
                 <span className="max-w-full truncate text-xs font-semibold dv:font-medium dv:text-fg-muted">{q.title}</span>
