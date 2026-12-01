@@ -1,0 +1,181 @@
+/*
+ * 디비전 디자인 — docs/DVISION_DESIGN_MASTER_PROMPT.pdf(v1.3) 의 공통 디자인. <html data-design='dvision'> 일 때만 쓴다.
+ * 클래식(data-design='classic', 기본값)은 이 파일의 어떤 규칙에도 걸리지 않는다 — 클래식 화면은 바꾸지 않는다.
+ *
+ * 쓰는 법
+ * 1. 클래식 토큰(bg · fg · muted · line · subtle · raised · surface · accent* · ok · live · warn · danger)은 디비전에서
+ *    같은 역할의 PDF 값으로 바뀐다(아래 @layer base). 그래서 화면 코드의 text-muted · bg-subtle 같은 클래스는 그대로 두어도 된다.
+ * 2. 모양만 다른 곳은 dv: 변형을 덧붙인다 — 예) className="rounded-3xl p-6 dv:rounded-xl dv:p-5". 클래식 클래스는 지우지 않는다.
+ * 3. 구조가 다른 곳(사이드바 · 헤더 등)만 useDesign()(shared/lib/design.ts)으로 디비전용 컴포넌트를 따로 그린다.
+ * 4. 디비전용 마크업은 PDF 토큰 이름(아래 @theme)을 쓴다 — bg-canvas · bg-surface · bg-surface-2 · border-edge · text-fg-muted · bg-brand …
+ *
+ * PDF 와 이름이 겹치는 두 가지 (클래식 이름이 먼저 있었다)
+ * - danger: 클래식에서 '글자색'이다. PDF 의 진한 danger(바탕 · 점)는 danger-fill, 글자는 danger-fg(= 디비전의 danger)
+ * - warn:   마찬가지로 PDF 의 진한 warn 은 warn-fill, 글자는 warn-fg
+ * - success 는 클래식 ok · live 와 따로 PDF 이름으로 둔다(ok · live 는 디비전에서 success 값을 따른다)
+ *
+ * brand 는 이 서비스의 메인 컬러 = 클래식의 강조색 채움(accent-fill). 테마 메뉴의 강조색을 바꾸면 brand 도 같이 바뀐다(PDF 10.3).
+ */
+
+@custom-variant dv (&:where([data-design='dvision'], [data-design='dvision'] *));
+
+/* PDF 4장 토큰 — 디비전 마크업 전용. 값은 라이트 기준, 다크는 아래 @layer base 에서 다시 정한다 */
+@theme static {
+  --color-canvas: #f2f3f7;
+  --color-surface-2: #f4f5f7;
+  --color-surface-3: #e5e7eb;
+  --color-line-strong: #d1d5db;
+  --color-edge: #e6e8ec;
+  --color-fg-muted: #5f6673;
+  --color-fg-subtle: #8e95a1;
+  --color-fg-faint: #c4c8cf;
+
+  --color-brand: oklch(0.53 var(--accent-c) var(--accent-h));
+  --color-brand-hover: oklch(0.45 var(--accent-c) var(--accent-h));
+  --color-on-brand: #ffffff;
+  --color-brand-fg: oklch(0.49 var(--accent-c) var(--accent-h));
+  --color-brand-soft: color-mix(in srgb, var(--color-brand) 10%, #ffffff);
+  --color-brand-line: color-mix(in srgb, var(--color-brand) 30%, #ffffff);
+
+  --color-danger-fg: #c42b30;
+  --color-danger-line: #f7c8ca;
+  --color-danger-hover: #cc3a3f;
+  --color-warn-fill: #c0801f;
+  --color-warn-fg: #a3610b;
+  --color-warn-line: #ecd9bc;
+  --color-success: #23936c;
+  --color-success-fg: #137a55;
+  --color-success-soft: #e3f7ef;
+  --color-success-line: #bddfd3;
+  --color-info: #3b7fe0;
+  --color-info-fg: #1f5fc4;
+  --color-info-soft: #e8f1fe;
+  --color-info-line: #c4d9f6;
+}
+
+@layer base {
+  /* 라이트 — 클래식 토큰을 같은 역할의 PDF 값으로 */
+  :root[data-design='dvision'] {
+    --color-bg: #f2f3f7; /* canvas */
+    --color-fg: #1c1f26;
+    --color-muted: #5f6673; /* fg-muted */
+    --color-line: #eceef1;
+    --color-subtle: #f4f5f7; /* surface-2 */
+    --color-raised: #ffffff;
+    --color-surface: #ffffff;
+
+    --color-accent: var(--color-brand-fg);
+    --color-accent-fill: var(--color-brand);
+    --color-accent-soft: var(--color-brand-soft);
+
+    --color-ok: #137a55;
+    --color-ok-soft: #e3f7ef;
+    --color-live: #137a55;
+    --color-live-soft: #e3f7ef;
+    --color-live-fill: #23936c;
+    --color-warn: #a3610b;
+    --color-warn-soft: #fdf3e1;
+    --color-danger: #c42b30;
+    --color-danger-soft: #fdecec;
+    --color-danger-fill: #e5484d;
+
+    /* 유리 재질을 쓰는 곳도 불투명한 surface 로 — 그림자 · 광택 · 흐림 없음 */
+    --glass-bg: var(--color-surface);
+    --glass-bg-chrome: var(--color-surface);
+    --glass-bg-strong: var(--color-surface);
+    --glass-solid: var(--color-surface);
+    --glass-blur: 0px;
+    --glass-border: var(--color-edge);
+    --glass-highlight: transparent;
+    --glass-sheen: 0;
+    --glass-rim: 0;
+    --glass-shadow: none;
+  }
+
+  /* 다크 */
+  :root[data-design='dvision'][data-theme='dark'] {
+    --color-canvas: #0a0c17;
+    --color-surface-2: #212844;
+    --color-surface-3: #2d3556;
+    --color-line-strong: #4a5480;
+    --color-edge: transparent;
+    --color-fg-muted: #a6adc4;
+    --color-fg-subtle: #7b83a0;
+    --color-fg-faint: #4a5272;
+
+    --color-brand-hover: oklch(0.61 var(--accent-c) var(--accent-h));
+    --color-brand-fg: oklch(0.76 calc(var(--accent-c) * 0.85) var(--accent-h));
+    --color-brand-soft: color-mix(in srgb, var(--color-brand) 14%, transparent);
+    --color-brand-line: color-mix(in srgb, var(--color-brand) 40%, transparent);
+
+    --color-danger-fg: #ff8f8a;
+    --color-danger-hover: #ef6a6e;
+    --color-danger-line: color-mix(in srgb, #e5484d 40%, transparent);
+    --color-warn-fg: #f6c46e;
+    --color-warn-line: color-mix(in srgb, #c0801f 40%, transparent);
+    --color-success-fg: #5fddb2;
+    --color-success-soft: color-mix(in srgb, #23936c 14%, transparent);
+    --color-success-line: color-mix(in srgb, #23936c 40%, transparent);
+    --color-info-fg: #93bdfb;
+    --color-info-soft: color-mix(in srgb, #3b7fe0 14%, transparent);
+    --color-info-line: color-mix(in srgb, #3b7fe0 40%, transparent);
+
+    --color-bg: #0a0c17;
+    --color-fg: #e7e9ee;
+    --color-muted: #a6adc4;
+    --color-line: #2a3152;
+    --color-subtle: #212844;
+    --color-raised: #2d3556;
+    --color-surface: #191f37;
+
+    --color-ok: #5fddb2;
+    --color-ok-soft: color-mix(in srgb, #23936c 14%, transparent);
+    --color-live: #5fddb2;
+    --color-live-soft: color-mix(in srgb, #23936c 14%, transparent);
+    --color-warn: #f6c46e;
+    --color-warn-soft: color-mix(in srgb, #c0801f 14%, transparent);
+    --color-danger: #ff8f8a;
+    --color-danger-soft: color-mix(in srgb, #e5484d 14%, transparent);
+
+    --glass-border: transparent;
+  }
+
+  /* 강조색(brand)이 초록이면 '진행 중'은 info(파랑)로 — 상태 표시에 brand 와 같은 색을 쓰지 않는다(PDF 9장 판단 규칙 4) */
+  :root[data-design='dvision'][data-accent='green'] {
+    --color-live: var(--color-info-fg);
+    --color-live-soft: var(--color-info-soft);
+    --color-live-fill: var(--color-info);
+  }
+
+  /* 다크에서 사이드바 · 헤더(.sidebar-scope) 바탕은 한 단계 다른 판 (PDF 4.1) */
+  :root[data-design='dvision'][data-theme='dark'] .sidebar-scope {
+    --color-surface: #161a21;
+  }
+
+  /* 루트 글자 크기 — 1024px 이상 17px (PDF 5장) */
+  @media (min-width: 1024px) {
+    :root[data-design='dvision'] {
+      font-size: 106.25%;
+    }
+  }
+}
+
+@layer components {
+  /* 유리 재질(.glass · .glass-chrome · .glass-strong) → surface 판 + edge 테두리. 그림자가 필요한 곳은 dv:shadow-* 로 (utilities 가 이긴다) */
+  :root[data-design='dvision'] :is(.glass, .glass-chrome, .glass-strong) {
+    background: var(--color-surface);
+    border-color: var(--color-edge);
+    box-shadow: none;
+  }
+  :root[data-design='dvision'] :is(.glass, .glass-chrome, .glass-strong)::before,
+  :root[data-design='dvision'] :is(.glass, .glass-chrome, .glass-strong)::after {
+    content: none;
+  }
+  :root[data-design='dvision'] .liquid-blobs {
+    filter: none;
+  }
+  /* 홈 배경 그림은 디비전에서 깔지 않는다(바탕은 canvas). 고른 그림은 남아 있어 클래식으로 돌아오면 다시 보인다 */
+  :root[data-design='dvision'] .wallpaper {
+    display: none;
+  }
+}
