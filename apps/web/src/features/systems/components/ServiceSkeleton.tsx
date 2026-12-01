@@ -7,8 +7,8 @@ import { Skeleton } from '@/shared/ui'
 export function ServiceCardSkeleton({ variant = 'compact' }: { variant?: 'compact' | 'detailed' }) {
   const detailed = variant === 'detailed'
   return (
-    <li className={`flex flex-col rounded-2xl ring-1 ring-line ${detailed ? 'glass' : 'bg-subtle'}`} aria-hidden="true">
-      <div className={`flex items-start gap-3 p-4 ${detailed ? '' : 'fit:p-3 tall:p-4'}`}>
+    <li className={`flex flex-col rounded-2xl ring-1 ring-line dv:rounded-xl ${detailed ? 'glass dv:ring-0' : 'bg-subtle'}`} aria-hidden="true">
+      <div className={`flex items-start gap-3 p-4 ${detailed ? 'dv:p-5' : 'fit:p-3 tall:p-4'}`}>
         <Skeleton className={`flex-none ${detailed ? 'size-12' : 'size-11'}`} />
         <div className="min-w-0 flex-1 pt-0.5">
           <Skeleton className="h-5 w-1/2 rounded-md" />
@@ -23,7 +23,7 @@ export function ServiceCardSkeleton({ variant = 'compact' }: { variant?: 'compac
         </div>
       )}
       {detailed && (
-        <div className="mt-auto border-t border-line px-4 py-3">
+        <div className="mt-auto border-t border-line px-4 py-3 dv:px-5">
           <Skeleton className="h-6 w-20 rounded-md" />
         </div>
       )}
@@ -52,7 +52,7 @@ export function ServiceRowSkeleton() {
 export function ServiceTileSkeleton() {
   return (
     <li className="flex flex-col items-center gap-2 px-1 py-2" aria-hidden="true">
-      <Skeleton className="size-14 rounded-2xl" />
+      <Skeleton className="size-14 rounded-2xl dv:rounded-xl" />
       <Skeleton className="h-4 w-12 rounded-md" />
     </li>
   )

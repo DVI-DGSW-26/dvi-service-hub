@@ -49,7 +49,7 @@ export function InfoPage({ categoryId }: { categoryId?: string }) {
     <>
       <PageTitle title={t.info.title} description={t.info.description} />
 
-      <OrgPanel onOpen={openOrg} className="mb-5" />
+      <OrgPanel onOpen={openOrg} className="mb-5 dv:mb-4" />
 
       <Panel title={t.info.news} icon={Newspaper}>
         {news.isPending ? (
@@ -66,11 +66,11 @@ export function InfoPage({ categoryId }: { categoryId?: string }) {
                   aria-haspopup="dialog"
                   className="group block w-full cursor-pointer text-left transition-[scale] duration-150 active:scale-[0.99]"
                 >
-                  <span className="block overflow-hidden rounded-2xl ring-1 ring-line">
+                  <span className="block overflow-hidden rounded-2xl ring-1 ring-line dv:rounded-xl">
                     <NewsThumb item={n} className="aspect-[16/9] w-full transition-transform duration-300 group-hover:scale-[1.03]" />
                   </span>
-                  <span className="mt-3 block text-[17px] font-bold group-hover:text-accent">{title(n.title)}</span>
-                  <span className="mt-1 line-clamp-2 block text-[15px]/relaxed text-muted">{n.summary}</span>
+                  <span className="mt-3 block text-[17px] font-bold group-hover:text-accent dv:text-base dv:font-semibold">{title(n.title)}</span>
+                  <span className="mt-1 line-clamp-2 block text-[15px]/relaxed text-muted dv:text-sm/relaxed">{n.summary}</span>
                   <span className="mt-1.5 block text-sm text-muted tabular-nums">{formatDate(n.date, lang)}</span>
                 </button>
               </li>
@@ -83,7 +83,7 @@ export function InfoPage({ categoryId }: { categoryId?: string }) {
               type="button"
               onClick={() => void news.fetchNextPage()}
               disabled={news.isFetchingNextPage}
-              className="h-11 cursor-pointer rounded-xl px-5 text-[15px] font-semibold ring-1 ring-line transition-[background-color,scale,opacity] duration-150 hover:bg-subtle active:scale-95 disabled:cursor-wait disabled:opacity-60"
+              className="h-11 cursor-pointer rounded-xl px-5 text-[15px] font-semibold ring-1 ring-line transition-[background-color,scale,opacity] duration-150 hover:bg-subtle active:scale-95 disabled:cursor-wait disabled:opacity-60 dv:h-10 dv:rounded-md dv:bg-surface dv:px-4 dv:text-sm dv:text-fg-muted dv:ring-line-strong dv:hover:bg-surface-2 dv:hover:text-fg dv:active:scale-100 dv:disabled:bg-surface-3 dv:disabled:text-fg-faint dv:disabled:opacity-100 dv:disabled:ring-transparent"
             >
               {news.isFetchingNextPage ? t.common.loading : f(t.info.moreNews, { count: Math.min(NEWS_PAGE, left), left })}
             </button>
@@ -136,10 +136,10 @@ function OrgPanel({ onOpen, className = '' }: { onOpen: (team?: string) => void;
               type="button"
               onClick={() => onOpen(team.id)}
               aria-haspopup="dialog"
-              className="flex cursor-pointer items-center gap-2 rounded-xl bg-subtle px-3.5 py-2.5 ring-1 ring-line transition-[background-color,scale] duration-150 hover:bg-raised active:scale-[0.97]"
+              className="flex cursor-pointer items-center gap-2 rounded-xl bg-subtle px-3.5 py-2.5 ring-1 ring-line transition-[background-color,scale] duration-150 hover:bg-raised active:scale-[0.97] dv:rounded-lg dv:px-3 dv:hover:bg-surface dv:hover:ring-line-strong dv:active:scale-100"
             >
-              <span className="text-[15px] font-bold">{team.name}</span>
-              <span className="text-[13px] text-muted">{f(t.info.org.units, { count: unitCount(team) })}</span>
+              <span className="text-[15px] font-bold dv:text-sm dv:font-semibold">{team.name}</span>
+              <span className="text-[13px] text-muted dv:text-xs">{f(t.info.org.units, { count: unitCount(team) })}</span>
             </button>
           </li>
         ))}

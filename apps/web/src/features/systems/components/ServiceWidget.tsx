@@ -35,11 +35,11 @@ export function ServiceWidget({ app, title, size, view }: { app: string; title: 
   const url = service.links[0].url
 
   return (
-    <section aria-label={title} className="glass flex h-full min-h-0 flex-col overflow-hidden rounded-3xl p-4 sm:p-5">
+    <section aria-label={title} className="glass flex h-full min-h-0 flex-col overflow-hidden rounded-3xl p-4 sm:p-5 dv:rounded-xl">
       <header className="mb-3 flex flex-none items-center gap-2.5">
         <ServiceLogo service={service} size="sm" />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[15px] font-bold tracking-[-0.01em]">{title}</h2>
+          <h2 className="truncate text-[15px] font-bold tracking-[-0.01em] dv:text-sm dv:font-semibold dv:tracking-normal">{title}</h2>
           <p className="truncate text-xs text-muted">{service.name}</p>
         </div>
         <a
@@ -71,10 +71,10 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
           {rows.map((r, i) => (
             <li key={i} className="flex min-w-0 items-center gap-3 border-b border-line py-2 last:border-0">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-semibold">{r.title}</p>
-                {r.sub && size !== 's' && <p className="truncate text-[13px] text-muted">{r.sub}</p>}
+                <p className="truncate text-[15px] font-semibold dv:text-sm">{r.title}</p>
+                {r.sub && size !== 's' && <p className="truncate text-[13px] text-muted dv:text-xs">{r.sub}</p>}
               </div>
-              {r.meta && size !== 's' && <span className="flex-none text-[13px] text-muted tabular-nums">{r.meta}</span>}
+              {r.meta && size !== 's' && <span className="flex-none text-[13px] text-muted tabular-nums dv:text-xs">{r.meta}</span>}
               {r.badge && <Badge tone={r.badge[0]}>{r.badge[1]}</Badge>}
             </li>
           ))}
@@ -88,11 +88,11 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
         <>
           <div className={`grid gap-2.5 ${size === 's' ? 'grid-cols-1' : size === 'xl' ? 'grid-cols-4' : 'grid-cols-2'}`}>
             {tiles.map((tile) => (
-              <div key={tile.label} className="min-w-0 rounded-2xl bg-subtle px-3.5 py-3 ring-1 ring-line">
-                <p className="truncate text-[13px] text-muted">{tile.label}</p>
+              <div key={tile.label} className="min-w-0 rounded-2xl bg-subtle px-3.5 py-3 ring-1 ring-line dv:rounded-lg dv:px-3 dv:ring-0">
+                <p className="truncate text-[13px] text-muted dv:text-xs">{tile.label}</p>
                 <p className="mt-0.5 flex items-baseline gap-1.5">
-                  <span className="text-2xl font-bold tracking-[-0.02em] tabular-nums">{tile.value}</span>
-                  {tile.unit && <span className="text-[13px] text-muted">{tile.unit}</span>}
+                  <span className="text-2xl font-bold tracking-[-0.02em] tabular-nums dv:text-xl dv:font-semibold dv:tracking-normal">{tile.value}</span>
+                  {tile.unit && <span className="text-[13px] text-muted dv:text-xs">{tile.unit}</span>}
                   {tile.delta && size !== 's' && (
                     <span className="ml-auto">
                       <Badge tone={tile.delta[0]}>{tile.delta[1]}</Badge>
@@ -110,9 +110,9 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
     case 'chart':
       return (
         <>
-          <p className="text-[13px] text-muted">{view.label}</p>
+          <p className="text-[13px] text-muted dv:text-xs">{view.label}</p>
           <p className="flex items-baseline gap-2">
-            <span className="text-[28px] font-bold tracking-[-0.02em] tabular-nums">{view.value}</span>
+            <span className="text-[28px] font-bold tracking-[-0.02em] tabular-nums dv:text-xl dv:font-semibold dv:tracking-normal">{view.value}</span>
             {view.delta && <Badge tone={view.delta[0]}>{view.delta[1]}</Badge>}
           </p>
           <Chart series={view.series} bars={view.bars} className="mt-2 min-h-20 flex-1" />
@@ -133,12 +133,12 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
         return (
           <div className="grid flex-1 grid-cols-2 gap-2">
             {(['run', 'idle', 'alarm', 'off'] as const).map((s) => (
-              <div key={s} className="flex flex-col justify-center rounded-2xl bg-subtle px-3 ring-1 ring-line">
-                <span className="flex items-center gap-1.5 text-[13px] text-muted">
+              <div key={s} className="flex flex-col justify-center rounded-2xl bg-subtle px-3 ring-1 ring-line dv:rounded-lg dv:ring-0">
+                <span className="flex items-center gap-1.5 text-[13px] text-muted dv:text-xs">
                   <span className={`size-2 rounded-full ${STATE_DOT[s]}`} aria-hidden="true" />
                   {t.widgets.state[s]}
                 </span>
-                <span className="text-2xl font-bold tabular-nums">{count(s)}</span>
+                <span className="text-2xl font-bold tabular-nums dv:text-xl dv:font-semibold">{count(s)}</span>
               </div>
             ))}
           </div>
@@ -149,13 +149,13 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
       return (
         <ul className={`grid min-h-0 gap-2 ${size === 'xl' ? 'grid-cols-4' : size === 'l' ? 'grid-cols-2' : 'grid-cols-3'}`}>
           {view.units.slice(0, cols * (size === 'm' ? 1 : 4)).map((u) => (
-            <li key={u.name} className="min-w-0 rounded-2xl bg-subtle px-3 py-2.5 ring-1 ring-line">
+            <li key={u.name} className="min-w-0 rounded-2xl bg-subtle px-3 py-2.5 ring-1 ring-line dv:rounded-lg dv:ring-0">
               <div className="flex items-center gap-2">
                 <span className={`size-2 flex-none rounded-full ${STATE_DOT[u.state]} ${u.state === 'alarm' ? 'animate-pulse' : ''}`} aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">{u.name}</span>
                 <Badge tone={STATE_TONE[u.state]}>{t.widgets.state[u.state]}</Badge>
               </div>
-              {u.value && <p className="mt-1 truncate text-[13px] text-muted tabular-nums">{u.value}</p>}
+              {u.value && <p className="mt-1 truncate text-[13px] text-muted tabular-nums dv:text-xs">{u.value}</p>}
               {u.load != null && (
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line" role="meter" aria-valuenow={u.load} aria-valuemin={0} aria-valuemax={100} aria-label={u.name}>
                   <div className={`h-full rounded-full ${u.state === 'alarm' ? 'bg-danger' : 'bg-accent-fill'}`} style={{ width: `${u.load}%` }} />
@@ -184,13 +184,13 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
     case 'namecard':
       return (
         <>
-          <div className="hero flex flex-1 flex-col justify-center rounded-2xl px-4 py-3">
+          <div className="hero flex flex-1 flex-col justify-center rounded-2xl px-4 py-3 dv:rounded-lg">
             <p className="text-xl font-bold tracking-[-0.02em]">{view.name}</p>
-            <p className="text-[13px] font-semibold text-accent">
+            <p className="text-[13px] font-semibold text-accent dv:text-xs">
               {view.team} · {view.role}
             </p>
             {size !== 's' && (
-              <p className="mt-2 text-[13px] text-muted tabular-nums">
+              <p className="mt-2 text-[13px] text-muted tabular-nums dv:text-xs">
                 {view.phone}
                 <br />
                 {view.email}
@@ -216,12 +216,12 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
               name="q"
               type="search"
               placeholder={view.placeholder}
-              className="h-11 w-full rounded-xl bg-subtle pr-3 pl-9 text-[15px] ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
+              className="h-11 w-full rounded-xl bg-subtle pr-3 pl-9 text-[15px] ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-accent dv:h-10 dv:rounded-lg dv:bg-surface dv:text-sm dv:ring-line-strong dv:placeholder:text-fg-subtle dv:hover:ring-fg-subtle dv:focus:ring-1 dv:focus:ring-brand"
             />
           </label>
           {size !== 's' && (
             <>
-              <p className="mt-3 text-xs font-semibold text-muted">{t.widgets.recent}</p>
+              <p className="mt-3 text-xs font-semibold text-muted dv:font-medium">{t.widgets.recent}</p>
               <ul className="mt-1.5 flex flex-wrap gap-1.5">
                 {view.recent.map((r) => (
                   <li key={r}>
@@ -229,7 +229,7 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
                       href={`${url}?q=${encodeURIComponent(r)}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="block rounded-full bg-subtle px-3 py-1 text-[13px] font-medium ring-1 ring-line hover:text-accent"
+                      className="block rounded-full bg-subtle px-3 py-1 text-[13px] font-medium ring-1 ring-line hover:text-accent dv:bg-surface dv:py-1.5 dv:text-xs dv:text-fg-muted dv:hover:bg-surface-2 dv:hover:text-fg"
                     >
                       {r}
                     </a>
@@ -249,8 +249,8 @@ function ActionLink({ href, primary = false, children }: { href: string; primary
       href={href}
       target="_blank"
       rel="noreferrer"
-      className={`flex min-h-10 items-center justify-center rounded-xl px-3 text-sm font-semibold transition-[background-color,scale] active:scale-[0.97] ${
-        primary ? 'bg-accent-fill text-white' : 'bg-subtle ring-1 ring-line hover:bg-raised'
+      className={`flex min-h-10 items-center justify-center rounded-xl px-3 text-sm font-semibold transition-[background-color,scale] active:scale-[0.97] dv:rounded-md dv:active:scale-100 ${
+        primary ? 'bg-accent-fill text-white dv:hover:bg-brand-hover' : 'bg-subtle ring-1 ring-line hover:bg-raised dv:bg-surface dv:text-fg-muted dv:ring-line-strong dv:hover:bg-surface-2 dv:hover:text-fg'
       }`}
     >
       <span className="truncate">{children}</span>

@@ -24,8 +24,8 @@ type View = 'card' | 'list' | 'icon'
 /** 보기마다 목록 틀 — 아이콘은 휴대폰 홈 화면처럼 한 줄에 넷, 넓으면 칸 폭(6.5rem)에 맞춰 더 */
 const FRAME: Record<View, string> = {
   card: 'grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-4',
-  list: 'glass divide-y divide-line overflow-hidden rounded-3xl',
-  icon: 'glass grid grid-cols-4 gap-x-1 gap-y-2 rounded-3xl p-2 sm:grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] sm:p-4',
+  list: 'glass divide-y divide-line overflow-hidden rounded-3xl dv:rounded-xl',
+  icon: 'glass grid grid-cols-4 gap-x-1 gap-y-2 rounded-3xl p-2 sm:grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] sm:p-4 dv:rounded-xl',
 }
 const SKELETON: Record<View, ComponentType> = {
   card: () => <ServiceCardSkeleton variant="detailed" />,
@@ -72,9 +72,9 @@ export function SystemsPage({ me, loading = false, services, query, onQueryChang
 
       {hasNoDepartment(me) && <NoDepartmentNotice className="mb-4" />}
       {/* 서버 목록을 못 받아 앱에 든 목록(useServices)으로 열었다 — 멀쩡해 보여 모르고 지나가지 않게 */}
-      {listFailed && <LoadError message={t.systems.bundledList} className="glass mb-4 justify-between rounded-2xl py-2.5 pr-2.5 pl-4 text-sm" />}
+      {listFailed && <LoadError message={t.systems.bundledList} className="glass mb-4 justify-between rounded-2xl py-2.5 pr-2.5 pl-4 text-sm dv:rounded-xl" />}
 
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 dv:mb-4">
         <div className="flex flex-wrap gap-2" role="group" aria-label={t.systems.categoryGroup}>
           {CATEGORIES.map((c) => (
             <button
@@ -82,10 +82,10 @@ export function SystemsPage({ me, loading = false, services, query, onQueryChang
               type="button"
               aria-pressed={c === category}
               onClick={() => setCategory(c)}
-              className={`min-h-10 cursor-pointer rounded-full px-4 text-sm font-semibold transition-[background-color,color,box-shadow,scale] duration-200 active:scale-95 ${
+              className={`min-h-10 cursor-pointer rounded-full px-4 text-sm font-semibold transition-[background-color,color,box-shadow,scale] duration-200 active:scale-95 dv:min-h-0 dv:px-3 dv:py-1.5 dv:font-medium dv:active:scale-100 dv:max-md:text-xs ${
                 c === category
-                  ? 'bg-accent-fill text-white shadow-[0_4px_12px_-4px_oklch(0_0_0/0.25)]'
-                  : 'glass text-fg hover:text-accent'
+                  ? 'bg-accent-fill text-white shadow-[0_4px_12px_-4px_oklch(0_0_0/0.25)] dv:border dv:border-transparent dv:shadow-none'
+                  : 'glass text-fg hover:text-accent dv:border-line dv:text-fg-muted dv:hover:bg-surface-2 dv:hover:text-fg'
               }`}
             >
               {t.systems.category[c]}
@@ -99,9 +99,9 @@ export function SystemsPage({ me, loading = false, services, query, onQueryChang
               type="button"
               onClick={admin.show}
               aria-haspopup="dialog"
-              className="glass flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-[color,scale] duration-200 hover:text-accent active:scale-95"
+              className="glass flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-[color,scale] duration-200 hover:text-accent active:scale-95 dv:min-h-9 dv:rounded-md dv:border-line-strong dv:px-3 dv:text-fg-muted dv:transition-colors dv:hover:bg-surface-2 dv:hover:text-fg dv:active:scale-100"
             >
-              <Settings2 className="size-4" aria-hidden="true" />
+              <Settings2 className="size-4 dv:size-[18px]" aria-hidden="true" />
               {t.systems.admin.open}
             </button>
           )}
@@ -120,8 +120,8 @@ export function SystemsPage({ me, loading = false, services, query, onQueryChang
 
       {/* 검색 · 분류를 고르지 않았을 때만 — 찾는 중에는 결과만 */}
       {!loading && !query.trim() && category === '전체' && recent.length > 0 && (
-        <section aria-label={t.systems.recent} className="mb-5">
-          <h2 className="mb-2 px-1 text-sm font-bold text-muted">{t.systems.recent}</h2>
+        <section aria-label={t.systems.recent} className="mb-5 dv:mb-4">
+          <h2 className="mb-2 px-1 text-sm font-bold text-muted dv:px-0 dv:text-base dv:font-semibold dv:text-fg">{t.systems.recent}</h2>
           <ul className={FRAME.icon}>
             {recent.map((s) => (
               <ServiceTile key={s.id} service={s} />
@@ -135,9 +135,9 @@ export function SystemsPage({ me, loading = false, services, query, onQueryChang
       </p>
 
       {!loading && visible.length === 0 ? (
-        <div className="glass rounded-3xl py-16 text-center">
+        <div className="glass rounded-3xl py-16 text-center dv:rounded-xl dv:py-10">
           <p className="font-semibold">{t.systems.empty.title}</p>
-          <p className="mt-1 text-sm text-muted">{t.systems.empty.hint}</p>
+          <p className="mt-1 text-sm text-muted dv:text-fg-subtle">{t.systems.empty.hint}</p>
         </div>
       ) : (
         <ul className={FRAME[view]} aria-busy={loading || undefined}>

@@ -155,7 +155,7 @@ export function ServiceAdmin({ open, onClose }: { open: boolean; onClose: () => 
             type="button"
             onClick={() => pick(null)}
             aria-pressed={!editing}
-            className={`mb-1 flex w-full cursor-pointer items-center gap-2 rounded-xl px-2 py-2 text-[15px] font-semibold transition-colors ${editing ? 'text-accent hover:bg-subtle' : 'bg-accent-soft text-accent'}`}
+            className={`mb-1 flex w-full cursor-pointer items-center gap-2 rounded-xl px-2 py-2 text-[15px] font-semibold transition-colors dv:rounded-lg dv:text-sm ${editing ? 'text-accent hover:bg-subtle' : 'bg-accent-soft text-accent'}`}
           >
             <Plus className="size-4" aria-hidden="true" />
             {a.add}
@@ -181,12 +181,12 @@ export function ServiceAdmin({ open, onClose }: { open: boolean; onClose: () => 
                       type="button"
                       onClick={() => pick(s)}
                       aria-pressed={editing?.id === s.id}
-                      className={`flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg p-1 text-left ${editing?.id === s.id ? 'text-accent' : ''} ${s.enabled ? '' : 'opacity-60'}`}
+                      className={`flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg p-1 text-left ${editing?.id === s.id ? 'text-accent' : ''} ${s.enabled ? '' : 'opacity-60 dv:text-fg-subtle dv:opacity-100'}`}
                     >
                       <ServiceLogo service={s} size="sm" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-semibold">{s.name}</span>
-                        <span className="block truncate text-[13px] text-muted">{s.id}</span>
+                        <span className="block truncate text-[15px] font-semibold dv:text-sm">{s.name}</span>
+                        <span className="block truncate text-[13px] text-muted dv:text-xs">{s.id}</span>
                       </span>
                       {!s.enabled && <Badge tone="neutral">{a.hidden}</Badge>}
                     </button>
@@ -313,11 +313,11 @@ function Fields({ form, set, err, editing }: FieldsProps) {
   )
 }
 
-const SMALL_BUTTON = 'flex-none cursor-pointer rounded-xl px-3 py-2 text-sm font-semibold ring-1 ring-line transition-colors hover:bg-subtle'
+const SMALL_BUTTON = 'flex-none cursor-pointer rounded-xl px-3 py-2 text-sm font-semibold ring-1 ring-line transition-colors hover:bg-subtle dv:h-9 dv:rounded-md dv:py-0 dv:text-fg-muted dv:ring-line-strong dv:hover:text-fg'
 
 function OrderButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" aria-label={label} disabled={disabled} onClick={onClick} className="grid size-5 cursor-pointer place-items-center rounded text-muted hover:bg-raised hover:text-fg disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent">
+    <button type="button" aria-label={label} disabled={disabled} onClick={onClick} className="grid size-5 cursor-pointer place-items-center rounded text-muted hover:bg-raised hover:text-fg disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent dv:hover:bg-surface-2 dv:disabled:cursor-not-allowed dv:disabled:text-fg-faint dv:disabled:opacity-100">
       {children}
     </button>
   )
@@ -325,11 +325,11 @@ function OrderButton({ label, disabled, onClick, children }: { label: string; di
 
 function Check({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-subtle p-3.5 ring-1 ring-line transition-colors hover:bg-raised">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-5 flex-none cursor-pointer accent-[var(--color-accent-fill)]" />
+    <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-subtle p-3.5 ring-1 ring-line transition-colors hover:bg-raised dv:rounded-lg dv:p-3 dv:hover:bg-subtle dv:hover:ring-line-strong">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-5 flex-none cursor-pointer accent-[var(--color-accent-fill)] dv:size-4" />
       <span>
-        <span className="block text-[15px] font-semibold">{label}</span>
-        {hint && <span className="mt-0.5 block text-[13px] text-muted">{hint}</span>}
+        <span className="block text-[15px] font-semibold dv:text-sm">{label}</span>
+        {hint && <span className="mt-0.5 block text-[13px] text-muted dv:text-xs">{hint}</span>}
       </span>
     </label>
   )

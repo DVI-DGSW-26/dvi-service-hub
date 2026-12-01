@@ -14,11 +14,11 @@ import type { Credential } from '@/shared/types'
 import { LoadError, Skeleton } from '@/shared/ui'
 
 const OUTLINE =
-  'inline-flex min-h-9 flex-none items-center rounded-xl px-3 text-sm font-semibold text-accent ring-1 ring-accent/60 transition-[background-color,scale] duration-150 hover:bg-accent-soft active:scale-[0.97]'
+  'inline-flex min-h-9 flex-none items-center rounded-xl px-3 text-sm font-semibold text-accent ring-1 ring-accent/60 transition-[background-color,scale] duration-150 hover:bg-accent-soft active:scale-[0.97] dv:rounded-md dv:bg-surface dv:text-fg-muted dv:ring-line-strong dv:hover:bg-surface-2 dv:hover:text-fg dv:active:scale-100'
 const DANGER =
-  'inline-flex min-h-9 flex-none items-center rounded-xl bg-danger-fill px-3 text-sm font-semibold text-white transition-[filter,scale] duration-150 hover:brightness-110 active:scale-[0.97]'
+  'inline-flex min-h-9 flex-none items-center rounded-xl bg-danger-fill px-3 text-sm font-semibold text-white transition-[filter,scale] duration-150 hover:brightness-110 active:scale-[0.97] dv:rounded-md dv:transition-colors dv:hover:bg-danger-hover dv:hover:brightness-100 dv:active:scale-100'
 /** 목록을 못 받았을 때의 안내 — 맨 위에 한 번, 내용 사이에 끼지 않게 */
-const NOTE = 'rounded-2xl bg-subtle px-4 py-3 text-sm/relaxed text-muted'
+const NOTE = 'rounded-2xl bg-subtle px-4 py-3 text-sm/relaxed text-muted dv:rounded-lg'
 
 /**
  * 로그인 수단 — 비밀번호 · OTP 앱 · 패스키를 보고, 바꾸기 · 등록 · 삭제는 통합 로그인(Keycloak) 화면으로 보낸다.
@@ -85,7 +85,7 @@ function ActionResult() {
     result.status === 'cancelled' ? r.cancelled : result.status === 'error' ? r.error : ((r as Partial<Record<string, string>>)[result.action] ?? r.done)
   const tone = result.status === 'success' ? 'bg-ok-soft text-ok' : result.status === 'error' ? 'bg-danger-soft text-danger' : 'bg-subtle text-muted'
   return (
-    <p role="status" className={`rounded-2xl px-4 py-3 text-sm font-semibold ${tone}`}>
+    <p role="status" className={`rounded-2xl px-4 py-3 text-sm font-semibold dv:rounded-lg ${tone}`}>
       {message}
     </p>
   )
@@ -95,8 +95,8 @@ function ActionResult() {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="mb-2 px-1 text-[13px] font-semibold text-muted">{title}</h3>
-      <div className="divide-y divide-line overflow-hidden rounded-2xl bg-subtle ring-1 ring-line">{children}</div>
+      <h3 className="mb-2 px-1 text-[13px] font-semibold text-muted dv:px-0 dv:text-xs dv:font-medium">{title}</h3>
+      <div className="divide-y divide-line overflow-hidden rounded-2xl bg-subtle ring-1 ring-line dv:rounded-lg">{children}</div>
     </section>
   )
 }
@@ -104,11 +104,11 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 function MethodRow({ icon: I, title, description, action, children }: { icon: LucideIcon; title: string; description: string; action: ReactNode; children?: ReactNode }) {
   return (
     <div className="flex items-start gap-3 px-4 py-3.5">
-      <span className="grid size-9 flex-none place-items-center rounded-xl bg-accent-soft text-accent">
+      <span className="grid size-9 flex-none place-items-center rounded-xl bg-accent-soft text-accent dv:rounded-lg">
         <I className="size-[18px]" aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
-        <h4 className="text-[15px] font-bold">{title}</h4>
+        <h4 className="text-[15px] font-bold dv:text-sm dv:font-semibold">{title}</h4>
         <p className="mt-0.5 text-sm text-muted">{description}</p>
         {children}
       </div>
@@ -120,7 +120,7 @@ function MethodRow({ icon: I, title, description, action, children }: { icon: Lu
 /** 등록한 OTP · 패스키 — 수단 줄 아래, 아이콘 자리만큼 들여서 */
 function CredentialList({ items, loading, fallbackLabel, empty }: { items?: Credential[]; loading: boolean; fallbackLabel: string; empty: string }) {
   const { t, f } = useI18n()
-  if (loading) return <div className="py-3 pr-4 pl-16"><Skeleton className="h-10 rounded-xl" /></div>
+  if (loading) return <div className="py-3 pr-4 pl-16"><Skeleton className="h-10 rounded-xl dv:rounded-lg" /></div>
   // 목록을 못 받았으면 아무것도 그리지 않는다 — 위에 안내가 한 번 나온다
   if (!items) return null
   if (items.length === 0) return <p className="py-3 pr-4 pl-16 text-sm text-muted">{empty}</p>
@@ -132,7 +132,7 @@ function CredentialList({ items, loading, fallbackLabel, empty }: { items?: Cred
         return (
           <li key={cr.id} className="flex items-center gap-3 py-3 pr-4 pl-16">
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-semibold">{name}</p>
+              <p className="truncate text-[15px] font-semibold dv:text-sm">{name}</p>
               <Created credential={cr} />
             </div>
             <a href={accountActionUrl(`delete_credential:${cr.id}` satisfies AccountAction)} className={DANGER} aria-label={f(t.account.signIn.deleteLabel, { name })}>
