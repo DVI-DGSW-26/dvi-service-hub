@@ -42,6 +42,20 @@ export function noteSessionExp(exp: number | undefined) {
   } catch {
     // 저장소를 못 쓰면 미리 늘리지 못할 뿐 — 401 에서 늘린다
   }
+  refreshShell()
+}
+
+/**
+ * 세션이 살아 있는 지금, 서비스 워커(public/sw.js)가 새 배포의 화면을 받아 두게 한다.
+ * 서비스 워커는 화면을 열 때 서버에 index.html 을 묻는데, 세션(10분)이 끝난 채 열면 302 만 받는다. 허브는 대개 그렇게 열린다 —
+ * 여기서 알려 주지 않으면 받아 둔 화면이 몇 배포씩 뒤처진다. 서비스 워커가 없으면(개발 서버 · 지원하지 않는 브라우저) 아무 일도 없다
+ */
+function refreshShell() {
+  try {
+    ;(navigator as Partial<Navigator>).serviceWorker?.controller?.postMessage('revalidate')
+  } catch {
+    // 못 알려도 화면은 그대로 돈다 — 다음에 세션이 살아 있는 채 열릴 때 받아 둔다
+  }
 }
 
 async function callRefresh(): Promise<Renewal> {
