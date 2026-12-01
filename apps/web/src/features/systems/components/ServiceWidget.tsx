@@ -216,7 +216,7 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
               name="q"
               type="search"
               placeholder={view.placeholder}
-              className="h-11 w-full rounded-xl bg-subtle pr-3 pl-9 text-[15px] ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-accent dv:h-10 dv:rounded-lg dv:bg-surface dv:text-sm dv:ring-line-strong dv:placeholder:text-fg-subtle dv:hover:ring-fg-subtle dv:focus:ring-1 dv:focus:ring-brand"
+              className="h-11 w-full rounded-xl bg-subtle pr-3 pl-9 text-[15px] ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-accent dv:h-10 dv:rounded-lg dv:bg-surface dv:text-sm dv:ring-line-strong dv:placeholder:text-fg-subtle dv:hover:ring-fg-subtle dv:focus:ring-2 dv:focus:ring-brand"
             />
           </label>
           {size !== 's' && (

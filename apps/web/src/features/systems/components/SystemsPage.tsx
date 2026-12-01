@@ -99,7 +99,7 @@ export function SystemsPage({ me, loading = false, services, query, onQueryChang
               type="button"
               onClick={admin.show}
               aria-haspopup="dialog"
-              className="glass flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-[color,scale] duration-200 hover:text-accent active:scale-95 dv:min-h-9 dv:rounded-md dv:border-line-strong dv:px-3 dv:text-fg-muted dv:transition-colors dv:hover:bg-surface-2 dv:hover:text-fg dv:active:scale-100"
+              className="glass flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-[color,scale] duration-200 hover:text-accent active:scale-95 dv:rounded-md dv:border-line-strong dv:text-fg-muted dv:transition-colors dv:hover:bg-surface-2 dv:hover:text-fg dv:active:scale-100"
             >
               <Settings2 className="size-4 dv:size-[18px]" aria-hidden="true" />
               {t.systems.admin.open}

@@ -313,7 +313,7 @@ function Fields({ form, set, err, editing }: FieldsProps) {
   )
 }
 
-const SMALL_BUTTON = 'flex-none cursor-pointer rounded-xl px-3 py-2 text-sm font-semibold ring-1 ring-line transition-colors hover:bg-subtle dv:h-9 dv:rounded-md dv:py-0 dv:text-fg-muted dv:ring-line-strong dv:hover:text-fg'
+const SMALL_BUTTON = 'flex-none cursor-pointer rounded-xl px-3 py-2 text-sm font-semibold ring-1 ring-line transition-colors hover:bg-subtle dv:h-9 dv:rounded-md dv:py-0 dv:text-xs dv:font-medium dv:text-fg-muted dv:ring-line-strong dv:hover:text-fg'
 
 function OrderButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
   return (
