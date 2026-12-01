@@ -95,8 +95,9 @@ export function TopBar({ me, meLoading, page, query, onQueryChange, theme, onEdi
   const parts: Record<Item, ReactNode> = {
     search: (
       <>
-        <SearchBox value={query} onChange={onQueryChange} hotkey className="mr-1.5 hidden w-64 md:block xl:w-96 dv:mr-1 dv:w-72 dv:xl:w-72" />
-        <a href={hrefOf('systems')} aria-label={t.layout.search.label} className={`${ICON_BUTTON} md:hidden`}>
+        {/* 디비전은 사이드바(256px)가 자리를 먹어 xl 아래에서는 검색칸 대신 아이콘 버튼 — 화면 제목이 잘리지 않게 */}
+        <SearchBox value={query} onChange={onQueryChange} hotkey className="mr-1.5 hidden w-64 md:block xl:w-96 dv:mr-1 dv:w-72 dv:md:hidden dv:xl:block dv:xl:w-72" />
+        <a href={hrefOf('systems')} aria-label={t.layout.search.label} className={`${ICON_BUTTON} md:hidden dv:md:grid dv:xl:hidden`}>
           <Search className="size-5" aria-hidden="true" />
         </a>
       </>
@@ -244,7 +245,7 @@ export function TopBar({ me, meLoading, page, query, onQueryChange, theme, onEdi
             <button
               type="button"
               onClick={onEditWidgets}
-              className="mr-1 flex h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold text-muted ring-1 ring-line transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-95 dv:h-9 dv:gap-1.5 dv:rounded-md dv:ring-line-strong"
+              className="mr-1 flex h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold text-muted ring-1 ring-line transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-95 dv:h-9 dv:flex-none dv:gap-1.5 dv:rounded-md dv:whitespace-nowrap dv:ring-line-strong"
             >
               <PencilRuler className="size-[18px]" aria-hidden="true" />
               <span className="max-sm:sr-only">{t.widgets.edit}</span>
