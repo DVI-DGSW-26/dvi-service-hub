@@ -20,7 +20,7 @@ export function ThemeSettings({ theme, onCustomize }: { theme: PortalTheme; onCu
 
   return (
     <>
-      <p className="mb-2 text-xs font-semibold text-muted">{t.theme.design}</p>
+      <p className="mb-2 text-xs font-semibold text-muted dv:font-medium">{t.theme.design}</p>
       <Segmented
         label={t.theme.design}
         value={theme.design}
@@ -29,13 +29,13 @@ export function ThemeSettings({ theme, onCustomize }: { theme: PortalTheme; onCu
         className="w-full"
       />
 
-      <p className="mt-5 mb-2 text-xs font-semibold text-muted">{t.theme.mode}</p>
+      <p className="mt-5 mb-2 text-xs font-semibold text-muted dv:font-medium">{t.theme.mode}</p>
       <Segmented label={t.theme.mode} value={theme.mode} onChange={theme.setMode} options={modes} className="w-full" />
 
-      <p className="mt-5 mb-2 text-xs font-semibold text-muted">{t.theme.language}</p>
+      <p className="mt-5 mb-2 text-xs font-semibold text-muted dv:font-medium">{t.theme.language}</p>
       <Segmented label={t.theme.language} value={lang} onChange={setLang} options={LANGS} className="w-full" />
 
-      <p className="mt-5 mb-2.5 text-xs font-semibold text-muted">{t.theme.accent}</p>
+      <p className="mt-5 mb-2.5 text-xs font-semibold text-muted dv:font-medium">{t.theme.accent}</p>
       <div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label={t.theme.accent}>
         {ACCENTS.map((a) => {
           const active = a.id === theme.accent
@@ -85,13 +85,13 @@ export function ThemeSettings({ theme, onCustomize }: { theme: PortalTheme; onCu
       <button
         type="button"
         onClick={onCustomize}
-        className="mt-4 flex w-full cursor-pointer items-center gap-2.5 rounded-xl bg-subtle px-3.5 py-2.5 text-left text-sm font-semibold ring-1 ring-line transition-colors hover:bg-raised"
+        className="mt-4 flex w-full cursor-pointer items-center gap-2.5 rounded-xl dv:rounded-lg bg-subtle px-3.5 py-2.5 text-left text-sm font-semibold ring-1 ring-line transition-colors hover:bg-raised"
       >
         <Image className="size-[18px] text-accent" aria-hidden="true" />
         <span className="flex-1">{t.theme.customize}</span>
         <ChevronRight className="size-4 text-muted" aria-hidden="true" />
       </button>
-      <p className="mt-3 text-[11px] text-muted">{t.theme.savedLocally}</p>
+      <p className="mt-3 text-[11px] text-muted dv:text-xs">{t.theme.savedLocally}</p>
     </>
   )
 }

@@ -12,10 +12,10 @@ import { NAV_ITEMS } from '../lib/navItems'
 
 // 아래 내비 바(앱은 그 뒤까지 그린다) · 홈 표시줄 위에 띄운다 — 바를 그 아래로 늘리면 3버튼 내비 바를 덮는다(S26).
 // 높이는 그대로라 탭 바 위에 놓는 것들(bottom-[calc(5.25rem+inset)])은 고치지 않는다
-const BAR = 'tab-bar glass-chrome fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 rounded-[22px] p-1.5 lg:hidden'
+const BAR = 'tab-bar glass-chrome fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 rounded-[22px] p-1.5 lg:hidden dv:rounded-2xl'
 /** 탭 한 칸 — 아이콘 위 · 글자 아래. 꾸미기 단추(DecorMenu)는 휴대폰에서 글자를 숨기므로 여기서는 다시 보인다 */
 const ITEM =
-  'flex min-h-12 w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold transition-[background-color,color,scale] duration-150 active:scale-95 [&>span]:not-sr-only'
+  'flex min-h-12 w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-2xl dv:rounded-xl text-[11px] font-semibold dv:text-xs transition-[background-color,color,scale] duration-150 active:scale-95 [&>span]:not-sr-only'
 
 /**
  * 좁은 화면 홈 편집 중의 탭 바 — 같은 자리 · 같은 네 칸을 배경 · 인사 카드 이미지 · 기본 배치 · 완료로 바꿔 쓴다.
@@ -76,7 +76,7 @@ export function TabBar({ page }: { page: Page }) {
         className={BAR}
       >
         <div className="relative">
-          <LiquidBlobs dropRef={dropRef} anchorRefs={anchorRefs} rounded="rounded-2xl" />
+          <LiquidBlobs dropRef={dropRef} anchorRefs={anchorRefs} rounded="rounded-2xl dv:rounded-xl" />
 
           {/* touch-none: 좌우로 끄는 동안 브라우저가 화면을 밀거나 뒤로 가지 않게 */}
           <ul ref={listRef} onPointerDown={onPointerDown} onDragStart={onDragStart} className="relative grid grid-cols-4 touch-none select-none">
@@ -89,9 +89,9 @@ export function TabBar({ page }: { page: Page }) {
                     aria-current={p === page ? 'page' : undefined}
                     // 앱처럼 — 지금 탭을 한 번 더 누르면 맨 위로(같은 주소라 화면 이동이 일어나지 않는다)
                     onClick={() => p === page && scrollTo({ top: 0, behavior: 'smooth' })}
-                    className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold transition-[color,scale] duration-150 ${
+                    className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl dv:rounded-xl text-[11px] font-semibold dv:text-xs transition-[color,scale] duration-150 ${
                       dragging ? 'cursor-grabbing' : 'active:scale-95'
-                    } ${on ? 'text-white' : 'text-muted'}`}
+                    } ${on ? 'text-white dv:text-brand-fg' : 'text-muted dv:text-fg-subtle'}`}
                   >
                     <I className="size-5" strokeWidth={on ? 2.4 : 2} aria-hidden="true" />
                     {t.layout.pages[p]}

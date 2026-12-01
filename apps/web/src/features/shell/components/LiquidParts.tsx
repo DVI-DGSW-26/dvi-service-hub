@@ -2,7 +2,8 @@ import type { RefObject } from 'react'
 import { useI18n } from '@/shared/i18n'
 import { NAV_ITEMS } from '../lib/navItems'
 
-const BLOB = 'absolute top-0 left-0 origin-center will-change-transform bg-accent-fill'
+// 디비전(탭 바에서만 쓴다)은 옅은 brand-soft 판 — 활성 탭 글자가 brand-fg 라 진한 채움 위에서는 안 읽힌다
+const BLOB = 'absolute top-0 left-0 origin-center will-change-transform bg-accent-fill dv:bg-brand-soft'
 
 interface LiquidBlobsProps {
   dropRef: RefObject<HTMLDivElement | null>
@@ -18,7 +19,7 @@ export function LiquidBlobs({ dropRef, anchorRefs, rounded }: LiquidBlobsProps) 
       {anchorRefs.map((ref, i) => (
         <div key={i} ref={ref} className={`${BLOB} ${rounded}`} />
       ))}
-      <div ref={dropRef} className={`${BLOB} ${rounded} bg-[linear-gradient(to_bottom,oklch(1_0_0/0.2),transparent_70%)]`} />
+      <div ref={dropRef} className={`${BLOB} ${rounded} bg-[linear-gradient(to_bottom,oklch(1_0_0/0.2),transparent_70%)] dv:bg-none`} />
     </div>
   )
 }

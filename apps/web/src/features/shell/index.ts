@@ -1,4 +1,5 @@
 export { GooFilter } from './components/LiquidParts'
+export { DvSidebar } from './components/DvSidebar'
 export { Sidebar } from './components/Sidebar'
 export { SwipePeek } from './components/SwipePeek'
 export { EditTabBar, TabBar } from './components/TabBar'
