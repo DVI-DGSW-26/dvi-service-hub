@@ -7,7 +7,7 @@ import { useCanWrite } from '@/features/systems'
 import { shortDate } from '@/shared/format'
 import { isMini, type StackSize } from '@/shared/widget'
 import { maintenanceQueries } from '../api/queries'
-import { Badge, MiniPanel, Panel, SMALL_BODY, SmallPanel, LoadError, Skeleton, SkeletonList, DetailModal } from '@/shared/ui'
+import { Badge, DV_SIZE, DV_TILE, MiniPanel, Panel, SMALL_BODY, SmallPanel, LoadError, Skeleton, SkeletonList, DetailModal } from '@/shared/ui'
 import { useClipRows, useLazyModal } from '@/shared/hooks'
 import { MAINTENANCE_TONE } from '../lib/constants'
 import { maintenanceWhen } from '../lib/maintenanceWhen'
@@ -20,7 +20,7 @@ const LISTED = 3
 
 /** 패널 오른쪽 위 글쓰기 단추 */
 const composeButton =
-  'flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold text-accent transition-colors hover:bg-accent-soft'
+  `flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold text-accent transition-colors hover:bg-accent-soft ${DV_SIZE.sm} dv:text-brand-fg dv:hover:bg-surface-2`
 
 /** 시스템 점검 · 안내. maintenance:write · admin 이면 오른쪽 위에 작성 단추가 붙는다 */
 export function MaintenancePanel({ size, className = '' }: { size?: StackSize; className?: string }) {
@@ -47,8 +47,8 @@ export function MaintenancePanel({ size, className = '' }: { size?: StackSize; c
           <span className="flex items-start gap-2.5">
             <Badge tone={MAINTENANCE_TONE[m.kind]}>{t.home.maintenance.kind[m.kind]}</Badge>
             <span className="min-w-0">
-              <span className="block text-[15px] font-semibold break-keep">{m.title}</span>
-              <span className="mt-0.5 block text-[13px] text-muted">{maintenanceWhen(m, lang)}</span>
+              <span className="block text-[15px] font-semibold break-keep dv:text-sm">{m.title}</span>
+              <span className="mt-0.5 block text-[13px] text-muted dv:text-xs">{maintenanceWhen(m, lang)}</span>
             </span>
           </span>
         ),
@@ -95,8 +95,8 @@ export function MaintenancePanel({ size, className = '' }: { size?: StackSize; c
               <li key={m.id}>
                 <button type="button" onClick={() => setDetail(i)} aria-haspopup="dialog" className="flex w-full cursor-pointer items-center gap-2.5 py-1.5 text-left">
                   <Badge tone={MAINTENANCE_TONE[m.kind]}>{t.home.maintenance.kind[m.kind]}</Badge>
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{m.title}</span>
-                  <span className="flex-none text-[13px] text-muted tabular-nums">{shortDate(m.date, lang)}</span>
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold dv:text-sm">{m.title}</span>
+                  <span className="flex-none text-[13px] text-muted tabular-nums dv:text-xs">{shortDate(m.date, lang)}</span>
                 </button>
               </li>
             ))}
@@ -121,9 +121,9 @@ export function MaintenancePanel({ size, className = '' }: { size?: StackSize; c
         ) : first ? (
           <button type="button" onClick={() => setDetail(0)} aria-haspopup="dialog" className={SMALL_BODY}>
             <Badge tone={MAINTENANCE_TONE[first.kind]}>{t.home.maintenance.kind[first.kind]}</Badge>
-            <span className="mt-2 line-clamp-2 text-[15px] font-semibold break-keep">{first.title}</span>
-            <span className="mt-1 text-[13px] text-muted tabular-nums">{shortDate(first.date, lang)}</span>
-            {items.length > 1 && <span className="mt-auto pt-2 text-[13px] font-semibold text-accent">{f(t.home.maintenance.more, { count: items.length - 1 })}</span>}
+            <span className="mt-2 line-clamp-2 text-[15px] font-semibold break-keep dv:text-sm">{first.title}</span>
+            <span className="mt-1 text-[13px] text-muted tabular-nums dv:text-xs">{shortDate(first.date, lang)}</span>
+            {items.length > 1 && <span className="mt-auto pt-2 text-[13px] font-semibold text-accent dv:text-xs dv:text-brand-fg">{f(t.home.maintenance.more, { count: items.length - 1 })}</span>}
           </button>
         ) : (
           <p className="text-sm text-muted break-keep">{t.home.maintenance.empty}</p>
@@ -171,14 +171,14 @@ export function MaintenancePanel({ size, className = '' }: { size?: StackSize; c
                 type="button"
                 onClick={() => setDetail(i)}
                 aria-haspopup="dialog"
-                className="group flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-subtle px-3.5 py-3 text-left ring-1 ring-line transition-[background-color,scale] duration-200 hover:bg-raised active:scale-[0.98] fit:py-2 tall:px-4 tall:py-3.5 @max-[260px]:flex-wrap @max-[260px]:justify-between @max-[260px]:gap-y-1.5"
+                className={`group flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-subtle px-3.5 py-3 text-left ring-1 ring-line transition-[background-color,scale] duration-200 hover:bg-raised active:scale-[0.98] fit:py-2 tall:px-4 tall:py-3.5 @max-[260px]:flex-wrap @max-[260px]:justify-between @max-[260px]:gap-y-1.5 ${DV_TILE} dv:px-4`}
               >
                 <Badge tone={MAINTENANCE_TONE[m.kind]}>{t.home.maintenance.kind[m.kind]}</Badge>
                 <span className="min-w-0 flex-1 @max-[260px]:order-last @max-[260px]:basis-full">
-                  <span className="block truncate text-[15px] font-semibold group-hover:text-accent">{m.title}</span>
-                  <span className="mt-1 block text-sm text-muted">{maintenanceWhen(m, lang)}</span>
+                  <span className="block truncate text-[15px] font-semibold group-hover:text-accent dv:text-sm">{m.title}</span>
+                  <span className="mt-1 block text-sm text-muted dv:mt-0.5 dv:text-xs">{maintenanceWhen(m, lang)}</span>
                 </span>
-                <ChevronRight className="size-4 flex-none text-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                <ChevronRight className="size-4 flex-none text-muted transition-transform group-hover:translate-x-0.5 dv:text-fg-subtle" aria-hidden="true" />
               </button>
             </li>
           ))}
@@ -189,7 +189,7 @@ export function MaintenancePanel({ size, className = '' }: { size?: StackSize; c
                 type="button"
                 onClick={() => setDetail(listed)}
                 aria-haspopup="dialog"
-                className="flex w-full cursor-pointer items-center justify-center gap-1 rounded-2xl px-3 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent-soft fit:py-1.5"
+                className={`flex w-full cursor-pointer items-center justify-center gap-1 rounded-2xl px-3 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent-soft fit:py-1.5 ${DV_SIZE.sm} dv:fit:py-0 dv:text-brand-fg dv:hover:bg-surface-2`}
               >
                 {f(t.home.maintenance.more, { count: hidden })}
                 <ChevronRight className="size-4" aria-hidden="true" />

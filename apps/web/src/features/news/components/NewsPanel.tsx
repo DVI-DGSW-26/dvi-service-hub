@@ -54,10 +54,10 @@ export function NewsPanel({ size, className = '' }: { size?: StackSize; classNam
           <LoadError error={error} className="text-sm" />
         ) : top ? (
           <button type="button" onClick={() => setOpen(0)} aria-haspopup="dialog" className={`${SMALL_BODY} w-full flex-row gap-3`}>
-            <NewsThumb item={top} className="aspect-[16/10] h-full max-h-24 flex-none rounded-xl" />
+            <NewsThumb item={top} className="aspect-[16/10] h-full max-h-24 flex-none rounded-xl dv:rounded-lg" />
             <span className="flex min-w-0 flex-1 flex-col self-stretch">
-              <span className="line-clamp-2 text-[15px] font-semibold break-keep">{title(top.title)}</span>
-              <span className="mt-auto pt-1 text-[13px] text-muted tabular-nums">{formatDate(top.date, lang)}</span>
+              <span className="line-clamp-2 text-[15px] font-semibold break-keep dv:text-sm">{title(top.title)}</span>
+              <span className="mt-auto pt-1 text-[13px] text-muted tabular-nums dv:text-xs">{formatDate(top.date, lang)}</span>
             </span>
           </button>
         ) : (
@@ -79,7 +79,7 @@ export function NewsPanel({ size, className = '' }: { size?: StackSize; classNam
         ) : top ? (
           <button type="button" onClick={() => setOpen(0)} aria-haspopup="dialog" className={SMALL_BODY}>
             {/* 2×2 칸에 그림 · 제목 두 줄까지 — 날짜는 넓게 이상에서 */}
-            <NewsThumb item={top} className="h-12 w-full flex-none rounded-xl" />
+            <NewsThumb item={top} className="h-12 w-full flex-none rounded-xl dv:rounded-lg" />
             <span className="mt-2 line-clamp-2 text-sm font-semibold break-keep">{title(top.title)}</span>
           </button>
         ) : (
@@ -116,15 +116,15 @@ export function NewsPanel({ size, className = '' }: { size?: StackSize; classNam
             aria-haspopup="dialog"
             className={`group block w-full cursor-pointer text-left transition-[scale] duration-150 active:scale-[0.99] fit:flex fit:min-h-0 fit:flex-1 fit:items-center fit:gap-4 ${beside ? 'flex flex-none items-center gap-3' : ''}`}
           >
-            <span className={`block overflow-hidden rounded-2xl ring-1 ring-line fit:aspect-[16/10] fit:h-full fit:max-h-[30cqw] fit:flex-none [@container(max-height:220px)]:h-auto [@container(max-height:220px)]:w-28 [@container(max-height:220px)]:rounded-xl fit:[@container(max-width:260px)]:hidden ${beside ? 'w-32 flex-none rounded-xl' : ''}`}>
+            <span className={`block overflow-hidden rounded-2xl ring-1 ring-line dv:rounded-lg dv:[@container(max-height:220px)]:rounded-lg fit:aspect-[16/10] fit:h-full fit:max-h-[30cqw] fit:flex-none [@container(max-height:220px)]:h-auto [@container(max-height:220px)]:w-28 [@container(max-height:220px)]:rounded-xl fit:[@container(max-width:260px)]:hidden ${beside ? 'w-32 flex-none rounded-xl dv:rounded-lg' : ''}`}>
               <NewsThumb item={top} className={`w-full fit:aspect-auto fit:h-full transition-transform duration-300 group-hover:scale-[1.03] ${beside ? 'aspect-[16/10]' : size === 'l' ? 'aspect-[16/7]' : 'aspect-[2/1]'}`} />
             </span>
             <span className={`block min-w-0 fit:mt-0 ${beside ? '' : 'mt-3'}`}>
-              <span className={`block font-bold group-hover:text-accent ${size ? 'line-clamp-2' : ''}`}>{title(top.title)}</span>
+              <span className={`block font-bold group-hover:text-accent dv:text-base dv:font-semibold ${size ? 'line-clamp-2' : ''}`}>{title(top.title)}</span>
               <span className={`mt-1 line-clamp-2 block text-sm/relaxed text-muted tall:line-clamp-3 [@container(max-height:220px)]:line-clamp-1 ${size ? 'max-sm:hidden' : ''}`}>
                 {top.summary}
               </span>
-              <span className="mt-1.5 block text-[13px] text-muted tabular-nums">{formatDate(top.date, lang)}</span>
+              <span className="mt-1.5 block text-[13px] text-muted tabular-nums dv:text-xs">{formatDate(top.date, lang)}</span>
             </span>
           </button>
 
@@ -138,8 +138,8 @@ export function NewsPanel({ size, className = '' }: { size?: StackSize; classNam
                     aria-haspopup="dialog"
                     className="group flex w-full cursor-pointer items-baseline gap-3 py-3 text-left fit:py-2.5 tall:py-3.5"
                   >
-                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold group-hover:text-accent">{title(n.title)}</span>
-                    <span className="flex-none text-[13px] text-muted tabular-nums">{formatDate(n.date, lang)}</span>
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold group-hover:text-accent dv:text-sm dv:font-medium">{title(n.title)}</span>
+                    <span className="flex-none text-[13px] text-muted tabular-nums dv:text-xs">{formatDate(n.date, lang)}</span>
                   </button>
                 </li>
               ))}
@@ -147,7 +147,7 @@ export function NewsPanel({ size, className = '' }: { size?: StackSize; classNam
           )}
         </div>
       ) : (
-        <p className="py-4 text-base text-muted">{t.home.news.empty}</p>
+        <p className="py-4 text-base text-muted dv:text-sm">{t.home.news.empty}</p>
       )}
 
       {modal}

@@ -9,7 +9,7 @@ import { DRAG_START, VELOCITY_WINDOW } from '@/shared/constants'
 import { longToday, shortDate, useTitle } from '@/shared/format'
 import { calendarQueries } from '../api/queries'
 import type { CalendarEntryKind, CalendarEvent } from '@/shared/types'
-import { Modal } from '@/shared/ui'
+import { DV_BUTTON, DV_MODAL_EYEBROW, DV_MODAL_TITLE, DV_SIZE, Modal } from '@/shared/ui'
 import { EventDot, MonthGrid, WeekdayRow } from './MonthGrid'
 
 interface CalendarModalProps {
@@ -235,8 +235,9 @@ export function CalendarModal({ open, start, today, onClose }: CalendarModalProp
   }
 
   const counts = f(t.calendar.eventCount, { count: events.length })
+  // 디비전 — 달 넘기기 · 오늘은 Secondary 버튼(40px, 6px 모서리)
   const arrow =
-    'grid size-11 flex-none cursor-pointer place-items-center rounded-xl text-fg ring-1 ring-line transition-[background-color,scale] duration-150 hover:bg-subtle active:scale-90'
+    `grid size-11 flex-none cursor-pointer place-items-center rounded-xl text-fg ring-1 ring-line transition-[background-color,scale] duration-150 hover:bg-subtle active:scale-90 dv:size-10 dv:rounded-md dv:[&>svg]:size-[18px] ${DV_BUTTON.secondary}`
   // 넓은 화면은 제목 옆, 휴대폰 시트는 맨 아래(엄지 자리)에 같은 버튼을 둔다
   const prevButton = (
     <button type="button" onClick={() => go(-1)} aria-label={t.calendar.prev} className={arrow}>
@@ -253,7 +254,7 @@ export function CalendarModal({ open, start, today, onClose }: CalendarModalProp
     <button
       type="button"
       onClick={goToday}
-      className="h-11 cursor-pointer rounded-xl px-4 text-[15px] font-semibold ring-1 ring-line transition-[background-color,scale] duration-150 hover:bg-subtle active:scale-95"
+      className={`h-11 cursor-pointer rounded-xl px-4 text-[15px] font-semibold ring-1 ring-line transition-[background-color,scale] duration-150 hover:bg-subtle active:scale-95 ${DV_SIZE.md} ${DV_BUTTON.secondary}`}
     >
       {t.calendar.today}
     </button>
@@ -262,15 +263,15 @@ export function CalendarModal({ open, start, today, onClose }: CalendarModalProp
   return (
     <Modal open={open} onClose={onClose} labelledBy={titleId} full>
       <div className="flex min-h-0 flex-1 flex-col">
-        <div className="flex flex-none flex-wrap items-end justify-between gap-4 border-b border-line p-5 pr-16 sm:p-7 sm:pr-20">
+        <div className="flex flex-none flex-wrap items-end justify-between gap-4 border-b border-line p-5 pr-16 sm:p-7 sm:pr-20 dv:px-6 dv:py-5 dv:pr-16 dv:sm:px-6 dv:sm:py-5 dv:sm:pr-16">
           <div className="min-w-0">
-            <p className="text-[15px] font-semibold text-accent">
+            <p className={`text-[15px] font-semibold text-accent ${DV_MODAL_EYEBROW}`}>
               {t.calendar.title} · {t.calendar.today} {longToday(fromIso(today), lang)}
             </p>
-            <h2 id={titleId} className="mt-1.5 text-[clamp(22px,2.4vw,30px)]/[1.3] font-bold tracking-[-0.025em]" aria-live="polite">
+            <h2 id={titleId} className={`mt-1.5 text-[clamp(22px,2.4vw,30px)]/[1.3] font-bold tracking-[-0.025em] ${DV_MODAL_TITLE}`} aria-live="polite">
               {monthTitle(month, locale)}
             </h2>
-            <p className="mt-1 text-base text-muted">{counts}</p>
+            <p className="mt-1 text-base text-muted dv:text-sm">{counts}</p>
           </div>
           <div className="flex items-center gap-2 max-sm:hidden">
             {todayButton}
@@ -302,11 +303,11 @@ export function CalendarModal({ open, start, today, onClose }: CalendarModalProp
                 })}
               </div>
             </div>
-            <p className="mt-2 hidden text-center text-[13px] text-muted sm:block">{t.calendar.swipeHint}</p>
+            <p className="mt-2 hidden text-center text-[13px] text-muted sm:block dv:text-xs dv:text-fg-subtle">{t.calendar.swipeHint}</p>
           </div>
 
           <aside className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-line px-5 py-5 @3xl:w-96 @3xl:flex-none @3xl:border-t-0 @3xl:border-l">
-            <h3 className="text-base font-bold">{selected === today ? `${t.calendar.today} · ${shortDate(selected, lang)}` : longToday(fromIso(selected), lang)}</h3>
+            <h3 className="text-base font-bold dv:font-semibold">{selected === today ? `${t.calendar.today} · ${shortDate(selected, lang)}` : longToday(fromIso(selected), lang)}</h3>
             {dayItems.length ? (
               <ul className="mt-3 space-y-2">
                 {dayItems.map((e) => (
@@ -314,10 +315,10 @@ export function CalendarModal({ open, start, today, onClose }: CalendarModalProp
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-[15px] text-muted">{t.calendar.dayEmpty}</p>
+              <p className="mt-2 text-[15px] text-muted dv:text-sm">{t.calendar.dayEmpty}</p>
             )}
 
-            <h3 className="mt-7 text-sm font-bold text-muted">{t.calendar.monthList}</h3>
+            <h3 className="mt-7 text-sm font-bold text-muted dv:mt-6 dv:text-[0.6875rem] dv:font-semibold dv:tracking-wide dv:text-fg-subtle">{t.calendar.monthList}</h3>
             {events.length ? (
               <ul className="mt-2 space-y-0.5">
                 {events.map((e) => (
@@ -327,15 +328,15 @@ export function CalendarModal({ open, start, today, onClose }: CalendarModalProp
                       onClick={() => setSelected(inMonth(e.date, month) ? e.date : `${monthKey(month)}-01`)}
                       className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-subtle"
                     >
-                      <span className="w-[4.5rem] flex-none text-[13px] text-muted tabular-nums">{shortDate(e.date, lang)}</span>
+                      <span className="w-[4.5rem] flex-none text-[13px] text-muted tabular-nums dv:text-xs">{shortDate(e.date, lang)}</span>
                       <EventDot event={e} className="size-2.5" />
-                      <span className="min-w-0 truncate text-[15px]">{title(e.title)}</span>
+                      <span className="min-w-0 truncate text-[15px] dv:text-sm">{title(e.title)}</span>
                     </button>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-[15px] text-muted">{t.calendar.monthEmpty}</p>
+              <p className="mt-2 text-[15px] text-muted dv:text-sm">{t.calendar.monthEmpty}</p>
             )}
           </aside>
         </div>
@@ -368,13 +369,13 @@ function EventRow({ event: e }: { event: CalendarEvent }) {
   const period = e.end && e.end !== e.date ? f(t.calendar.period, { start: shortDate(e.date, lang), end: shortDate(e.end, lang) }) : t.calendar.oneDay
   const kind = e.source === 'hub' ? t.calendar.kind[e.kind as CalendarEntryKind] : undefined
   return (
-    <li className="flex items-start gap-3 rounded-2xl bg-subtle p-3 ring-1 ring-line">
-      <span className="grid size-9 flex-none place-items-center rounded-xl bg-raised ring-1 ring-line">
+    <li className="flex items-start gap-3 rounded-2xl bg-subtle p-3 ring-1 ring-line dv:rounded-lg">
+      <span className="grid size-9 flex-none place-items-center rounded-xl bg-raised ring-1 ring-line dv:rounded-lg dv:bg-surface">
         <EventDot event={e} className="size-3" />
       </span>
       <span className="min-w-0">
-        <span className="block text-[15px] font-bold">{title(e.title)}</span>
-        <span className="mt-0.5 block text-[13px] text-muted">{kind ? `${kind} · ${period}` : period}</span>
+        <span className="block text-[15px] font-bold dv:text-sm dv:font-semibold">{title(e.title)}</span>
+        <span className="mt-0.5 block text-[13px] text-muted dv:text-xs">{kind ? `${kind} · ${period}` : period}</span>
         {e.body && <span className="mt-1.5 block text-sm/relaxed whitespace-pre-line break-keep">{e.body}</span>}
         {e.url && (
           <a href={e.url} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-0.5 text-sm font-semibold text-accent hover:underline">
