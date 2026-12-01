@@ -27,7 +27,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.service
 if (import.meta.env.PROD && !import.meta.env.VITE_MOCK) keepSessionAlive()
 
 // 새 배포 뒤 첫 실행은 받아 둔 옛 껍데기로 떠서, 아직 안 연 지연 로딩 화면(지난 해시 파일)이 서버에 없어 못 연다 — 한 번 새로 고친다.
-// sw.js 가 새 index.html 을 아직 못 받았을 수 있어, 받아 둔 껍데기를 비우고 서버 것으로 뜨게 한다. 10초 안에 또 나면 그냥 둔다(계속 새로 고치지 않게)
+// sw.js 가 새 index.html 을 아직 못 받았을 수 있어, 받아 둔 것을 비우고 서버 것으로 뜨게 한다. 10초 안에 또 나면 그냥 둔다(계속 새로 고치지 않게).
+// 첫 화면 파일(index.html 이 바로 부르는 것)을 못 받은 경우는 이 코드가 뜨기 전이라 index.html 의 스크립트가 같은 일을 한다 — reloadedAt 을 같이 쓴다
 window.addEventListener('vite:preloadError', (e) => {
   try {
     if (Date.now() - Number(sessionStorage.getItem('reloadedAt') ?? 0) < 10_000) return
@@ -36,8 +37,8 @@ window.addEventListener('vite:preloadError', (e) => {
     return
   }
   e.preventDefault()
-  // 이름은 public/sw.js 의 SHELL · ASSETS
-  const clear = 'caches' in window ? Promise.all(['shell', 'assets'].map((n) => caches.delete(n))) : Promise.resolve()
+  // 이 주소의 캐시는 public/sw.js 가 만든 것뿐이다 — 판마다 이름이 달라 모두 비운다
+  const clear = 'caches' in window ? caches.keys().then((names) => Promise.all(names.map((n) => caches.delete(n)))) : Promise.resolve()
   void clear.finally(() => location.reload())
 })
 
