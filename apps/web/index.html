@@ -26,6 +26,60 @@
         document.documentElement.dataset.theme = t
       })()
     </script>
+    <!-- 화면 파일(/assets)을 못 받으면 아무것도 그려지지 않는다(흰 화면) — 받아 둔 것을 비우고 서버에서 한 번 다시 받는다.
+         서비스 워커(public/sw.js)가 받아 둔 화면은 파일이 다 있을 때만 내주지만, 서버에서 막 받은 화면도 그 사이 배포되면 파일이 없다.
+         10초 안에 또 못 받으면 계속 새로 고치지 않고, 빈 화면 대신 안내와 다시 시도 버튼을 보인다.
+         reloadedAt 은 src/app/main.tsx 의 vite:preloadError 와 같이 쓴다 — 이 스크립트는 그 코드가 뜨기 전을 맡는다 -->
+    <script>
+      (function () {
+        var handled = false
+        function clearSaved() {
+          if (!('caches' in window)) return Promise.resolve()
+          return caches.keys().then(function (names) {
+            return Promise.all(names.map(function (n) { return caches.delete(n) }))
+          }).catch(function () {})
+        }
+        function retry() {
+          var sw = navigator.serviceWorker
+          var off = sw ? sw.getRegistrations().then(function (rs) {
+            return Promise.all(rs.map(function (r) { return r.unregister() }))
+          }).catch(function () {}) : Promise.resolve()
+          Promise.all([clearSaved(), off]).then(function () { location.reload() })
+        }
+        function showFailed() {
+          var root = document.getElementById('root')
+          if (!root || root.childElementCount) return
+          var ko = (navigator.language || 'ko').indexOf('ko') === 0
+          root.innerHTML =
+            '<div role="alert" style="font:15px/1.7 system-ui,\'Malgun Gothic\',sans-serif;max-width:22rem;margin:22vh auto 0;padding:0 1.5rem;text-align:center">' +
+            '<h1 style="font-size:1.25rem;margin:0 0 .5rem"></h1><p style="margin:0 0 1.5rem;opacity:.7"></p>' +
+            '<button type="button" style="font:inherit;font-weight:600;min-height:3rem;padding:0 1.75rem;border:0;border-radius:14px;background:#2563eb;color:#fff;cursor:pointer"></button></div>'
+          root.querySelector('h1').textContent = ko ? '화면을 불러오지 못했어요' : "Couldn't load the page"
+          root.querySelector('p').textContent = ko ? '연결을 확인하고 다시 시도해 주세요.' : 'Check your connection and try again.'
+          var button = root.querySelector('button')
+          button.textContent = ko ? '다시 시도' : 'Try again'
+          button.onclick = retry
+        }
+        // script · link 의 오류는 위로 올라오지 않아 잡는 단계(capture)에서 듣는다
+        addEventListener('error', function (e) {
+          var el = e.target
+          var url = el && (el.src || el.href)
+          if (handled || !url || (el.tagName !== 'SCRIPT' && el.tagName !== 'LINK')) return
+          if (String(url).indexOf(location.origin + '/assets/') !== 0) return
+          // 화면이 이미 그려졌으면 나중에 받는 파일(지연 로딩)이다 — main.tsx 가 맡는다
+          var root = document.getElementById('root')
+          if (root && root.childElementCount) return
+          handled = true
+          var again = true
+          try {
+            again = Date.now() - Number(sessionStorage.getItem('reloadedAt') || 0) < 10000
+            if (!again) sessionStorage.setItem('reloadedAt', String(Date.now()))
+          } catch (err) { /* 저장소를 못 쓰면 반복을 막을 수 없다 — 새로 고치지 않고 안내만 */ }
+          if (again) showFailed()
+          else clearSaved().then(function () { location.reload() })
+        }, true)
+      })()
+    </script>
     <!-- 글꼴 CSS 는 첫 화면을 막지 않게 print 로 받아 다 받으면 켠다 — 그 전에는 시스템 글꼴로 그린다(font-display: swap 과 같은 모습) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'" />
   </head>
