@@ -1,6 +1,7 @@
 import { ChevronRight, type LucideIcon } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 import type { MiniSize } from '@/shared/widget'
+import { DV_CHIP, DV_SIZE, DV_TONE } from './dv'
 
 interface PanelProps {
   title: string
@@ -16,24 +17,32 @@ interface PanelProps {
   children: ReactNode
 }
 
-/** 패널 오른쪽 위 글자 단추 · 링크 */
-export const PANEL_LINK = 'flex cursor-pointer items-center gap-0.5 rounded-lg px-2 py-1 text-sm font-semibold text-accent transition-colors hover:bg-accent-soft'
+/** 패널 오른쪽 위 글자 단추 · 링크. 디비전은 카드 제목 줄의 Small 버튼(PDF 7.7) */
+export const PANEL_LINK = `flex cursor-pointer items-center gap-0.5 rounded-lg px-2 py-1 text-sm font-semibold text-accent transition-colors hover:bg-accent-soft ${DV_SIZE.sm} dv:text-brand-fg dv:hover:bg-surface-2`
 
-/** 대시보드의 모든 상자가 쓰는 유리 겉틀 */
+/** 카드 제목 옆 아이콘 — 디비전은 바탕 칸 없이 20px fg-muted 아이콘(PDF 7.3 · 7.7) */
+const DV_TITLE_ICON = 'dv:size-5 dv:rounded-none dv:bg-transparent dv:text-fg-muted'
+const DV_TITLE_SVG = 'dv:size-5 dv:stroke-2'
+
+/**
+ * 대시보드의 모든 상자가 쓰는 유리 겉틀.
+ * 디비전은 카드(PDF 7.7) — surface + edge + 12px 모서리, 제목 줄(좌우 20 · 상하 12, 14px SemiBold, 아래 1px line) + 본문 안쪽 20px.
+ * 본문 칸은 클래식에서 display: contents 라 배치가 그대로다
+ */
 export function Panel({ title, icon: IconC, meta, description, toolbar, action, className = '', children }: PanelProps) {
   const headingId = useId()
   return (
-    <section aria-labelledby={headingId} className={`glass flex flex-col rounded-3xl p-5 sm:p-6 fit:p-5 ${className}`}>
+    <section aria-labelledby={headingId} className={`glass flex flex-col rounded-3xl p-5 sm:p-6 fit:p-5 dv:rounded-xl dv:p-0 dv:fit:p-0 ${className}`}>
       {/* 조작(toolbar)은 늘 제목 줄 오른쪽에 — 좁은 화면에서 줄이 바뀌면 제목 옆 표시가 아래로 내려간다 */}
-      <div className={`flex items-start justify-between gap-3 ${description ? '' : 'mb-4 fit:mb-3'}`}>
+      <div className={`flex items-start justify-between gap-3 ${description ? '' : 'mb-4 fit:mb-3'} dv:mb-0 dv:fit:mb-0 dv:min-h-12 dv:flex-none dv:items-center dv:border-b dv:border-line dv:px-5 dv:py-3`}>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             {IconC && (
-              <span className="grid size-8 flex-none place-items-center rounded-xl bg-accent-soft text-accent">
-                <IconC className="size-[18px]" strokeWidth={2.2} aria-hidden="true" />
+              <span className={`grid size-8 flex-none place-items-center rounded-xl bg-accent-soft text-accent ${DV_TITLE_ICON}`}>
+                <IconC className={`size-[18px] ${DV_TITLE_SVG}`} strokeWidth={2.2} aria-hidden="true" />
               </span>
             )}
-            <h2 id={headingId} className="text-lg font-bold tracking-[-0.015em]">
+            <h2 id={headingId} className="text-lg font-bold tracking-[-0.015em] dv:text-sm dv:font-semibold dv:tracking-normal">
               {title}
             </h2>
             {meta}
@@ -56,8 +65,10 @@ export function Panel({ title, icon: IconC, meta, description, toolbar, action, 
         )}
       </div>
       {/* 설명은 제목 줄 아래 폭 가득 — 오른쪽 조작 옆에 끼우면 좁은 화면에서 한두 낱말씩 줄이 바뀐다 */}
-      {description && <p className="mt-2 mb-4 text-[15px] text-muted fit:mb-3">{description}</p>}
-      {children}
+      <div className="contents dv:flex dv:min-h-0 dv:flex-1 dv:flex-col dv:p-5">
+        {description && <p className="mt-2 mb-4 text-[15px] text-muted fit:mb-3 dv:mt-0 dv:text-sm">{description}</p>}
+        {children}
+      </div>
     </section>
   )
 }
@@ -69,12 +80,12 @@ export function Panel({ title, icon: IconC, meta, description, toolbar, action, 
 export function SmallPanel({ title, icon: IconC, className = '', children }: { title: string; icon: LucideIcon; className?: string; children: ReactNode }) {
   const headingId = useId()
   return (
-    <section aria-labelledby={headingId} className={`glass flex flex-col rounded-3xl p-4 ${className}`}>
+    <section aria-labelledby={headingId} className={`glass flex flex-col rounded-3xl p-4 dv:rounded-xl ${className}`}>
       <div className="mb-3 flex items-center gap-2">
-        <span className="grid size-7 flex-none place-items-center rounded-lg bg-accent-soft text-accent">
-          <IconC className="size-4" strokeWidth={2.2} aria-hidden="true" />
+        <span className={`grid size-7 flex-none place-items-center rounded-lg bg-accent-soft text-accent ${DV_TITLE_ICON}`}>
+          <IconC className={`size-4 ${DV_TITLE_SVG}`} strokeWidth={2.2} aria-hidden="true" />
         </span>
-        <h2 id={headingId} className="min-w-0 text-[15px]/tight font-bold tracking-[-0.01em] break-keep">
+        <h2 id={headingId} className="min-w-0 text-[15px]/tight font-bold tracking-[-0.01em] break-keep dv:text-sm/tight dv:font-semibold dv:tracking-normal">
           {title}
         </h2>
       </div>
@@ -102,12 +113,12 @@ export function MiniPanel({ size, title, icon: IconC, value, detail, onClick, cl
   const strip = size === '4x1'
   const label = [title, value, detail].filter((x) => x !== undefined && x !== '').join(', ')
   const icon = (
-    <span className="grid size-8 flex-none place-items-center rounded-xl bg-accent-soft text-accent">
-      <IconC className="size-[18px]" strokeWidth={2.2} aria-hidden="true" />
+    <span className={`grid size-8 flex-none place-items-center rounded-xl bg-accent-soft text-accent ${DV_TITLE_ICON}`}>
+      <IconC className={`size-[18px] ${DV_TITLE_SVG}`} strokeWidth={2.2} aria-hidden="true" />
     </span>
   )
   return (
-    <section className={`glass flex rounded-3xl ${className}`}>
+    <section className={`glass flex rounded-3xl dv:rounded-xl dv:hover:border-line-strong ${className}`}>
       <button
         type="button"
         onClick={onClick}
@@ -123,13 +134,13 @@ export function MiniPanel({ size, title, icon: IconC, value, detail, onClick, cl
           <>
             <span className="min-w-0 flex-1 text-left">
               <span className="block text-xs font-semibold text-muted">{title}</span>
-              <span className="block truncate text-[15px] font-semibold">{detail}</span>
+              <span className="block truncate text-[15px] font-semibold dv:text-sm">{detail}</span>
             </span>
-            {value !== undefined && <span className="flex-none text-lg font-bold tabular-nums">{value}</span>}
+            {value !== undefined && <span className="flex-none text-lg font-bold tabular-nums dv:text-xl dv:font-semibold">{value}</span>}
           </>
         ) : (
           <>
-            {value !== undefined && <span className={`font-bold tabular-nums ${size === '1x2' ? 'text-2xl/none' : 'text-[15px]/none'}`}>{value}</span>}
+            {value !== undefined && <span className={`font-bold tabular-nums dv:font-semibold ${size === '1x2' ? 'text-2xl/none dv:text-xl/none' : 'text-[15px]/none dv:text-sm/none'}`}>{value}</span>}
             {size === '1x2' && <span className="line-clamp-2 text-center text-[11px]/tight font-semibold break-keep text-muted">{title}</span>}
           </>
         )}
@@ -140,14 +151,14 @@ export function MiniPanel({ size, title, icon: IconC, value, detail, onClick, cl
 }
 
 /** 작은 위젯 안에서 누르면 창을 여는 넓은 버튼 — 남는 높이를 채우고 내용을 위아래로 벌린다 */
-export const SMALL_BODY = 'flex min-h-0 flex-1 cursor-pointer flex-col items-start rounded-2xl text-left transition-[scale] duration-150 active:scale-[0.97]'
+export const SMALL_BODY = 'flex min-h-0 flex-1 cursor-pointer flex-col items-start rounded-2xl text-left transition-[scale] duration-150 active:scale-[0.97] dv:rounded-lg'
 
 /** 제목 옆 출처 표시 (From 플로우) */
 export function SourceTag({ children }: { children: ReactNode }) {
-  return <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">{children}</span>
+  return <span className={`rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent ${DV_CHIP} ${DV_TONE.brand}`}>{children}</span>
 }
 
 /** 제목 옆 개수 표시 */
 export function CountTag({ children }: { children: ReactNode }) {
-  return <span className="rounded-full bg-subtle px-2.5 py-0.5 text-xs font-semibold text-muted ring-1 ring-line">{children}</span>
+  return <span className={`rounded-full bg-subtle px-2.5 py-0.5 text-xs font-semibold text-muted ring-1 ring-line dv:tabular-nums ${DV_CHIP} ${DV_TONE.neutral}`}>{children}</span>
 }

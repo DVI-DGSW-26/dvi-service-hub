@@ -5,6 +5,7 @@ import { pad } from '@/shared/lib'
 import { clockTime } from '@/shared/format'
 import { PickerPopover } from './PickerPopover'
 import { moveOption } from './moveOption'
+import { DV_BUTTON } from './dv'
 
 /** 30분 간격 — 점검 일정은 정각 · 30분이면 충분하다. 다른 시각은 직접 적는다 */
 const TIMES = Array.from({ length: 48 }, (_, i) => `${pad(Math.floor(i / 2))}:${i % 2 ? '30' : '00'}`)
@@ -92,8 +93,8 @@ export function TimePicker({ value, onChange, onInvalidChange, label, invalid = 
   const times = value && !TIMES.includes(value) ? [...TIMES, value].sort() : TIMES
   const shown = editing || bad ? text : value ? clockTime(value, lang) : ''
   const option = (selected: boolean) =>
-    `flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left text-[15px] tabular-nums transition-colors focus-visible:outline-offset-[-2px] ${
-      selected ? 'bg-accent-soft font-bold text-accent' : 'hover:bg-subtle'
+    `flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left text-[15px] tabular-nums transition-colors focus-visible:outline-offset-[-2px] dv:text-sm ${
+      selected ? 'bg-accent-soft font-bold text-accent dv:font-semibold' : 'hover:bg-subtle'
     }`
 
   return (
@@ -101,7 +102,7 @@ export function TimePicker({ value, onChange, onInvalidChange, label, invalid = 
       <div
         ref={anchor}
         aria-invalid={invalid || bad || undefined}
-        className="flex w-full items-center rounded-xl bg-subtle ring-1 ring-line transition-[box-shadow,background-color] duration-200 focus-within:bg-raised focus-within:ring-2 focus-within:ring-accent aria-invalid:ring-2 aria-invalid:ring-danger"
+        className="flex w-full items-center rounded-xl bg-subtle ring-1 ring-line transition-[box-shadow,background-color] duration-200 focus-within:bg-raised focus-within:ring-2 focus-within:ring-accent aria-invalid:ring-2 aria-invalid:ring-danger dv:h-10 dv:rounded-md dv:bg-surface dv:ring-line-strong dv:hover:ring-fg-subtle dv:focus-within:bg-surface dv:focus-within:ring-2 dv:focus-within:ring-brand dv:aria-invalid:ring-danger-fill"
       >
         <input
           value={shown}
@@ -131,7 +132,7 @@ export function TimePicker({ value, onChange, onInvalidChange, label, invalid = 
           placeholder={t.common.picker.timePlaceholder}
           aria-label={label}
           aria-invalid={invalid || bad || undefined}
-          className="min-w-0 flex-1 bg-transparent py-2.5 pl-3.5 text-[15px] text-fg tabular-nums outline-none placeholder:text-muted"
+          className="min-w-0 flex-1 bg-transparent py-2.5 pl-3.5 text-[15px] text-fg tabular-nums outline-none placeholder:text-muted dv:py-0 dv:pl-3 dv:text-sm dv:placeholder:text-fg-subtle"
         />
         <button
           ref={clockRef}
@@ -141,7 +142,7 @@ export function TimePicker({ value, onChange, onInvalidChange, label, invalid = 
           aria-expanded={open}
           aria-label={t.common.picker.timeList}
           title={t.common.picker.timeList}
-          className="mr-1 grid size-9 flex-none cursor-pointer place-items-center rounded-lg text-muted transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-90"
+          className={`mr-1 grid size-9 flex-none cursor-pointer place-items-center rounded-lg text-muted transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-90 dv:mr-0.5 dv:size-9 dv:rounded-md ${DV_BUTTON.ghost}`}
         >
           <Clock className="size-[18px]" aria-hidden="true" />
         </button>
