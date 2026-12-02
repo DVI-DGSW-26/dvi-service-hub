@@ -378,15 +378,24 @@ https://service-hub.dvi-ind.com/api/health
 허브 주소나 서비스 목록(`src/features/systems/lib/services.ts`)이 바뀌면 이 파일을 다시 만들어 올려야 합니다.
 허브 배포에 포함되지 않으니 따로 올려야 합니다.
 
-1. 파일을 만듭니다.
+1. 올리기 전에 로컬에서 파일이 만들어지는지 봅니다. 결과는 `apps/web/dist/switcher.js` 입니다.
 
    ```bash
    cd apps/web
    pnpm exec vite build -c vite.switcher.config.ts
    ```
 
-2. 만들어진 `apps/web/dist/switcher.js` 를 `api.dvi-ind.com/static/switcher/` 에 올립니다. 버전 태그를 붙이는 방법은 `docs/RADME.md` 에 있습니다.
-3. 다른 서비스가 스크립트 태그에 허브 주소를 직접 적어 두었다면(`data-hub="..."`) 새 주소로 바꿔 달라고 알립니다.
+2. 버전 태그를 붙여 push 합니다. 태그 이름은 `switcher-v<주>.<부>.<수>` 모양이어야 하고, 지난 태그(`git tag -l 'switcher-v*'`)보다 커야 합니다.
+
+   ```bash
+   git tag switcher-v1.0.2
+   git push origin switcher-v1.0.2
+   ```
+
+3. 태그가 올라가면 GitHub Actions 의 `publish-switcher` 작업이 돕니다(`.github/workflows/publish-switcher.yml`).
+   `production` environment 의 승인자가 승인해야 시작합니다. 승인되면 사내 서버의 `~/DVI-proxy/scripts/publish-switcher.sh`(저장소 밖)가
+   그 태그로 파일을 `api.dvi-ind.com/static/switcher/` 에 올리고, 마지막에 그 주소가 열리는지 확인합니다.
+4. 다른 서비스가 스크립트 태그에 허브 주소를 직접 적어 두었다면(`data-hub="..."`) 새 주소로 바꿔 달라고 알립니다.
 
 ### 모바일 앱
 
