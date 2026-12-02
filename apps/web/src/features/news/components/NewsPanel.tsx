@@ -53,11 +53,13 @@ export function NewsPanel({ size, className = '' }: { size?: StackSize; classNam
         ) : error ? (
           <LoadError error={error} className="text-sm" />
         ) : top ? (
-          <button type="button" onClick={() => setOpen(0)} aria-haspopup="dialog" className={`${SMALL_BODY} w-full flex-row gap-3`}>
-            <NewsThumb item={top} className="aspect-[16/10] h-full max-h-24 flex-none rounded-xl dv:rounded-lg" />
+          <button type="button" onClick={() => setOpen(0)} aria-haspopup="dialog" className={`${SMALL_BODY} @container w-full flex-row gap-3`}>
+            {/* 3×2 처럼 좁은 칸은 그림 폭을 줄여 제목 · 날짜 자리를 남긴다 */}
+            <NewsThumb item={top} className="aspect-[16/10] h-full max-h-24 flex-none rounded-xl dv:rounded-lg @max-[260px]:max-w-[45%]" />
             <span className="flex min-w-0 flex-1 flex-col self-stretch">
               <span className="line-clamp-2 text-[15px] font-semibold break-keep dv:text-sm">{title(top.title)}</span>
-              <span className="mt-auto pt-1 text-[13px] text-muted tabular-nums dv:text-xs">{formatDate(top.date, lang)}</span>
+              {/* 한 줄 — 3×2 칸은 글 폭이 90px 남짓이라 날짜가 숫자 가운데서 꺾였다 */}
+              <span className="mt-auto truncate pt-1 text-[13px] text-muted tabular-nums dv:text-xs">{formatDate(top.date, lang)}</span>
             </span>
           </button>
         ) : (
