@@ -90,6 +90,10 @@ vite 에서 돌지 않는다. 운영 허브에 로그인한 브라우저의 `hub
 - 데이터: axios(`src/shared/api/http.ts`) + TanStack Query(기능마다 `api/queries.ts`)
 - 서버: Vercel Edge 함수 `api/auth/*.ts`, 미들웨어 `middleware.ts`, 공용 `lib/*.ts`
 - tsconfig 는 `tsconfig.app.json`(src) · `tsconfig.api.json`(서버) · `tsconfig.node.json`(vite 설정)로 나뉜다.
+- 빌드 명령이 두 곳에서 다르다. `package.json` 의 `build` 는 허브 화면에 이어 switcher(`vite.switcher.config.ts`)까지 만들어,
+  push 전 `pnpm build` 가 switcher 가 깨졌는지도 본다. Vercel 의 `vercel.json` `buildCommand` 는 허브 화면만 만든다.
+  운영의 `/switcher.js` 는 rewrite 로 사내 서버(`api.dvi-ind.com/static/switcher/`)의 파일을 주고, 그 파일은 태그를 올릴 때
+  publish-switcher 가 따로 만들어 올리기 때문이다(`docs/operations.md` 9절). JSON 이라 `vercel.json` 에는 이 설명을 달 수 없어 여기에 둔다.
 
 ```
 src/

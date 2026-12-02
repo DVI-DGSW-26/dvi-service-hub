@@ -36,6 +36,9 @@ const get = (path, headers = {}) =>
 const page = { 'sec-fetch-mode': 'navigate', accept: 'text/html' }
 const api = { 'sec-fetch-mode': 'cors', accept: 'application/json' }
 
+// 로그인 없이 열려야 하는 길은 middleware.ts 의 config.matcher 가 검사에서 뺀 경로다(그 위 주석에 이유).
+// matcher 를 고치면 여기도 본다 — 화면 파일(/assets) · 서비스 워커 · 매니페스트 · switcher.js · App Link 확인 파일(.well-known)이
+// 로그인 없이 열리는지, 그 밖의 페이지 · API 는 로그인으로 막히는지
 const checks = [
   ['가동 감시 /api/health 가 ok', async () => {
     const res = await get('/api/health')
@@ -67,6 +70,11 @@ const checks = [
   ['서비스 워커 · 매니페스트 · 서비스 이동 버튼 파일', async () => {
     const rs = await Promise.all(['/sw.js', '/manifest.webmanifest', '/switcher.js'].map((p) => get(p)))
     return [rs.every((r) => r.status === 200), rs.map((r) => r.status).join(' ')]
+  }],
+  ['앱 로그인 App Link 확인 파일(.well-known/assetlinks.json)', async () => {
+    const res = await get('/.well-known/assetlinks.json')
+    const body = await res.json().catch(() => null)
+    return [res.status === 200 && Array.isArray(body), String(res.status)]
   }],
   ['보안 헤더 (frame-ancestors · nosniff)', async () => {
     const res = await get('/manifest.webmanifest')
