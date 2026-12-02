@@ -181,7 +181,7 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
             <button type="button" onClick={composer.show} aria-haspopup="dialog" title={t.compose.calendar.open} className={composeButton}>
               <PenLine className="size-4" aria-hidden="true" />
               {/* 휴대폰 · 좁은 칸은 아이콘만 — 제목 줄이 두 줄로 밀리지 않게 */}
-              <span className="max-sm:sr-only @max-[26rem]:sr-only">{t.compose.calendar.open}</span>
+              <span className="max-sm:sr-only @max-[26rem]:sr-only dv:@max-[32rem]:sr-only">{t.compose.calendar.open}</span>
             </button>
           )}
           <button type="button" onClick={() => openAt(today)} aria-haspopup="dialog" aria-label={t.calendar.expand} title={t.calendar.expand} className={iconButton}>
@@ -210,7 +210,7 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
           {size === 'm' ? (
             <div className="mt-2 flex min-h-0 flex-1 flex-col border-t border-line pt-2">{loading ? <Skeleton className="h-5 w-2/3" /> : upcoming}</div>
           ) : (
-            <div className="mt-3 flex min-w-0 items-center gap-2.5 border-t border-line pt-3 fit:mt-2 fit:pt-2">
+            <div className="mt-3 flex min-w-0 items-center gap-2.5 border-t border-line pt-3 fit:mt-2 fit:pt-2 [@container(max-height:185px)]:mt-1 [@container(max-height:185px)]:pt-1.5">
               {loading ? (
                 <Skeleton className="h-5 w-2/3" />
               ) : next ? (
@@ -249,8 +249,8 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
 }
 
 /** 달력 본문이 이 높이 아래면 한 달 대신 이번 주 한 줄 */
-const SHORT_HIDE = '[@container(max-height:210px)]:hidden'
-const SHORT_SHOW = '[@container(max-height:210px)]:grid'
+const SHORT_HIDE = '[@container(max-height:185px)]:hidden'
+const SHORT_SHOW = '[@container(max-height:185px)]:grid'
 
 /** 이번 주 한 줄 — 날짜와 일정 점. 누르면 크게 보기를 그날로 연다(좁은 화면 보통 4×3 · 넓은 화면의 낮은 칸) */
 function WeekStrip({ events, now, today, onSelect, className = '' }: { events: CalendarEvent[]; now: Date; today: string; onSelect: (iso: string) => void; className?: string }) {
