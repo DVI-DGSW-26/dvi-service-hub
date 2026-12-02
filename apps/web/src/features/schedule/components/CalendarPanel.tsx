@@ -7,6 +7,7 @@ import { dtf, eventsOn, lazyPreload, monthKey, monthOf, monthTitle, toIso, whenI
 import { longToday, shortDate, useTitle } from '@/shared/format'
 import { isMini, type StackSize } from '@/shared/widget'
 import { calendarQueries } from '../api/queries'
+import type { CalendarMonth } from '../lib/entries'
 import { useCanWrite } from '@/features/systems'
 import type { CalendarEvent } from '@/shared/types'
 import { CountTag, DV_BUTTON, DV_CHIP, DV_SIZE, DV_TONE, MiniPanel, Panel, SMALL_BODY, SmallPanel, SourceTag, LoadError, Skeleton } from '@/shared/ui'
@@ -30,13 +31,28 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
   const now = useNow()
   const month = monthOf(now)
   const today = toIso(now)
-  const { data, isPending: loading, error } = useQuery(calendarQueries.month(monthKey(month)))
+  // 못 받은 쪽(failed)도 보려고 달 전체를 받는다 — 작성 창(CalendarComposer)과 같은 방식
+  const { data, isPending: loading, error } = useQuery({ ...calendarQueries.month(monthKey(month)), select: (m: CalendarMonth) => m })
   const modal = useLazyModal(CalendarModal.preload)
   const composer = useLazyModal(CalendarComposer.preload)
   const canWrite = useCanWrite('calendar:write')
   const [start, setStart] = useState(today)
   useEffect(() => whenIdle(() => void CalendarModal.preload().catch(() => undefined)), [])
-  const events = data ?? []
+  const events = data?.events ?? []
+  // 플로우 · 경조사 중 한쪽만 못 받은 달 — 받은 쪽만 보이니 빠진 쪽이 있다고 알린다. 다시 시도는 LoadError 가 이 달도 다시 받는다.
+  // 좁은 화면 고정 칸 · 한 화면 모드(fit)는 버튼 높이만큼 일정 줄 · 달력이 눌려 글 한 줄만 — 못 받은 달은 다음에 볼 때 저절로 다시 받는다(queries 의 staleTime)
+  const partialText = data?.failed && (data.failed.source === 'flow' ? t.calendar.partial.flow : t.calendar.partial.hub)
+  const partialLine = (className: string) => <p className={`mt-1.5 flex-none truncate text-xs text-muted ${className}`}>{partialText}</p>
+  const partial =
+    partialText &&
+    (size ? (
+      partialLine('')
+    ) : (
+      <>
+        <LoadError message={partialText} className="mt-2 text-xs fit:hidden" />
+        {partialLine('hidden fit:block')}
+      </>
+    ))
   // 오늘부터 이달 끝까지. 아래 줄은 높이가 늘 같도록 가장 가까운 하나만 쓰고 나머지는 '외 n건' 으로 — 전체는 크게 보기에서
   const [next, ...later] = events.filter((e) => (e.end ?? e.date) >= today) as [CalendarEvent?, ...CalendarEvent[]]
 
@@ -99,6 +115,7 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
           </button>
           <div className="flex min-w-0 flex-1 flex-col border-l border-line pl-4">
             {loading ? <Skeleton className="h-16 w-full" /> : error ? <LoadError error={error} className="text-sm" /> : upcoming}
+            {partial}
           </div>
         </div>
         {bigView}
@@ -213,6 +230,7 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
               )}
             </div>
           )}
+          {partial}
           <p className="sr-only">{f(t.calendar.eventCount, { count: events.length })}</p>
         </div>
       )}

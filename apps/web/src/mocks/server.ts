@@ -9,6 +9,7 @@
 //   error      조회가 실패한다 (일정 · 캘린더 502 FLOW_UNAVAILABLE, 소식 502 NEWS_UNAVAILABLE, 공지 · 점검 500)
 //   forbidden  조회가 403 이다 (재직자가 아닌 사람)
 //   slow       응답이 2.5초 걸린다
+//   partial    캘린더에서 플로우 일정만 502 — 경조사 · 행사는 오고, 캘린더에 못 받은 쪽 안내가 뜬다
 //   crash      소식 하나의 날짜가 빠져 온다 — 소식 위젯만 안내로 바뀌고 홈의 다른 위젯은 그대로인지 본다
 //   readonly   쓰기 롤이 없는 사람 — 공지 · 점검 작성 버튼이 안 보인다. 허브 관리자도 아니다(서비스 관리 버튼이 없고 /admin 은 403)
 //   예) http://localhost:5173/?mock=slow,empty#/
@@ -22,7 +23,7 @@ import { mockMe } from './info'
 import { HttpError, bad, blank, done, ok, requireText, type Params, type Result } from './respond'
 import { findService, servicesRoute } from './services'
 
-type Scenario = 'empty' | 'error' | 'forbidden' | 'slow' | 'readonly' | 'crash'
+type Scenario = 'empty' | 'error' | 'forbidden' | 'slow' | 'readonly' | 'crash' | 'partial'
 const scenarios = new Set((new URLSearchParams(location.search).get('mock') ?? '').split(',').filter(Boolean) as Scenario[])
 
 // 새로 고침하면 처음 상태로 돌아간다
@@ -247,6 +248,7 @@ function hubRoute(method: string, path: string, params: Params, input: Record<st
     const month = String(params.month ?? '')
     if (!month) throw new HttpError(400, 'MISSING_REQUEST_PARAMETER', 'month 는 필수입니다.')
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new HttpError(400, 'INVALID_MONTH', 'month 형식이 올바르지 않습니다.', 'month')
+    if (scenarios.has('partial')) throw new HttpError(502, 'FLOW_UNAVAILABLE', '플로우에 연결하지 못했습니다.')
     return ok(empty ? [] : calendarMonth(month), '캘린더 조회 성공')
   }
   if (method === 'get' && path === '/calendar/manual') {
@@ -365,5 +367,5 @@ export function installMockApi() {
   hub.defaults.adapter = adapterFor(hubRoute)
   auth.defaults.adapter = adapterFor(authRoute)
   const on = [...scenarios].join(', ') || '기본'
-  apiLog.hint(`목업 API 로 엽니다 (상황: ${on}). 주소에 ?mock=empty · error · forbidden · slow · readonly · crash 를 붙여 바꿀 수 있습니다.`)
+  apiLog.hint(`목업 API 로 엽니다 (상황: ${on}). 주소에 ?mock=empty · error · forbidden · slow · readonly · crash · partial 를 붙여 바꿀 수 있습니다.`)
 }
