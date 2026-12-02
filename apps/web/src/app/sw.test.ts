@@ -91,7 +91,7 @@ function fakeFetch(server: Server) {
       const body = server.captive ? '<html>와이파이 로그인</html>' : htmlOf(server.deploy)
       return Promise.resolve(typed(new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8' } }), 'basic'))
     }
-    const ok = [...files(server.deploy), lazy(server.deploy)].includes(path) && path !== server.broken
+    const ok = [...files(server.deploy), lazy(server.deploy), '/favicon.svg'].includes(path) && path !== server.broken
     return Promise.resolve(typed(new Response(ok ? `file ${path}` : 'not found', { status: ok ? 200 : 404 }), 'basic'))
   }
 }
@@ -279,4 +279,14 @@ test('설치 뒤 처음 열 때 불러 둔 지연 로딩 화면도 남아, 세 �
   assert.equal((await sw.open()).shown, true) // 세 번째: 지난 판을 비운 뒤
   assert.equal((await sw.request(lazy('a')))?.ok, true)
   assert.equal(sw.caches.stores.has('assets-v2:pending'), false)
+})
+
+test('허브 로고는 서버 것을 쓰고 받아 두어, 오프라인으로 열어도 머리말 로고가 깨지지 않는다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  assert.equal(await (await sw.request('/favicon.svg'))?.text(), 'file /favicon.svg')
+  server.online = false
+  const res = await sw.request('/favicon.svg')
+  assert.ok(res?.ok)
+  assert.equal(await res.text(), 'file /favicon.svg')
 })

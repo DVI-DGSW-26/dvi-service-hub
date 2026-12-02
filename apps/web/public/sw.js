@@ -1,7 +1,7 @@
 /**
  * 앱 껍데기 캐시 — 홈 화면 아이콘으로 열 때 서버(미들웨어의 로그인 검사)를 기다리지 않고 바로 뜬다.
  *
- * 받아 두는 것은 index.html 과 /assets/*(이름에 해시가 붙어 바뀌지 않는다)뿐이다. API 응답은 손대지 않는다.
+ * 받아 두는 것은 index.html 과 /assets/*(이름에 해시가 붙어 바뀌지 않는다), 허브 로고(LOGO)뿐이다. API 응답은 손대지 않는다.
  * 로그인이 풀렸으면 껍데기는 뜨지만 첫 API 가 401 이라 화면(src/shared/api)이 세션을 늘리거나 로그인으로 보낸다.
  * 새로 배포하면 그다음 실행부터 새 화면이 뜬다(이번 실행은 받아 둔 것으로 뜨고 뒤에서 새것을 받는다).
  *
@@ -24,6 +24,8 @@ const ASSETS = 'assets-v2:'
 const PENDING = ASSETS + 'pending'
 /** 2026-12 까지 쓰던 이름 — index.html 과 파일이 따로 놀아 흰 화면이 났다. 새 판이 켜질 때 지운다 */
 const LEGACY = ['shell', 'assets']
+/** 허브 로고 — 머리말 · 로고 화면(#boot) · 안내가 부른다. 이름에 해시가 없어 /assets 와 따로 받아 둔다 */
+const LOGO = '/favicon.svg'
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => e.waitUntil(activate()))
@@ -35,6 +37,7 @@ self.addEventListener('fetch', (e) => {
   // /api/auth(로그인 · 로그아웃) 같은 이동은 그대로 서버로
   if (req.mode === 'navigate' && url.pathname === '/') e.respondWith(page(e))
   else if (url.pathname.startsWith('/assets/')) e.respondWith(asset(req))
+  else if (url.pathname === LOGO) e.respondWith(logo(req))
 })
 
 // 화면이 세션을 받거나 늘린 뒤 보낸다(src/shared/api/session.ts) — 그때는 서버가 302 대신 index.html 을 준다.
@@ -179,6 +182,17 @@ function download(url) {
     downloading.set(url, pending)
   }
   return pending.then((res) => res.clone())
+}
+
+/** 로고는 바뀔 수 있어 서버 것을 먼저 쓰고 받아 둔다. 서버에 닿지 못하면 받아 둔 것을 내준다(오프라인에서 깨진 이미지 대신) */
+async function logo(req) {
+  try {
+    const res = await fetch(req)
+    if (res.ok) await (await caches.open(SHELL)).put(LOGO, res.clone())
+    return res
+  } catch {
+    return (await caches.match(LOGO, { cacheName: SHELL })) ?? Response.error()
+  }
 }
 
 async function asset(req) {
