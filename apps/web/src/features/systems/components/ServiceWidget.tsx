@@ -35,7 +35,7 @@ export function ServiceWidget({ app, title, size, view }: { app: string; title: 
   const url = service.links[0].url
 
   return (
-    <section aria-label={title} className="glass flex h-full min-h-0 flex-col overflow-hidden rounded-3xl p-4 sm:p-5 dv:rounded-xl">
+    <section aria-label={title} className="glass @container flex h-full min-h-0 flex-col overflow-hidden rounded-3xl p-4 sm:p-5 dv:rounded-xl">
       <header className="mb-3 flex flex-none items-center gap-2.5">
         <ServiceLogo service={service} size="sm" />
         <div className="min-w-0 flex-1">
@@ -88,13 +88,14 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
         <>
           <div className={`grid gap-2.5 ${size === 's' ? 'grid-cols-1' : size === 'xl' ? 'grid-cols-4' : 'grid-cols-2'}`}>
             {tiles.map((tile) => (
-              <div key={tile.label} className="min-w-0 rounded-2xl bg-subtle px-3.5 py-3 ring-1 ring-line dv:rounded-lg dv:px-3 dv:ring-0">
+              // 칸 하나가 컨테이너 — 좁으면(9rem 아래) 증감 배지를 빼고, 값 · 단위는 한 덩이씩 줄을 바꾼다(글자마다 꺾이지 않게)
+              <div key={tile.label} className="@container min-w-0 rounded-2xl bg-subtle px-3.5 py-3 ring-1 ring-line dv:rounded-lg dv:px-3 dv:ring-0">
                 <p className="truncate text-[13px] text-muted dv:text-xs">{tile.label}</p>
-                <p className="mt-0.5 flex items-baseline gap-1.5">
-                  <span className="text-2xl font-bold tracking-[-0.02em] tabular-nums dv:text-xl dv:font-semibold dv:tracking-normal">{tile.value}</span>
-                  {tile.unit && <span className="text-[13px] text-muted dv:text-xs">{tile.unit}</span>}
+                <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+                  <span className="text-2xl font-bold whitespace-nowrap tracking-[-0.02em] tabular-nums dv:text-xl dv:font-semibold dv:tracking-normal">{tile.value}</span>
+                  {tile.unit && <span className="text-[13px] whitespace-nowrap text-muted dv:text-xs">{tile.unit}</span>}
                   {tile.delta && size !== 's' && (
-                    <span className="ml-auto">
+                    <span className="ml-auto @max-[9rem]:hidden">
                       <Badge tone={tile.delta[0]}>{tile.delta[1]}</Badge>
                     </span>
                   )}
@@ -110,9 +111,10 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
     case 'chart':
       return (
         <>
-          <p className="text-[13px] text-muted dv:text-xs">{view.label}</p>
-          <p className="flex items-baseline gap-2">
-            <span className="text-[28px] font-bold tracking-[-0.02em] tabular-nums dv:text-xl dv:font-semibold dv:tracking-normal">{view.value}</span>
+          <p className="truncate text-[13px] text-muted dv:text-xs">{view.label}</p>
+          {/* 값은 한 덩이 — 칸이 좁으면(12rem 아래) 글자를 줄이고 배지는 다음 줄로 */}
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className="max-w-full truncate text-[28px] font-bold tracking-[-0.02em] tabular-nums dv:text-xl dv:font-semibold dv:tracking-normal @max-[12rem]:text-xl">{view.value}</span>
             {view.delta && <Badge tone={view.delta[0]}>{view.delta[1]}</Badge>}
           </p>
           <Chart series={view.series} bars={view.bars} className="mt-2 min-h-20 flex-1" />
