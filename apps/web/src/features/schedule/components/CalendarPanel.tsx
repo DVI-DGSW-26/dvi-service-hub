@@ -196,7 +196,7 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
       ) : (
         // 넓은 화면 칸 판은 본문 높이(@container)가 낮으면 달력 한 달 대신 이번 주 한 줄 — 여섯 주가 들어가지 않아 날짜가 겹친다
         <div className={`flex min-h-0 flex-1 flex-col ${size ? '' : '[container-type:size]'}`}>
-          <WeekdayRow className="mb-1" />
+          <WeekdayRow className="mb-1 [@container(max-width:240px)]:text-[11px]" />
           {loading ? (
             <Skeleton className={`h-56 fit:h-auto fit:flex-1 ${size ? 'h-auto flex-1' : ''}`} />
           ) : size === 'm' ? (
@@ -219,12 +219,12 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
                   onClick={() => openAt(next.date < today ? today : next.date)}
                   className="-mx-1.5 flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1.5 py-0.5 text-left transition-colors hover:bg-subtle"
                 >
-                  <span className="flex-none text-[13px] font-semibold text-muted dv:text-xs dv:font-medium">{t.calendar.upNext}</span>
+                  <span className="flex-none text-[13px] font-semibold text-muted dv:text-xs dv:font-medium [@container(max-width:240px)]:hidden">{t.calendar.upNext}</span>
                   <EventDot event={next} className="size-2.5" />
                   <span className="min-w-0 truncate text-[15px] font-semibold dv:text-sm dv:font-medium">{title(next.title)}</span>
                   <span className="ml-auto flex-none text-[13px] text-muted dv:text-xs">{next.date <= today ? t.calendar.today : shortDate(next.date, lang)}</span>
                   {later.length > 0 && (
-                    <span className={`flex-none rounded-full bg-subtle px-2 py-0.5 text-xs font-semibold text-muted ring-1 ring-line ${DV_CHIP} ${DV_TONE.neutral}`}>
+                    <span className={`flex-none rounded-full bg-subtle px-2 py-0.5 text-xs font-semibold text-muted ring-1 ring-line [@container(max-width:240px)]:hidden ${DV_CHIP} ${DV_TONE.neutral}`}>
                       {f(t.calendar.later, { count: later.length })}
                     </span>
                   )}
@@ -273,7 +273,7 @@ function WeekStrip({ events, now, today, onSelect, className = '' }: { events: C
             aria-label={[longToday(d, lang), items.length ? f(t.calendar.dayCount, { count: items.length }) : ''].filter(Boolean).join(', ')}
             className="flex cursor-pointer flex-col items-center gap-0.5 rounded-xl py-1 transition-colors hover:bg-subtle dv:rounded-lg"
           >
-            <span className={`grid size-8 place-items-center rounded-full text-sm font-semibold tabular-nums ${iso === today ? 'bg-accent-fill text-white dv:bg-brand dv:text-on-brand' : d.getDay() === 0 ? 'text-danger' : ''}`}>
+            <span className={`grid size-8 place-items-center rounded-full text-sm font-semibold tabular-nums [@container(max-width:240px)]:size-6 ${iso === today ? 'bg-accent-fill text-white dv:bg-brand dv:text-on-brand' : d.getDay() === 0 ? 'text-danger' : ''}`}>
               {d.getDate()}
             </span>
             <span className="flex h-1.5" aria-hidden="true">
