@@ -32,7 +32,8 @@ const structure = {
 }
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', '.agents', '.claude', 'docs', 'public'] },
+  // public 은 손대지 않고 내보내는 파일이다. 서비스 워커(public/sw.js)만 운영 동작을 정해 검사한다
+  { ignores: ['dist', 'node_modules', '.agents', '.claude', 'docs', 'public/**/*', '!public/sw.js'] },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
@@ -57,7 +58,7 @@ export default tseslint.config(
   { files: ['**/*.cjs'], languageOptions: { sourceType: 'commonjs', globals: globals.node } },
   // 손으로 돌리는 운영 스크립트(scripts/smoke.mjs) · public/sw.js 에 덮어쓰는 긴급 정지 서비스 워커
   { files: ['scripts/*.mjs'], languageOptions: { globals: globals.node } },
-  { files: ['scripts/sw-kill.js'], languageOptions: { globals: globals.serviceworker } },
+  { files: ['scripts/sw-kill.js', 'public/sw.js'], languageOptions: { globals: globals.serviceworker } },
   {
     files: ['src/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },

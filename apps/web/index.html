@@ -26,6 +26,65 @@
         document.documentElement.dataset.theme = t
       })()
     </script>
+    <!-- 첫 화면 파일(/assets 의 진입 script · modulepreload · stylesheet)을 못 받으면 아무것도 그려지지 않는다(흰 화면).
+         지연 로딩이 아니라 vite:preloadError(src/app/main.tsx)가 일어나지 않으니 여기서 맡는다 — 받아 둔 것(public/sw.js)을 비우고 한 번 새로 고친다.
+         10초 안에 또 못 받거나 오프라인이면 계속 새로 고치지 않고, 빈 화면 대신 안내와 다시 시도 버튼을 보인다. reloadedAt 은 main.tsx 와 같이 쓴다.
+         Vite 가 빌드한 파일 태그는 head 의 맨 끝에 들어가므로 이 스크립트가 먼저 듣는다. 이 주석에 head 를 닫는 태그 글자를 쓰면 Vite 가 그 자리에 태그를 넣어 주석 안에 갇힌다 -->
+    <script>
+      (function () {
+        var handled = false
+        function clearSaved() {
+          if (!('caches' in window)) return Promise.resolve()
+          return caches.keys().then(function (names) {
+            return Promise.all(names.map(function (n) { return caches.delete(n) }))
+          }).catch(function () {})
+        }
+        // 다시 시도 — 서비스 워커까지 내려 받아 둔 것 없이 서버에서 받는다. 다음에 뜨면 main.tsx 가 다시 등록한다
+        function retry() {
+          var sw = navigator.serviceWorker
+          var off = sw ? sw.getRegistrations().then(function (rs) {
+            return Promise.all(rs.map(function (r) { return r.unregister() }))
+          }).catch(function () {}) : Promise.resolve()
+          Promise.all([clearSaved(), off]).then(function () { location.reload() })
+        }
+        function showFailed() {
+          var root = document.getElementById('root')
+          if (!root || root.childElementCount) return
+          var en = false
+          try { en = localStorage.getItem('portal-lang') === 'en' } catch (e) {}
+          var dark = document.documentElement.dataset.theme === 'dark'
+          document.body.style.cssText = 'margin:0;background:' + (dark ? '#0d0e12' : '#f3f4f7') + ';color:' + (dark ? '#f5f5f7' : '#2a2b30')
+          root.innerHTML =
+            '<div role="alert" style="font:15px/1.6 system-ui,-apple-system,\'Malgun Gothic\',sans-serif;max-width:22rem;margin:0 auto;padding:22vh 1.5rem 0;text-align:center;word-break:keep-all">' +
+            '<h1 style="font-size:20px;margin:0 0 8px"></h1><p style="margin:0 0 28px;opacity:.7"></p>' +
+            '<button type="button" style="font:inherit;font-weight:600;min-height:48px;padding:0 28px;border:0;border-radius:14px;background:#2f5bff;color:#fff;cursor:pointer"></button></div>'
+          root.querySelector('h1').textContent = en ? "Couldn't load the page" : '화면을 불러오지 못했어요'
+          root.querySelector('p').textContent = en ? 'Check your connection and try again.' : '연결을 확인하고 다시 시도해 주세요.'
+          var button = root.querySelector('button')
+          button.textContent = en ? 'Try again' : '다시 시도'
+          button.onclick = retry
+        }
+        // script · link 의 오류는 위로 올라오지 않아 잡는 단계(capture)에서 듣는다
+        addEventListener('error', function (e) {
+          var el = e.target
+          var url = el && (el.src || el.href)
+          if (handled || !url || (el.tagName !== 'SCRIPT' && el.tagName !== 'LINK')) return
+          if (String(url).indexOf(location.origin + '/assets/') !== 0) return
+          // 화면이 이미 그려졌으면 나중에 받는 파일(지연 로딩)이다 — main.tsx 가 맡는다
+          var root = document.getElementById('root')
+          if (root && root.childElementCount) return
+          handled = true
+          var recent = true
+          try {
+            recent = Date.now() - Number(sessionStorage.getItem('reloadedAt') || 0) < 10000
+            if (!recent) sessionStorage.setItem('reloadedAt', String(Date.now()))
+          } catch (err) { /* 저장소를 못 쓰면 반복을 막을 수 없다 — 새로 고치지 않고 안내만 */ }
+          // 오프라인이면 비워도 못 받는다 — 받아 둔 것을 지키고 안내만
+          if (recent || !navigator.onLine) showFailed()
+          else clearSaved().then(function () { location.reload() })
+        }, true)
+      })()
+    </script>
     <!-- 글꼴 CSS 는 첫 화면을 막지 않게 print 로 받아 다 받으면 켠다 — 그 전에는 시스템 글꼴로 그린다(font-display: swap 과 같은 모습) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'" />
   </head>
