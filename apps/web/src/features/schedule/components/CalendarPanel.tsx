@@ -181,7 +181,7 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
             <button type="button" onClick={composer.show} aria-haspopup="dialog" title={t.compose.calendar.open} className={composeButton}>
               <PenLine className="size-4" aria-hidden="true" />
               {/* 휴대폰 · 좁은 칸은 아이콘만 — 제목 줄이 두 줄로 밀리지 않게 */}
-              <span className="max-sm:sr-only">{t.compose.calendar.open}</span>
+              <span className="max-sm:sr-only @max-[26rem]:sr-only">{t.compose.calendar.open}</span>
             </button>
           )}
           <button type="button" onClick={() => openAt(today)} aria-haspopup="dialog" aria-label={t.calendar.expand} title={t.calendar.expand} className={iconButton}>
