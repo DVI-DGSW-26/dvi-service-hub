@@ -14,6 +14,7 @@
   "galleryHint": "Drag onto Home or press + to add to the current page. If there's no room, it goes on a new page.",
   "search": "Search widgets",
   "noResults": "No widgets found.",
+  "crashed": "Couldn't show the {name} widget.",
   "added": "Added",
   "add": "Add {name}",
   "remove": "Remove {name}",

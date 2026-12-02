@@ -59,6 +59,7 @@ TanStack Query 는 실제와 똑같이 돈다. 데이터는 오늘 날짜를 기
 | `forbidden` | 조회 403 (재직자가 아닌 사람) |
 | `slow` | 응답 2.5초 |
 | `readonly` | 쓰기 롤이 없는 사람 — 작성 버튼이 안 보인다 |
+| `crash` | 소식 하나의 날짜가 빠져 온다 — 소식 위젯만 안내로 바뀌고 다른 위젯은 그대로인지 본다 |
 
 목업은 production 배포(운영)에는 들어가지 않는다. `vite.config.ts` 가 `--mode mock` 이거나 Vercel preview 배포일 때만
 `VITE_MOCK` 을 켜고, `main.tsx` 는 그때만 목업 코드를 불러온다. 그 밖의 빌드에서는 목업 코드가 번들에서 통째로 빠진다.

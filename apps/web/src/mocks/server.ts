@@ -9,6 +9,7 @@
 //   error      조회가 실패한다 (일정 · 캘린더 502 FLOW_UNAVAILABLE, 소식 502 NEWS_UNAVAILABLE, 공지 · 점검 500)
 //   forbidden  조회가 403 이다 (재직자가 아닌 사람)
 //   slow       응답이 2.5초 걸린다
+//   crash      소식 하나의 날짜가 빠져 온다 — 소식 위젯만 안내로 바뀌고 홈의 다른 위젯은 그대로인지 본다
 //   readonly   쓰기 롤이 없는 사람 — 공지 · 점검 작성 버튼이 안 보인다. 허브 관리자도 아니다(서비스 관리 버튼이 없고 /admin 은 403)
 //   예) http://localhost:5173/?mock=slow,empty#/
 
@@ -21,7 +22,7 @@ import { mockMe } from './info'
 import { HttpError, bad, blank, done, ok, requireText, type Params, type Result } from './respond'
 import { findService, servicesRoute } from './services'
 
-type Scenario = 'empty' | 'error' | 'forbidden' | 'slow' | 'readonly'
+type Scenario = 'empty' | 'error' | 'forbidden' | 'slow' | 'readonly' | 'crash'
 const scenarios = new Set((new URLSearchParams(location.search).get('mock') ?? '').split(',').filter(Boolean) as Scenario[])
 
 // 새로 고침하면 처음 상태로 돌아간다
@@ -283,6 +284,8 @@ function hubRoute(method: string, path: string, params: Params, input: Record<st
     const all = empty ? [] : [...db.news].sort((a, b) => byText(b.date, a.date) || byText(b.id, a.id))
     const at = Number(rawCursor)
     const page: NewsPage = { total: all.length, items: all.slice(at, at + limit) }
+    // 날짜가 빠진 소식 — 소식 위젯이 그리다 던진다
+    if (scenarios.has('crash') && page.items[0]) page.items[0] = { ...page.items[0], date: null as unknown as string }
     if (at + limit < all.length) page.nextCursor = String(at + limit)
     return ok(page, '소식 조회 성공')
   }
@@ -362,5 +365,5 @@ export function installMockApi() {
   hub.defaults.adapter = adapterFor(hubRoute)
   auth.defaults.adapter = adapterFor(authRoute)
   const on = [...scenarios].join(', ') || '기본'
-  apiLog.hint(`목업 API 로 엽니다 (상황: ${on}). 주소에 ?mock=empty · error · forbidden · slow · readonly 를 붙여 바꿀 수 있습니다.`)
+  apiLog.hint(`목업 API 로 엽니다 (상황: ${on}). 주소에 ?mock=empty · error · forbidden · slow · readonly · crash 를 붙여 바꿀 수 있습니다.`)
 }

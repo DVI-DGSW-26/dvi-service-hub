@@ -8,6 +8,7 @@ import type { LongPress } from '../hooks/useLongPress'
 import { STACK_CELLS } from '../lib/stackLayout'
 import type { Item, WidgetSize } from '../lib/widgetLayout'
 import { GALLERY, text, type WidgetContext, type WidgetDef } from '../lib/widgetDef'
+import { WidgetBoundary } from './WidgetBoundary'
 
 /**
  * react-grid-layout 이 칸마다 복제해 넣는 것(className · style · ref · 끌기 마우스 · 터치 핸들러 · 크기 손잡이 children)을 받아
@@ -80,7 +81,7 @@ export function WidgetCell({ c, index, list, stack, overlay, def, size, editing,
     >
       <div className="widget-body relative h-full">
         <div inert={editing} className="h-full">
-          {def.render({ ...ctx, size, stack })}
+          <WidgetBoundary name={name}>{def.render({ ...ctx, size, stack })}</WidgetBoundary>
         </div>
         {/* 빼기는 다시 넣을 갤러리가 있을 때만(GALLERY) */}
         {editing && GALLERY && (
