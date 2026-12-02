@@ -51,7 +51,7 @@ function Tile({ service: s, named, bare = false }: { service: Service; named: bo
         rel="noreferrer"
         aria-label={`${s.name} ${t.common.newTab}`}
         title={s.name}
-        className={`flex h-full flex-col items-center justify-center rounded-2xl transition-[background-color,scale] duration-200 active:scale-95 ${
+        className={`flex h-full flex-col items-center justify-center rounded-2xl transition-[background-color,scale] duration-200 active:scale-95 dv:rounded-lg ${
           bare ? 'gap-1.5 hover:bg-subtle' : 'gap-1 bg-subtle ring-1 ring-line hover:bg-raised'
         }`}
       >
@@ -78,8 +78,8 @@ export function SystemsPanel({ loading = false, services, stack, className = '' 
   // 아주 작은 칸 — 제목 없이 로고만: 1×1 하나, 1×2 둘(세로), 4×1 넷(가로)
   if (isMini(stack)) {
     return (
-      <section aria-label={t.home.systems.title} className={`glass flex flex-col rounded-3xl p-2 ${className}`}>
-        {loading ? <Skeleton className="w-full flex-1 rounded-2xl" /> : tiles}
+      <section aria-label={t.home.systems.title} className={`glass flex flex-col rounded-3xl p-2 dv:rounded-xl ${className}`}>
+        {loading ? <Skeleton className="w-full flex-1 rounded-2xl dv:rounded-lg" /> : tiles}
       </section>
     )
   }
@@ -88,9 +88,9 @@ export function SystemsPanel({ loading = false, services, stack, className = '' 
   if (stack === 's' || stack === 'w') {
     return (
       <SmallPanel title={t.home.systems.title} icon={LayoutGrid} className={className}>
-        {loading ? <Skeleton className="h-20 w-full" /> : services.length ? tiles : <p className="text-[13px] text-muted break-keep">{t.home.systems.noAccess}</p>}
+        {loading ? <Skeleton className="h-20 w-full" /> : services.length ? tiles : <p className="text-[13px] text-muted break-keep dv:text-xs">{t.home.systems.noAccess}</p>}
         {stack === 'w' && (
-          <a href={hrefOf('systems')} className="mt-2 text-[13px] font-semibold text-accent">
+          <a href={hrefOf('systems')} className="mt-2 text-[13px] font-semibold text-accent dv:text-sm">
             {f(t.home.systems.mobileAll, { count: services.length })}
           </a>
         )}
@@ -121,7 +121,7 @@ export function SystemsPanel({ loading = false, services, stack, className = '' 
           ))}
         </ul>
       ) : services.length === 0 ? (
-        <div className="grid flex-1 place-items-center rounded-2xl border border-dashed border-line px-4 py-12 text-center">
+        <div className="grid flex-1 place-items-center rounded-2xl border border-dashed border-line px-4 py-12 text-center dv:rounded-lg dv:py-10">
           {/* 권한으로 모두 걸러진 경우 — 권한 요청 쪽으로 안내한다 */}
           <p className="text-sm text-muted">
             {t.home.systems.noAccess}

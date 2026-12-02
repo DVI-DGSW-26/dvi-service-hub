@@ -5,7 +5,7 @@ import { fromIso, toIso } from '@/shared/lib'
 import { longToday, shortDate, toMinutes } from '@/shared/format'
 import { scheduleQueries } from '../api/queries'
 import type { ScheduleItem } from '@/shared/types'
-import { SearchBox, Modal, SourceTag, Skeleton } from '@/shared/ui'
+import { DV_MODAL_EYEBROW, DV_MODAL_HEAD, DV_MODAL_TITLE, SearchBox, Modal, SourceTag, Skeleton } from '@/shared/ui'
 import { statusOf } from '../lib/status'
 import { NowGuide, ScheduleRow } from './ScheduleRow'
 
@@ -75,16 +75,16 @@ export function TodayModal({ items, now, date, open, onClose }: TodayModalProps)
 
   return (
     <Modal open={open} onClose={onClose} labelledBy={titleId} wide className="lg:h-[70dvh]">
-      <div className="flex flex-none flex-wrap items-end justify-between gap-4 border-b border-line p-6 pr-16 sm:p-8 sm:pr-20">
+      <div className={`flex flex-none flex-wrap items-end justify-between gap-4 border-b border-line p-6 pr-16 sm:p-8 sm:pr-20 ${DV_MODAL_HEAD}`}>
         <div className="min-w-0">
-          <p className="text-[15px] font-semibold text-accent">{longToday(isToday || q ? date : fromIso(selected.date), lang)}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-2.5">
-            <h2 id={titleId} className="text-[clamp(22px,2.4vw,28px)]/[1.3] font-bold tracking-[-0.025em]">
+          <p className={`text-[15px] font-semibold text-accent ${DV_MODAL_EYEBROW}`}>{longToday(isToday || q ? date : fromIso(selected.date), lang)}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2.5 dv:mt-1 dv:gap-2">
+            <h2 id={titleId} className={`text-[clamp(22px,2.4vw,28px)]/[1.3] font-bold tracking-[-0.025em] ${DV_MODAL_TITLE} dv:mt-0`}>
               {heading}
             </h2>
             <SourceTag>{t.schedule.source}</SourceTag>
           </div>
-          <p className="mt-1.5 text-base text-muted" aria-live="polite">
+          <p className="mt-1.5 text-base text-muted dv:mt-1 dv:text-sm" aria-live="polite">
             {q
               ? rich(t.schedule.found, { found: bold(count(found)) })
               : isToday
@@ -97,7 +97,7 @@ export function TodayModal({ items, now, date, open, onClose }: TodayModalProps)
           onChange={setQuery}
           label={t.schedule.searchTitle}
           placeholder={t.schedule.searchPlaceholder}
-          className="w-full sm:w-80"
+          className="w-full sm:w-80 dv:sm:w-72"
         />
       </div>
 
@@ -116,17 +116,17 @@ export function TodayModal({ items, now, date, open, onClose }: TodayModalProps)
                       setQuery('')
                     }}
                     aria-current={active ? 'date' : undefined}
-                    className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left transition-[background-color,color,scale] duration-150 active:scale-[0.98] ${
-                      active ? 'bg-accent-fill text-white' : 'hover:bg-subtle'
+                    className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left transition-[background-color,color,scale] duration-150 active:scale-[0.98] dv:rounded-lg dv:px-3 ${
+                      active ? 'bg-accent-fill text-white dv:bg-brand dv:text-on-brand dv:shadow-md' : 'hover:bg-subtle'
                     }`}
                   >
                     <span className="min-w-0">
-                      <span className="block text-[15px] font-bold whitespace-nowrap">{dayLabel(i, d.date)}</span>
+                      <span className="block text-[15px] font-bold whitespace-nowrap dv:text-sm dv:font-semibold">{dayLabel(i, d.date)}</span>
                       {i < 2 && d.date && (
-                        <span className={`block text-[13px] whitespace-nowrap ${active ? 'text-white/80' : 'text-muted'}`}>{shortDate(d.date, lang)}</span>
+                        <span className={`block text-[13px] whitespace-nowrap dv:text-xs ${active ? 'text-white/80' : 'text-muted'}`}>{shortDate(d.date, lang)}</span>
                       )}
                     </span>
-                    <span className={`text-sm font-semibold whitespace-nowrap tabular-nums ${active ? 'text-white/90' : 'text-muted'}`}>
+                    <span className={`text-sm font-semibold whitespace-nowrap tabular-nums dv:text-xs dv:font-medium ${active ? 'text-white/90' : 'text-muted'}`}>
                       {d.items.length ? count(d.items.length) : t.schedule.none}
                     </span>
                   </button>
@@ -161,7 +161,7 @@ export function TodayModal({ items, now, date, open, onClose }: TodayModalProps)
               ) : (
                 <div className="py-16 text-center">
                   <p className="text-base font-semibold">{f(t.schedule.noResults, { query: query.trim() })}</p>
-                  <p className="mt-1 text-[15px] text-muted">{t.schedule.noResultsHint}</p>
+                  <p className="mt-1 text-[15px] text-muted dv:text-sm">{t.schedule.noResultsHint}</p>
                 </div>
               )
             ) : (
@@ -176,7 +176,7 @@ export function TodayModal({ items, now, date, open, onClose }: TodayModalProps)
                     </DaySection>
                   ))
                 ) : (
-                  <p className="py-16 text-center text-base text-muted">{t.schedule.emptyDay}</p>
+                  <p className="py-16 text-center text-base text-muted dv:py-10 dv:text-sm dv:text-fg-subtle">{t.schedule.emptyDay}</p>
                 )}
               </>
             )}
@@ -191,7 +191,7 @@ export function TodayModal({ items, now, date, open, onClose }: TodayModalProps)
 function DaySection({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section aria-label={label} className="mb-5 last:mb-0">
-      <h3 className="sticky top-0 z-10 mb-2 rounded-lg bg-[var(--glass-solid)] px-3 py-1.5 text-sm font-bold text-muted">{label}</h3>
+      <h3 className="sticky top-0 z-10 mb-2 rounded-lg bg-[var(--glass-solid)] px-3 py-1.5 text-sm font-bold text-muted dv:bg-surface-2 dv:text-xs dv:font-semibold">{label}</h3>
       <ol className="space-y-1.5">{children}</ol>
     </section>
   )

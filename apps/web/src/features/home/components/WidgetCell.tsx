@@ -2,6 +2,7 @@ import { Minus } from 'lucide-react'
 import type { HTMLAttributes, KeyboardEvent, ReactNode, Ref } from 'react'
 import { DecorMenu, type Decor } from '@/features/decor'
 import { useI18n } from '@/shared/i18n'
+import { DV_BUTTON, DV_SIZE } from '@/shared/ui'
 import type { StackSize } from '@/shared/widget'
 import type { LongPress } from '../hooks/useLongPress'
 import { STACK_CELLS } from '../lib/stackLayout'
@@ -60,7 +61,7 @@ export function WidgetCell({ c, index, list, stack, overlay, def, size, editing,
             })
           : style
       }
-      className={`${className} rounded-3xl ${editing || stack ? 'cursor-grab touch-manipulation select-none [-webkit-touch-callout:none]' : ''}`}
+      className={`${className} rounded-3xl dv:rounded-xl ${editing || stack ? 'cursor-grab touch-manipulation select-none [-webkit-touch-callout:none]' : ''}`}
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 편집 중에는 위젯에 초점을 두고 화살표로 옮긴다
       tabIndex={editing ? 0 : undefined}
       aria-label={editing ? f(stack ? t.widgets.positionStack : GALLERY ? t.widgets.position : t.widgets.positionMove, { name, index: index + 1, total: list.length }) : undefined}
@@ -98,7 +99,7 @@ export function WidgetCell({ c, index, list, stack, overlay, def, size, editing,
             <DecorMenu
               kind={def.decor}
               decor={decor}
-              className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-raised px-3.5 text-sm font-semibold text-fg shadow-[0_2px_8px_oklch(0_0_0/0.18)] ring-1 ring-line active:scale-95"
+              className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-raised px-3.5 text-sm font-semibold text-fg shadow-[0_2px_8px_oklch(0_0_0/0.18)] ring-1 ring-line active:scale-95 ${DV_SIZE.sm} ${DV_BUTTON.secondary} dv:shadow-sm`}
             />
           </div>
         )}

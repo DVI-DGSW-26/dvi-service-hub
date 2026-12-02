@@ -39,7 +39,7 @@ export function PopoverPanel({ label, onClose, className = '', children }: { lab
         const r = e.currentTarget.getBoundingClientRect()
         if (sheet && e.target === e.currentTarget && e.clientY < r.top) onClose()
       }}
-      className={`popover-panel glass-strong animate-materialize absolute top-full right-0 z-50 mt-2 origin-top-right overflow-hidden rounded-2xl text-fg ${className} max-sm:fixed max-sm:inset-x-3 max-sm:top-[84px] max-sm:mt-0 max-sm:w-auto max-sm:origin-top`}
+      className={`popover-panel glass-strong animate-materialize absolute top-full right-0 z-50 mt-2 origin-top-right overflow-hidden rounded-2xl text-fg dv:rounded-xl dv:shadow-lg ${className} max-sm:fixed max-sm:inset-x-3 max-sm:top-[84px] max-sm:mt-0 max-sm:w-auto max-sm:origin-top`}
     >
       {/* 시트 손잡이 — 여기서는 어느 방향으로 움직여도 시트를 끈다 */}
       {sheet && (
@@ -52,6 +52,6 @@ export function PopoverPanel({ label, onClose, className = '', children }: { lab
   )
 }
 
-/** 상단 바 · 메뉴의 아이콘 버튼 */
+/** 상단 바 · 메뉴의 아이콘 버튼. 디비전은 40×40 · 8px 모서리 · 아이콘 24px 의 Ghost 버튼(PDF 6.2 · 7.4) */
 export const ICON_BUTTON =
-  'relative grid size-10 cursor-pointer place-items-center rounded-xl text-muted transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-95'
+  'relative grid size-10 cursor-pointer place-items-center rounded-xl text-muted transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-95 dv:rounded-lg dv:[&>svg]:size-6'

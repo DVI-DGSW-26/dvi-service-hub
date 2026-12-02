@@ -9,6 +9,8 @@
 @import './styles/widgets/stack.css';
 @import './styles/widgets/grid.css';
 @import './styles/layout.css';
+/* 디비전 디자인(<html data-design='dvision'>) — 토큰 다시 연결 · dv: 변형. 클래식에는 걸리지 않는다. 맨 끝이라 같은 레이어에서 이긴다 */
+@import './styles/dvision.css';
 
 /* dark: 는 시스템 설정이 아니라 <html data-theme> 를 따른다 */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));

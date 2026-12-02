@@ -17,7 +17,7 @@ export function HomeSkeleton({ layout, defs }: { layout: WidgetLayout; defs: Wid
           if (!def) return null
           const [w, h] = STACK_CELLS[stackSizeOf(def.stack ?? ['m'], layout.narrow.sizes[c.i])]
           return (
-            <div key={c.i} style={{ gridColumn: `span ${w}`, gridRow: `span ${h}` }} className="glass flex min-w-0 flex-col gap-3 rounded-3xl p-4">
+            <div key={c.i} style={{ gridColumn: `span ${w}`, gridRow: `span ${h}` }} className="glass flex min-w-0 flex-col gap-3 rounded-3xl p-4 dv:rounded-xl">
               {h > 1 && (
                 <div className="flex items-center gap-2.5">
                   <Skeleton className="size-9 flex-none" />

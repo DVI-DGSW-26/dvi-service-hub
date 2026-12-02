@@ -9,7 +9,7 @@ import { isMini, type StackSize } from '@/shared/widget'
 import { calendarQueries } from '../api/queries'
 import { useCanWrite } from '@/features/systems'
 import type { CalendarEvent } from '@/shared/types'
-import { CountTag, MiniPanel, Panel, SMALL_BODY, SmallPanel, SourceTag, LoadError, Skeleton } from '@/shared/ui'
+import { CountTag, DV_BUTTON, DV_CHIP, DV_SIZE, DV_TONE, MiniPanel, Panel, SMALL_BODY, SmallPanel, SourceTag, LoadError, Skeleton } from '@/shared/ui'
 import { DayDot, EventDot, MonthGrid, WeekdayRow } from './MonthGrid'
 
 // 첫 화면 번들에서 빼고 한가할 때 미리 받는다 — 처음 누를 때 받고 기다리느라 늦게 열렸다
@@ -56,8 +56,8 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
             className="-mx-1.5 flex w-[calc(100%+0.75rem)] min-w-0 cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1.5 text-left transition-colors hover:bg-subtle"
           >
             <EventDot event={e} className="size-2.5 flex-none" />
-            <span className="min-w-0 truncate text-[15px] font-semibold">{title(e.title)}</span>
-            <span className="ml-auto flex-none text-[13px] text-muted">{e.date <= today ? t.calendar.today : shortDate(e.date, lang)}</span>
+            <span className="min-w-0 truncate text-[15px] font-semibold dv:text-sm dv:font-medium">{title(e.title)}</span>
+            <span className="ml-auto flex-none text-[13px] text-muted dv:text-xs">{e.date <= today ? t.calendar.today : shortDate(e.date, lang)}</span>
           </button>
         </li>
       ))}
@@ -94,8 +94,8 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
       <SmallPanel title={t.calendar.title} icon={CalendarHeart} className={className}>
         <div className="flex min-h-0 flex-1 gap-4">
           <button type="button" onClick={() => openAt(today)} aria-haspopup="dialog" aria-label={t.calendar.expand} className={`${SMALL_BODY} flex-none`}>
-            <span className="text-[13px] font-bold text-accent">{dtf(locale, { weekday: 'long' }).format(now)}</span>
-            <span className="text-[34px]/none font-bold tracking-[-0.03em] tabular-nums">{now.getDate()}</span>
+            <span className="text-[13px] font-bold text-accent dv:text-xs dv:font-semibold">{dtf(locale, { weekday: 'long' }).format(now)}</span>
+            <span className="text-[34px]/none font-bold tracking-[-0.03em] tabular-nums dv:text-3xl/none dv:tracking-normal">{now.getDate()}</span>
           </button>
           <div className="flex min-w-0 flex-1 flex-col border-l border-line pl-4">
             {loading ? <Skeleton className="h-16 w-full" /> : error ? <LoadError error={error} className="text-sm" /> : upcoming}
@@ -111,8 +111,8 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
     return (
       <SmallPanel title={t.calendar.title} icon={CalendarHeart} className={className}>
         <button type="button" onClick={() => openAt(next && next.date > today ? next.date : today)} aria-haspopup="dialog" aria-label={t.calendar.expand} className={SMALL_BODY}>
-          <span className="text-[13px] font-bold text-accent">{dtf(locale, { weekday: 'long' }).format(now)}</span>
-          <span className="text-[34px]/none font-bold tracking-[-0.03em] tabular-nums">{now.getDate()}</span>
+          <span className="text-[13px] font-bold text-accent dv:text-xs dv:font-semibold">{dtf(locale, { weekday: 'long' }).format(now)}</span>
+          <span className="text-[34px]/none font-bold tracking-[-0.03em] tabular-nums dv:text-3xl/none dv:tracking-normal">{now.getDate()}</span>
           <span className="mt-auto w-full pt-3">
             {loading ? (
               <Skeleton className="h-9 w-full" />
@@ -124,13 +124,13 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
                   <EventDot event={next} className="size-2 flex-none" />
                   <span className="truncate text-sm font-semibold">{title(next.title)}</span>
                 </span>
-                <span className="block text-[13px] text-muted">
+                <span className="block text-[13px] text-muted dv:text-xs">
                   {next.date <= today ? t.calendar.today : shortDate(next.date, lang)}
                   {later.length > 0 && ` · ${f(t.calendar.later, { count: later.length })}`}
                 </span>
               </>
             ) : (
-              <span className="block text-[13px] text-muted break-keep">{events.length ? t.calendar.noneLeft : t.calendar.monthEmpty}</span>
+              <span className="block text-[13px] text-muted break-keep dv:text-xs">{events.length ? t.calendar.noneLeft : t.calendar.monthEmpty}</span>
             )}
           </span>
         </button>
@@ -139,10 +139,11 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
     )
   }
 
+  // 디비전 — 카드 제목 줄의 Small 버튼(PDF 7.7) · 아이콘만 있는 Ghost 버튼
   const composeButton =
-    'flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold text-accent transition-colors hover:bg-accent-soft'
+    `flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold text-accent transition-colors hover:bg-accent-soft ${DV_SIZE.sm} dv:text-brand-fg dv:hover:bg-surface-2`
   const iconButton =
-    'grid size-9 cursor-pointer place-items-center rounded-xl text-muted transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-90'
+    `grid size-9 cursor-pointer place-items-center rounded-xl text-muted transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-90 dv:rounded-md ${DV_BUTTON.ghost}`
 
   return (
     <Panel
@@ -197,12 +198,12 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
                   onClick={() => openAt(next.date < today ? today : next.date)}
                   className="-mx-1.5 flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1.5 py-0.5 text-left transition-colors hover:bg-subtle"
                 >
-                  <span className="flex-none text-[13px] font-semibold text-muted">{t.calendar.upNext}</span>
+                  <span className="flex-none text-[13px] font-semibold text-muted dv:text-xs dv:font-medium">{t.calendar.upNext}</span>
                   <EventDot event={next} className="size-2.5" />
-                  <span className="min-w-0 truncate text-[15px] font-semibold">{title(next.title)}</span>
-                  <span className="ml-auto flex-none text-[13px] text-muted">{next.date <= today ? t.calendar.today : shortDate(next.date, lang)}</span>
+                  <span className="min-w-0 truncate text-[15px] font-semibold dv:text-sm dv:font-medium">{title(next.title)}</span>
+                  <span className="ml-auto flex-none text-[13px] text-muted dv:text-xs">{next.date <= today ? t.calendar.today : shortDate(next.date, lang)}</span>
                   {later.length > 0 && (
-                    <span className="flex-none rounded-full bg-subtle px-2 py-0.5 text-xs font-semibold text-muted ring-1 ring-line">
+                    <span className={`flex-none rounded-full bg-subtle px-2 py-0.5 text-xs font-semibold text-muted ring-1 ring-line ${DV_CHIP} ${DV_TONE.neutral}`}>
                       {f(t.calendar.later, { count: later.length })}
                     </span>
                   )}
@@ -244,9 +245,9 @@ function WeekStrip({ events, now, today, onSelect }: { events: CalendarEvent[]; 
             type="button"
             onClick={() => onSelect(iso)}
             aria-label={[longToday(d, lang), items.length ? f(t.calendar.dayCount, { count: items.length }) : ''].filter(Boolean).join(', ')}
-            className="flex cursor-pointer flex-col items-center gap-0.5 rounded-xl py-1 transition-colors hover:bg-subtle"
+            className="flex cursor-pointer flex-col items-center gap-0.5 rounded-xl py-1 transition-colors hover:bg-subtle dv:rounded-lg"
           >
-            <span className={`grid size-8 place-items-center rounded-full text-sm font-semibold tabular-nums ${iso === today ? 'bg-accent-fill text-white' : d.getDay() === 0 ? 'text-danger' : ''}`}>
+            <span className={`grid size-8 place-items-center rounded-full text-sm font-semibold tabular-nums ${iso === today ? 'bg-accent-fill text-white dv:bg-brand dv:text-on-brand' : d.getDay() === 0 ? 'text-danger' : ''}`}>
               {d.getDate()}
             </span>
             <span className="flex h-1.5" aria-hidden="true">

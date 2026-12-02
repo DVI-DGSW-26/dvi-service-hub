@@ -10,7 +10,7 @@ export function NewsThumb({ item, large = false, className = '' }: { item: NewsI
   return src ? (
     <img src={src} alt="" loading="lazy" className={`bg-subtle object-cover ${className}`} />
   ) : (
-    <div className={`grid place-items-center bg-accent-soft text-accent ring-1 ring-line ${className}`} aria-hidden="true">
+    <div className={`grid place-items-center bg-accent-soft text-accent ring-1 ring-line dv:bg-surface-2 dv:text-fg-subtle ${className}`} aria-hidden="true">
       <Presentation className="size-9" strokeWidth={1.6} />
     </div>
   )

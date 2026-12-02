@@ -3,24 +3,45 @@ import { Activity, Suspense, useEffect, useRef, useState, type MouseEvent } from
 import { flushSync } from 'react-dom'
 import { useServices, canSee, LazySystemsPage } from '@/features/systems'
 import { AppUpdate } from '@/features/app-release'
-import { GooFilter, Sidebar, EditTabBar, SwipePeek, TabBar, TopBar } from '@/features/shell'
+import { DvSidebar, GooFilter, Sidebar, EditTabBar, SwipePeek, TabBar, TopBar } from '@/features/shell'
 import { DecorAdjust, Wallpaper, useDecor } from '@/features/decor'
 import { EditDock, WidgetEditBar, GALLERY, visibleWidgets, useWidgetLayout, HomePage, HomeSkeleton } from '@/features/home'
 import { hrefOf, useHashRoute, useMedia, type Page } from '@/shared/hooks'
 import { BOARD, EASE } from '@/shared/constants'
 import { usePortalTheme } from '@/features/theme'
 import { useI18n } from '@/shared/i18n'
-import { KEYS, readPref, writePref, motionOff } from '@/shared/lib'
+import { KEYS, readPref, writePref, motionOff, useDesign } from '@/shared/lib'
 import { LazyAccountPage, accountQueries } from '@/features/account'
 // 홈만 첫 번들에 — 나머지 화면은 처음 갈 때 받는다(Lazy*)
 import { LazyInfoPage } from '@/features/info'
 import { useAppStart, usePageIn } from './useAppStart'
 
+/**
+ * 디비전 디자인의 셸 여백 — 사이드바(화면 높이 전체, w-64 · 접힘 w-18)에 붙은 오른쪽 열. 헤더는 열 맨 위에 붙고 본문(canvas)이 p-6(휴대폰 p-4).
+ * PDF 6.1 은 main 만 스크롤하지만 허브는 문서 스크롤에 기대는 것(상단 바 data-scrolled · 당겨서 새로 고침 · 옆 탭 미리 보기 · 홈 board-fit)이 있어
+ * 문서 스크롤을 그대로 두고 헤더를 sticky 로 붙인다(PDF 9장 B)
+ */
+const dvShell = (gallery: boolean, collapsed: boolean) =>
+  `flex min-h-dvh flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0 ${gallery ? 'lg:pl-[408px]' : collapsed ? 'lg:pl-18' : 'lg:pl-64'}`
+/** 편집 독을 본문 가운데에 두는 사이드바 폭(px). 디비전 폭은 rem 이라(넓은 화면 루트 17px) 그때의 루트 글자 크기로 바꾼다 */
+const dvSide = (collapsed: boolean) => (collapsed ? 4.5 : 16) * parseFloat(getComputedStyle(document.documentElement).fontSize)
+/** 앱 새 버전 알림 띠. 디비전은 헤더가 열 끝까지 붙어 있어 띠만 본문 여백 안으로 넣는다 */
+function ShellUpdate({ dv }: { dv: boolean }) {
+  if (!dv) return <AppUpdate />
+  return (
+    <div className="px-4 empty:hidden md:px-6">
+      <AppUpdate />
+    </div>
+  )
+}
 
 export default function App() {
   const { t } = useI18n()
   const route = useHashRoute()
   const theme = usePortalTheme()
+  const dv = useDesign() === 'dvision'
+  // 디비전 사이드바는 마크업이 달라 따로 그린다 — 메뉴 · 접기 상태 · 핸들러는 같다
+  const SideNav = dv ? DvSidebar : Sidebar
   // 받는 중이면 스켈레톤 · 받은 뒤 null 이면 로그인 정보 없음
   const meQuery = useQuery(accountQueries.me())
   const me = meQuery.data ?? null
@@ -125,7 +146,7 @@ export default function App() {
           onUndo={widgets.canUndo ? widgets.undo : undefined}
           onReset={GALLERY ? undefined : widgets.reset}
           onDone={stopEditing}
-          side={gallery ? 408 : collapsed ? 104 : 276}
+          side={gallery ? 408 : dv ? dvSide(collapsed) : collapsed ? 104 : 276}
         />
       )}
 
@@ -133,7 +154,7 @@ export default function App() {
       {gallery ? (
         <WidgetEditBar layout={widgets} defs={visible} />
       ) : (
-        <Sidebar page={route.page} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+        <SideNav page={route.page} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
       )}
 
       {/* 사이드바(왼쪽 12px + 너비) 만큼 비우고 나머지 폭을 모두 쓴다 */}
@@ -141,7 +162,7 @@ export default function App() {
         ref={shellRef}
         // 홈은 넓고 높은 화면에서 화면 높이에 딱 맞춘다 — 위젯 한 페이지가 스크롤 없이 한 장
         // 아래 여백은 탭 바(0.75rem + inset 위, 높이 4.5rem)를 비운다 — 앱은 내비 바 뒤까지 그려 inset 이 있다(S26 3버튼 48px)
-        className={`flex min-h-dvh flex-col px-3 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-4 lg:pr-4 lg:pb-4 ${gallery ? 'lg:pl-[408px]' : collapsed ? 'lg:pl-[104px]' : 'lg:pl-[276px]'} ${home ? 'board-fit:h-dvh' : ''}`}
+        className={`${dv ? dvShell(gallery, collapsed) : `flex min-h-dvh flex-col px-3 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-4 lg:pr-4 lg:pb-4 ${gallery ? 'lg:pl-[408px]' : collapsed ? 'lg:pl-[104px]' : 'lg:pl-[276px]'}`} ${home ? 'board-fit:h-dvh' : ''}`}
       >
         {/* 편집 중에는 상단 바도 고칠 수 있고, 끝에 '완료'가 들어온다 */}
         <TopBar
@@ -156,10 +177,10 @@ export default function App() {
           editing={editing}
         />
 
-        <AppUpdate />
+        <ShellUpdate dv={dv} />
 
         {/* 화면을 옮기면 옮긴 방향에서 밀려 들어온다(usePageIn) */}
-        <main ref={mainRef} id="main" tabIndex={-1} className={`flex-1 pt-5 outline-none ${home ? 'flex flex-col board-fit:min-h-0' : ''} ${adjusting === 'wallpaper' ? 'invisible' : ''}`} data-adjust={adjusting ?? undefined} {...endOnEmpty}>
+        <main ref={mainRef} id="main" tabIndex={-1} className={`flex-1 outline-none ${dv ? 'p-4 md:p-6' : 'pt-5'} ${home ? 'flex flex-col board-fit:min-h-0' : ''} ${adjusting === 'wallpaper' ? 'invisible' : ''}`} data-adjust={adjusting ?? undefined} {...endOnEmpty}>
           <SwipePeek page={route.page} render={(p) => screen(p, true)} />
           <Suspense>
             {/* 홈은 떠나도 숨겨 둔다 — 돌아올 때 위젯을 처음부터 다시 그리면 휴대폰에서 끊긴다 */}
@@ -180,7 +201,7 @@ export default function App() {
         </main>
 
         {/* 휴대폰은 앱처럼 바닥글 없이 — 탭 바가 화면 끝이다 */}
-        <footer className={`px-1 pt-8 text-xs text-muted max-sm:hidden ${home ? 'board-fit:hidden' : ''}`}>© DVISION · DVI Portal</footer>
+        <footer className={`${dv ? 'px-6 pb-6 text-fg-subtle' : 'px-1 pt-8 text-muted'} text-xs max-sm:hidden ${home ? 'board-fit:hidden' : ''}`}>© DVISION · DVI Portal</footer>
       </div>
 
       {!editing ? <TabBar page={route.page} /> : !board && !adjusting && !picking && <EditTabBar decor={decor} onReset={widgets.reset} onDone={stopEditing} />}

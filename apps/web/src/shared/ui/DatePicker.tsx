@@ -4,6 +4,7 @@ import { useI18n } from '@/shared/i18n'
 import { addMonths, fromIso, inMonth, monthOf, monthTitle, monthWeeks, toIso, weekdayNames, dtf } from '@/shared/lib'
 import { controlClass } from './Field'
 import { PickerPopover } from './PickerPopover'
+import { DV_BUTTON } from './dv'
 
 interface DatePickerProps {
   /** YYYY-MM-DD, 비어 있으면 '' */
@@ -66,7 +67,7 @@ export function DatePicker({ value, onChange, label, invalid = false }: DatePick
 
   const format = (iso: string) =>
     dtf(locale, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }).format(fromIso(iso))
-  const arrow = 'grid size-9 cursor-pointer place-items-center rounded-xl text-muted transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-90'
+  const arrow = `grid size-9 cursor-pointer place-items-center rounded-xl text-muted transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-90 dv:rounded-md ${DV_BUTTON.ghost}`
 
   return (
     <>
@@ -81,8 +82,8 @@ export function DatePicker({ value, onChange, label, invalid = false }: DatePick
         aria-invalid={invalid || undefined}
         className={`${controlClass} flex cursor-pointer items-center justify-between gap-2 text-left`}
       >
-        <span className={value ? '' : 'text-muted'}>{value ? format(value) : t.common.picker.date}</span>
-        <CalendarDays className="size-[18px] flex-none text-muted" aria-hidden="true" />
+        <span className={value ? '' : 'text-muted dv:text-fg-subtle'}>{value ? format(value) : t.common.picker.date}</span>
+        <CalendarDays className="size-[18px] flex-none text-muted dv:text-fg-subtle" aria-hidden="true" />
       </button>
 
       <PickerPopover open={open} anchor={anchor} onClose={close} label={label} className="w-[300px]">
@@ -90,7 +91,7 @@ export function DatePicker({ value, onChange, label, invalid = false }: DatePick
           <button type="button" onClick={() => shiftMonth(-1)} aria-label={t.calendar.prev} className={arrow}>
             <ChevronLeft className="size-[18px]" aria-hidden="true" />
           </button>
-          <p className="text-[15px] font-bold" aria-live="polite">
+          <p className="text-[15px] font-bold dv:text-sm dv:font-semibold" aria-live="polite">
             {monthTitle(view, locale)}
           </p>
           <button type="button" onClick={() => shiftMonth(1)} aria-label={t.calendar.next} className={arrow}>
@@ -123,9 +124,9 @@ export function DatePicker({ value, onChange, label, invalid = false }: DatePick
                   tabIndex={iso === focus ? 0 : -1}
                   aria-label={format(iso)}
                   aria-pressed={selected}
-                  className={`grid h-9 cursor-pointer place-items-center rounded-xl text-sm font-semibold tabular-nums transition-[background-color,color,scale] duration-150 active:scale-90 ${
+                  className={`grid h-9 cursor-pointer place-items-center rounded-xl text-sm font-semibold tabular-nums transition-[background-color,color,scale] duration-150 active:scale-90 dv:rounded-lg dv:font-medium ${
                     selected
-                      ? 'bg-accent-fill text-white'
+                      ? 'bg-accent-fill text-white dv:bg-brand dv:text-on-brand dv:font-semibold'
                       : iso === today
                         ? 'text-accent ring-1 ring-accent ring-inset hover:bg-accent-soft'
                         : `hover:bg-subtle ${own ? (date.getDay() === 0 ? 'text-danger' : '') : 'text-muted opacity-50'}`
@@ -141,7 +142,7 @@ export function DatePicker({ value, onChange, label, invalid = false }: DatePick
           <button
             type="button"
             onClick={() => pick(today)}
-            className="cursor-pointer rounded-lg px-2.5 py-1 text-sm font-semibold text-accent transition-colors hover:bg-accent-soft"
+            className="cursor-pointer rounded-lg px-2.5 py-1 text-sm font-semibold text-accent transition-colors hover:bg-accent-soft dv:h-9 dv:rounded-md dv:px-3 dv:py-0 dv:text-xs dv:font-medium dv:text-brand-fg dv:hover:bg-surface-2"
           >
             {t.calendar.today}
           </button>

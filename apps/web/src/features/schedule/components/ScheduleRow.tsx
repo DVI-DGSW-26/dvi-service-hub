@@ -2,6 +2,7 @@ import { Check, Clock } from 'lucide-react'
 import { useI18n } from '@/shared/i18n'
 import { clockTime, duration, monthDay,  useTitle } from '@/shared/format'
 import type { ScheduleItem } from '@/shared/types'
+import { DV_CHIP, DV_TONE } from '@/shared/ui'
 import { endOf, startOf, statusOf, type ScheduleStatus } from '../lib/status'
 
 /**
@@ -11,23 +12,24 @@ import { endOf, startOf, statusOf, type ScheduleStatus } from '../lib/status'
  */
 function StatusBadge({ status }: { status: ScheduleStatus }) {
   const { t } = useI18n()
-  const base = 'inline-flex flex-none items-center gap-1.5 rounded-md px-2 py-0.5 text-[13px] whitespace-nowrap'
+  // 디비전은 PDF 7.9 상태 배지 — 진행 중은 live(-soft · 글자 · 테두리 + 앞 점), 예정 · 종일은 중립 칩, 끝남은 바탕 없이
+  const base = `inline-flex flex-none items-center gap-1.5 rounded-md px-2 py-0.5 text-[13px] whitespace-nowrap ${DV_CHIP}`
   if (status === 'now') {
     return (
-      <span className={`${base} gap-1 bg-live-fill font-bold text-white shadow-[0_2px_8px_-2px_var(--color-live-fill)]`}>
+      <span className={`${base} gap-1 bg-live-fill font-bold text-white shadow-[0_2px_8px_-2px_var(--color-live-fill)] dv:gap-1.5 dv:bg-live-soft dv:text-live dv:shadow-none dv:ring-1 dv:ring-live/40`}>
         <span className="relative grid size-1.5 place-items-center" aria-hidden="true">
-          <span className="absolute inset-0 animate-live rounded-full bg-white opacity-0 motion-reduce:hidden" />
-          <span className="size-1.5 rounded-full bg-white" />
+          <span className="absolute inset-0 animate-live rounded-full bg-white opacity-0 motion-reduce:hidden dv:bg-live-fill" />
+          <span className="size-1.5 rounded-full bg-white dv:bg-live-fill" />
         </span>
         {t.schedule.status.now}
       </span>
     )
   }
   if (status === 'upcoming' || status === 'allDay') {
-    return <span className={`${base} font-semibold text-fg/80 ring-1 ring-fg/20 ring-inset`}>{t.schedule.status[status]}</span>
+    return <span className={`${base} font-semibold text-fg/80 ring-1 ring-fg/20 ring-inset ${DV_TONE.neutral}`}>{t.schedule.status[status]}</span>
   }
   return (
-    <span className={`${base} font-medium text-muted`}>
+    <span className={`${base} font-medium text-muted dv:px-0 dv:text-fg-subtle`}>
       <Check className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
       {t.schedule.status.done}
     </span>
@@ -60,10 +62,10 @@ export function NowGuide({ items, now, date, compact = false, className = '' }: 
       : t.schedule.allDone
 
   return (
-    <p className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-2xl bg-accent-soft px-4 py-3 ${className}`} aria-live="polite">
-      <Clock className="size-5 flex-none text-accent" aria-hidden="true" />
-      <span className="text-base font-bold text-accent">{f(t.schedule.now, { time: clockTime(hhmm, lang) })}</span>
-      <span className="text-[15px] font-medium">{guide}</span>
+    <p className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-2xl bg-accent-soft px-4 py-3 dv:gap-x-2 dv:rounded-lg dv:bg-info-soft dv:ring-1 dv:ring-info-line ${className}`} aria-live="polite">
+      <Clock className="size-5 flex-none text-accent dv:size-[18px] dv:text-info-fg" aria-hidden="true" />
+      <span className="text-base font-bold text-accent dv:text-sm dv:font-semibold dv:text-info-fg">{f(t.schedule.now, { time: clockTime(hhmm, lang) })}</span>
+      <span className="text-[15px] font-medium dv:text-sm">{guide}</span>
     </p>
   )
 }
@@ -83,15 +85,15 @@ function TimeCell({ item: s }: { item: ScheduleItem }) {
     const multi = s.startDate && s.endDate && s.startDate !== s.endDate
     return (
       <>
-        <span className="block text-[17px] font-bold">{t.schedule.allDay}</span>
-        {multi && s.endDate && <span className="mt-0.5 block text-sm text-muted tabular-nums">~ {monthDay(s.endDate, lang)}</span>}
+        <span className="block text-[17px] font-bold dv:text-base dv:font-semibold">{t.schedule.allDay}</span>
+        {multi && s.endDate && <span className="mt-0.5 block text-sm text-muted tabular-nums dv:text-xs">~ {monthDay(s.endDate, lang)}</span>}
       </>
     )
   }
   return (
     <>
-      <span className="block text-[17px] font-bold tabular-nums">{s.start && clockTime(s.start, lang)}</span>
-      {s.end && <span className="mt-0.5 block text-sm text-muted tabular-nums">~ {clockTime(s.end, lang)}</span>}
+      <span className="block text-[17px] font-bold tabular-nums dv:text-base dv:font-semibold">{s.start && clockTime(s.start, lang)}</span>
+      {s.end && <span className="mt-0.5 block text-sm text-muted tabular-nums dv:text-xs">~ {clockTime(s.end, lang)}</span>}
     </>
   )
 }
@@ -107,7 +109,7 @@ export function ScheduleRow({ item: s, now, className = '' }: { item: ScheduleIt
   const st = statusOf(s, now)
   const done = st === 'done'
   return (
-    <li data-status={st} className={`flex items-center gap-3 rounded-2xl px-3 py-3 sm:gap-3.5 @max-[280px]:flex-wrap @max-[280px]:justify-between @max-[280px]:gap-y-1 ${ROW[st]} ${className}`}>
+    <li data-status={st} className={`flex items-center gap-3 rounded-2xl px-3 py-3 sm:gap-3.5 dv:rounded-lg @max-[280px]:flex-wrap @max-[280px]:justify-between @max-[280px]:gap-y-1 ${ROW[st]} ${className}`}>
       <span className={`w-[84px] flex-none sm:w-[92px] @max-[280px]:w-auto ${done ? 'text-muted' : st === 'now' ? 'text-live' : ''}`}>
         <TimeCell item={s} />
       </span>
@@ -117,7 +119,7 @@ export function ScheduleRow({ item: s, now, className = '' }: { item: ScheduleIt
         aria-hidden="true"
       />
       <span className="min-w-0 flex-1 @max-[280px]:order-last @max-[280px]:basis-full">
-        <span className={`block text-base break-keep ${done ? 'font-medium text-muted' : st === 'now' ? 'font-bold' : 'font-semibold'}`}>{title(s.title)}</span>
+        <span className={`block text-base break-keep dv:text-sm ${done ? 'font-medium text-muted' : st === 'now' ? 'font-bold dv:font-semibold' : 'font-semibold dv:font-medium'}`}>{title(s.title)}</span>
       </span>
       <StatusBadge status={st} />
     </li>

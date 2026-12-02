@@ -2,15 +2,16 @@ import { RotateCw } from 'lucide-react'
 import { useIsFetching, useQueryClient, type Query } from '@tanstack/react-query'
 import { isApiError } from '@/shared/api'
 import { useI18n } from '@/shared/i18n'
+import { DV_BUTTON, DV_SIZE } from './dv'
 
 /** 목록이 오기 전 자리를 잡아 두는 막대. 화면이 덜컹이지 않게 실제 높이와 맞춘다. */
 export function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded-xl bg-fg/[0.07] ${className}`} aria-hidden="true" />
+  return <div className={`animate-pulse rounded-xl bg-fg/[0.07] dv:rounded-lg dv:bg-surface-3 ${className}`} aria-hidden="true" />
 }
 
 /** 글줄 안에 들어가는 자리표시 (제목 · 숫자). 문단 안에도 넣을 수 있게 span 이다. */
 export function SkeletonText({ className = '' }: { className?: string }) {
-  return <span className={`inline-block animate-pulse rounded-md bg-fg/[0.07] align-middle ${className}`} aria-hidden="true" />
+  return <span className={`inline-block animate-pulse rounded-md bg-fg/[0.07] align-middle dv:bg-surface-3 ${className}`} aria-hidden="true" />
 }
 
 export function SkeletonList({ rows, className = 'h-12' }: { rows: number; className?: string }) {
@@ -47,7 +48,7 @@ export function LoadError({ error, message, className = 'justify-center py-6 tex
         type="button"
         onClick={() => void queryClient.refetchQueries({ type: 'active', predicate: failed })}
         disabled={retrying}
-        className="inline-flex h-7 flex-none cursor-pointer items-center gap-1 rounded-full bg-subtle px-2.5 text-xs font-semibold text-fg ring-1 ring-line transition-[background-color,scale] hover:bg-raised active:scale-95 disabled:cursor-default disabled:opacity-60"
+        className={`inline-flex h-7 flex-none cursor-pointer items-center gap-1 rounded-full bg-subtle px-2.5 text-xs font-semibold text-fg ring-1 ring-line transition-[background-color,scale] hover:bg-raised active:scale-95 disabled:cursor-default disabled:opacity-60 ${DV_SIZE.sm} ${DV_BUTTON.secondary}`}
       >
         <RotateCw className={`size-3 ${retrying ? 'animate-spin' : ''}`} aria-hidden="true" />
         {retrying ? t.common.retrying : t.common.retry}

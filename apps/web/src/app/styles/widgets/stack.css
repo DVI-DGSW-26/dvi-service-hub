@@ -86,3 +86,11 @@
   animation: none;
   opacity: 0;
 }
+
+/* 디비전 — 위젯 칸 모서리가 12px(rounded-xl)이라 놓일 자리 · 넘어가는 그림도 같게 */
+:root[data-design='dvision'] .stack-slot {
+  border-radius: 0.75rem;
+}
+:root[data-design='dvision']::view-transition-image-pair(.stack-widget) {
+  border-radius: 0.75rem;
+}

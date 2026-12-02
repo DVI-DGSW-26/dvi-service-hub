@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { useEffect,  useRef, type ReactNode } from 'react'
 import { useI18n } from '@/shared/i18n'
 import { useSheetDrag, useBackToClose, useScrollTrap } from './modalBehavior'
+import { DV_ICON_BUTTON } from './dv'
 interface ModalProps {
   open: boolean
   onClose: () => void
@@ -31,11 +32,12 @@ interface ModalProps {
  * full(캘린더 크게 보기)은 더 크게 — 한 달 칸마다 일정 이름을 보여 줘야 해서, Carbon Large(72%)면 1366 화면에서 이름이 두 글자만 남는다
  */
 const SIZE = {
-  normal: 'sm:w-[72vw] sm:max-h-[64dvh] lg:w-[50vw] xl:w-[42vw]',
-  wide: 'sm:w-[90vw] sm:max-h-[72dvh] lg:w-[72vw] xl:w-[60vw]',
+  normal: 'sm:w-[72vw] sm:max-h-[64dvh] lg:w-[50vw] xl:w-[42vw] dv:sm:w-[35rem] dv:sm:max-h-[calc(100dvh-4rem)]',
+  wide: 'sm:w-[90vw] sm:max-h-[72dvh] lg:w-[72vw] xl:w-[60vw] dv:sm:w-[45rem] dv:sm:max-h-[calc(100dvh-4rem)]',
   full: 'h-[90dvh] max-h-none sm:w-[96vw] lg:w-[92vw] 2xl:w-[84vw]',
-  compact: 'sm:w-[56vw] lg:w-[36vw] xl:w-[28vw]',
+  compact: 'sm:w-[56vw] lg:w-[36vw] xl:w-[28vw] dv:sm:w-[25rem]',
 }
+// 디비전(PDF 7.8)은 소 400 · 중 560 · 대 720px — 클래식의 화면 폭 % 대신. 캘린더 크게 보기(full)는 달력이라 그대로(9장 C)
 
 export function Modal({ open, onClose, labelledBy, wide = false, full = false, compact = false, className = '', children }: ModalProps) {
   const { t } = useI18n()
@@ -96,7 +98,7 @@ export function Modal({ open, onClose, labelledBy, wide = false, full = false, c
     >
       <div
         ref={panelRef}
-        className={`glass-strong @container relative flex max-h-[calc(100dvh-32px)] flex-col overflow-hidden rounded-3xl ${compact ? '' : 'max-sm:h-[85dvh] max-sm:max-h-none'} max-sm:w-full max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)] ${SIZE[full ? 'full' : wide ? 'wide' : compact ? 'compact' : 'normal']} ${className}`}
+        className={`glass-strong @container relative flex max-h-[calc(100dvh-32px)] flex-col overflow-hidden rounded-3xl ${compact ? '' : 'max-sm:h-[85dvh] max-sm:max-h-none'} max-sm:w-full max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)] dv:rounded-2xl dv:shadow-xl dv:max-sm:rounded-b-none ${SIZE[full ? 'full' : wide ? 'wide' : compact ? 'compact' : 'normal']} ${className}`}
       >
         {/*
           휴대폰 시트는 내용과 상관없이 늘 화면의 85% 높이다 — 손잡이 · 닫기 단추 · 아래 버튼 줄이 매번 같은 자리에 있고,
@@ -109,13 +111,13 @@ export function Modal({ open, onClose, labelledBy, wide = false, full = false, c
           data-sheet-handle
           className="absolute inset-x-16 top-0 z-[5] flex h-8 touch-none justify-center pt-2 sm:hidden"
         >
-          <span className="h-1.5 w-10 rounded-full bg-fg/25" />
+          <span className="h-1.5 w-10 rounded-full bg-fg/25 dv:bg-line-strong" />
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label={t.common.close}
-          className="absolute top-3 right-3 z-10 grid size-11 cursor-pointer place-items-center rounded-full bg-surface text-fg shadow-[0_2px_8px_oklch(0_0_0/0.15)] ring-1 ring-line transition-[background-color,scale] duration-150 hover:bg-raised active:scale-90"
+          className={`absolute top-3 right-3 z-10 grid size-11 cursor-pointer place-items-center rounded-full bg-surface text-fg shadow-[0_2px_8px_oklch(0_0_0/0.15)] ring-1 ring-line transition-[background-color,scale] duration-150 hover:bg-raised active:scale-90 dv:top-3.5 dv:right-4 ${DV_ICON_BUTTON}`}
         >
           <X className="size-5" aria-hidden="true" />
         </button>

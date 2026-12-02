@@ -200,3 +200,20 @@
     background-color: var(--glass-solid);
   }
 }
+
+/* 디비전(PDF 7.8) — 뒤 막은 흐림 없이 검정 40%(다크 60%), 휴대폰 시트 · 펼침 메뉴의 위 모서리는 16px */
+@layer components {
+  :root[data-design='dvision'] :is(.modal, .popover-panel)::backdrop {
+    background: rgb(0 0 0 / 0.4);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :root[data-design='dvision'][data-theme='dark'] :is(.modal, .popover-panel)::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+}
+@variant max-sm {
+  :root[data-design='dvision'] .popover-panel[open] {
+    border-radius: 1rem 1rem 0 0;
+  }
+}

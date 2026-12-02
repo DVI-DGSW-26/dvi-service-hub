@@ -5,7 +5,7 @@ import type { PortalTheme } from '@/features/theme'
 import { PHONE } from '@/shared/constants'
 import { useMedia } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
-import { KEYS, readPref, writePref } from '@/shared/lib'
+import { KEYS, readPref, useDesign, writePref } from '@/shared/lib'
 import type { Me } from '@/shared/types'
 import { ICON_BUTTON, Skeleton, SearchBox } from '@/shared/ui'
 import { Brand } from './Sidebar'
@@ -59,12 +59,21 @@ function useScrolled(px: number) {
   )
 }
 
+/**
+ * 디비전 헤더 — 사이드바와 같은 surface(.sidebar-scope 로 다크도 같은 판), 테두리 · 그림자 없음. 넓은 화면 96px, 휴대폰 56px.
+ * 휴대폰의 .app-bar 규칙(styles/layout.css, 레이어 밖)은 클래식 전용이라 붙이지 않는다
+ */
+const DV_HEADER =
+  'sidebar-scope sticky top-0 z-20 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-3 bg-surface px-4 pt-[env(safe-area-inset-top)] md:h-[calc(6rem+env(safe-area-inset-top))] md:gap-6 md:px-6'
+
 /** 본문 위에 떠 있는 유리 상단 바. 본문이 그 아래로 흘러 지나간다. 휴대폰에서는 화면 맨 위에 붙는다(styles/layout.css 의 .app-bar) */
 export function TopBar({ me, meLoading, page, query, onQueryChange, theme, onEditWidgets, onCustomize, editing }: TopBarProps) {
   const { t, f } = useI18n()
   const [prefs, setPrefs] = useState(loadPrefs)
   // 휴대폰은 상단 바를 고치지 않는다 — 편집 중에도 · 고친 설정이 있어도 늘 같은 모양(좁아 항목 줄이 들어갈 자리도 없다)
   const phone = useMedia(PHONE)
+  // 디비전 — 사이드바와 한 장의 흰 판으로 붙은 헤더(PDF 0.1 B · 6.2). 항목 · 편집 동작은 같고 모양만 다르다
+  const dv = useDesign() === 'dvision'
   const scrolled = useScrolled(0)
   // 드래그 중인 항목 — 놓기 전에는 순서를 안 바꾸고 transform 으로만 보여 준다(바로 바꾸면 폭이 다른 항목끼리 자리가 왔다 갔다 한다)
   const [drag, setDrag] = useState<{ from: number; to: number; dx: number; step: number } | null>(null)
@@ -86,8 +95,9 @@ export function TopBar({ me, meLoading, page, query, onQueryChange, theme, onEdi
   const parts: Record<Item, ReactNode> = {
     search: (
       <>
-        <SearchBox value={query} onChange={onQueryChange} hotkey className="mr-1.5 hidden w-64 md:block xl:w-96" />
-        <a href={hrefOf('systems')} aria-label={t.layout.search.label} className={`${ICON_BUTTON} md:hidden`}>
+        {/* 디비전은 사이드바(256px)가 자리를 먹어 xl 아래에서는 검색칸 대신 아이콘 버튼 — 화면 제목이 잘리지 않게 */}
+        <SearchBox value={query} onChange={onQueryChange} hotkey className="mr-1.5 hidden w-64 md:block xl:w-96 dv:mr-1 dv:w-72 dv:md:hidden dv:xl:block dv:xl:w-72" />
+        <a href={hrefOf('systems')} aria-label={t.layout.search.label} className={`${ICON_BUTTON} md:hidden dv:md:grid dv:xl:hidden`}>
           <Search className="size-5" aria-hidden="true" />
         </a>
       </>
@@ -155,15 +165,20 @@ export function TopBar({ me, meLoading, page, query, onQueryChange, theme, onEdi
   }
 
   return (
-    <header data-scrolled={scrolled || undefined} className="app-bar glass-chrome sticky top-3 z-20 flex h-16 items-center gap-3 rounded-2xl pr-2 pl-3 sm:pl-4">
+    <header data-scrolled={scrolled || undefined} className={dv ? DV_HEADER : 'app-bar glass-chrome sticky top-3 z-20 flex h-16 items-center gap-3 rounded-2xl pr-2 pl-3 sm:pl-4'}>
       <div className="lg:hidden">
         <Brand compact />
       </div>
-      {/* 지금 어디에 있는지 — 어느 화면이든 늘 보인다(휴대폰에서 큰 제목 아래로 숨기면 화면마다 달라 보였다) */}
-      <p className="min-w-0 truncate leading-tight">
-        <span className="hidden text-xs text-muted sm:block">DVI Portal</span>
-        <span className="block text-[15px] font-bold tracking-[-0.01em] sm:text-base">{t.layout.pages[page]}</span>
-      </p>
+      {dv ? (
+        // 디비전은 화면 제목을 헤더 h1 하나에만 둔다(본문 PageTitle 의 h1 은 숨는다)
+        <h1 className="min-w-0 truncate text-xl font-semibold md:text-3xl md:font-bold">{t.layout.pages[page]}</h1>
+      ) : (
+        // 지금 어디에 있는지 — 어느 화면이든 늘 보인다(휴대폰에서 큰 제목 아래로 숨기면 화면마다 달라 보였다)
+        <p className="min-w-0 truncate leading-tight">
+          <span className="hidden text-xs text-muted sm:block">DVI Portal</span>
+          <span className="block text-[15px] font-bold tracking-[-0.01em] sm:text-base">{t.layout.pages[page]}</span>
+        </p>
+      )}
 
       {editing && !phone ? (
         // 편집 중 — 항목을 드래그해 순서를 바꾸고 눈 아이콘으로 숨긴다
@@ -195,7 +210,7 @@ export function TopBar({ me, meLoading, page, query, onQueryChange, theme, onEdi
                     moveTo(item, index + d)
                   }}
                   // 놓는 순간에는 transition 없이 — 순서가 바뀌는 자리와 비켜 있던 자리가 같아 튀지 않는다
-                  className={`flex h-10 flex-none cursor-grab touch-none items-center gap-1 rounded-xl pr-1 pl-1.5 text-sm font-semibold outline-none select-none focus-visible:ring-2 focus-visible:ring-accent active:cursor-grabbing ${
+                  className={`flex h-10 flex-none cursor-grab touch-none items-center gap-1 rounded-xl dv:rounded-lg pr-1 pl-1.5 text-sm font-semibold outline-none select-none focus-visible:ring-2 focus-visible:ring-accent active:cursor-grabbing ${
                     lifted ? 'relative z-10 bg-bg shadow-[0_4px_14px_oklch(0_0_0/0.25)]' : `bg-subtle ${drag ? 'transition-[translate] duration-200 ease-out' : ''}`
                   } ${off ? 'text-muted' : ''}`}
                 >
@@ -230,7 +245,7 @@ export function TopBar({ me, meLoading, page, query, onQueryChange, theme, onEdi
             <button
               type="button"
               onClick={onEditWidgets}
-              className="mr-1 flex h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold text-muted ring-1 ring-line transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-95"
+              className="mr-1 flex h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold text-muted ring-1 ring-line transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-95 dv:h-9 dv:flex-none dv:gap-1.5 dv:rounded-md dv:whitespace-nowrap dv:ring-line-strong"
             >
               <PencilRuler className="size-[18px]" aria-hidden="true" />
               <span className="max-sm:sr-only">{t.widgets.edit}</span>
@@ -239,7 +254,7 @@ export function TopBar({ me, meLoading, page, query, onQueryChange, theme, onEdi
           {/* 알림은 서버 API 가 생길 때까지 숨긴다. 사용자 메뉴 앞에는 구분선(맨 앞이면 없음) */}
           {shown.map((item, i) => (
             <Fragment key={item}>
-              {item === 'user' && i > 0 && (me ?? meLoading) && <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden="true" />}
+              {item === 'user' && i > 0 && !dv && (me ?? meLoading) && <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden="true" />}
               {parts[item]}
             </Fragment>
           ))}

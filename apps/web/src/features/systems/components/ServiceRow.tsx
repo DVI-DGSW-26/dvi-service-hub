@@ -35,7 +35,7 @@ export function ServiceRow({ service: s }: ServiceRowProps) {
               <span className="sr-only"> {t.common.newTab}</span>
             </a>
           </h3>
-          <span className="flex-none rounded-md bg-subtle px-1.5 py-px text-xs text-muted ring-1 ring-line">{t.systems.category[s.category]}</span>
+          <span className="flex-none rounded-md bg-subtle px-1.5 py-px text-xs text-muted ring-1 ring-line dv:rounded-full dv:px-2">{t.systems.category[s.category]}</span>
         </div>
         <p className="mt-0.5 truncate text-sm text-muted md:hidden">{s.description}</p>
       </div>
@@ -45,7 +45,7 @@ export function ServiceRow({ service: s }: ServiceRowProps) {
         <p className="mt-0.5 truncate text-xs text-muted">{new URL(primary.url).host}</p>
       </div>
 
-      <div className="hidden flex-none items-center gap-3 text-[13px] lg:flex">
+      <div className="hidden flex-none items-center gap-3 text-[13px] lg:flex dv:text-sm">
         {s.links.length > 1 &&
           s.links.slice(1).map((l) => (
             <a key={l.url} className="relative z-10 font-semibold text-accent hover:underline" href={l.url} target="_blank" rel="noreferrer" onClick={() => markUsed(s.id)}>

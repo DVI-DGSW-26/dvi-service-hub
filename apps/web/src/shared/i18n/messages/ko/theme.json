@@ -1,5 +1,10 @@
 {
   "title": "테마 설정",
+  "design": "디자인",
+  "designs": {
+    "classic": "클래식",
+    "dvision": "디비전"
+  },
   "mode": "화면 모드",
   "modes": {
     "light": "라이트",
@@ -19,7 +24,8 @@
   },
   "glass": {
     "label": "유리 효과",
-    "hint": "끄면 불투명한 면으로 보여요"
+    "hint": "끄면 불투명한 면으로 보여요",
+    "dvisionHint": "디비전 디자인은 유리 효과 없이 불투명한 면으로 보여요"
   },
   "motion": {
     "label": "애니메이션",

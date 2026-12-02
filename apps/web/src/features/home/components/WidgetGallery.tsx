@@ -3,7 +3,7 @@ import { useId, useState, type CSSProperties } from 'react'
 import type { WidgetLayout } from '../hooks/useWidgetLayout'
 import { useI18n } from '@/shared/i18n'
 import { services, ServiceLogo } from '@/features/systems'
-import { Modal } from '@/shared/ui'
+import { DV_BUTTON, DV_SIZE, Modal } from '@/shared/ui'
 import { MAX_PER_PAGE } from '../lib/constants'
 import { galleryDrag, text, type WidgetDef } from '../lib/widgetDef'
 
@@ -31,7 +31,7 @@ export function WidgetEditBar({ layout, defs }: GalleryProps) {
       type="button"
       onClick={layout.reset}
       title={t.widgets.reset}
-      className="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-medium text-muted transition-colors hover:bg-subtle hover:text-fg"
+      className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-medium text-muted transition-colors hover:bg-subtle hover:text-fg ${DV_SIZE.md} ${DV_BUTTON.ghost} dv:px-3`}
     >
       <RotateCcw className="size-4" aria-hidden="true" />
       {/* 휴대폰 편집 막대는 좁아 글자를 숨긴다 — 화면낭독기는 그대로 읽는다 */}
@@ -41,29 +41,29 @@ export function WidgetEditBar({ layout, defs }: GalleryProps) {
 
   return (
     <>
-      <aside aria-labelledby={titleId} className="glass-chrome fixed inset-y-3 left-3 z-30 hidden w-[380px] animate-materialize flex-col overflow-hidden rounded-3xl lg:flex">
+      <aside aria-labelledby={titleId} className="glass-chrome fixed inset-y-3 left-3 z-30 hidden w-[380px] animate-materialize flex-col overflow-hidden rounded-3xl lg:flex dv:rounded-xl dv:shadow-lg">
         <div className="rise px-6 pt-6 pb-4" style={rise(0)}>
-          <h2 id={titleId} className="text-xl font-bold tracking-[-0.015em]">
+          <h2 id={titleId} className="text-xl font-bold tracking-[-0.015em] dv:font-semibold dv:tracking-normal">
             {t.widgets.galleryTitle}
           </h2>
-          <p className="mt-1 text-[13px] text-muted">{t.widgets.galleryHint}</p>
+          <p className="mt-1 text-[13px] text-muted dv:text-xs">{t.widgets.galleryHint}</p>
         </div>
         <GalleryList layout={layout} defs={defs} className="min-h-0 flex-1 px-4" />
         <div className="rise flex items-center justify-between border-t border-line p-3" style={rise(8)}>
           {reset}
-          <span className="pr-2 text-[13px] text-muted tabular-nums">
+          <span className="pr-2 text-[13px] text-muted tabular-nums dv:text-xs">
             {f(t.widgets.perPage, { n: layout.items.length, max: MAX_PER_PAGE })}
           </span>
         </div>
       </aside>
 
       {/* 좁은 화면 — 탭 바 자리는 편집 탭 바(EditTabBar)가 쓰니 그 위에 */}
-      <div className="glass-chrome fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-[22px] p-2 lg:hidden">
+      <div className="glass-chrome fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-[22px] p-2 lg:hidden dv:rounded-xl dv:shadow-lg">
         <button
           type="button"
           onClick={() => setSheet(true)}
           aria-haspopup="dialog"
-          className="flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-subtle px-3.5 text-[15px] font-semibold ring-1 ring-line active:scale-95"
+          className={`flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-subtle px-3.5 text-[15px] font-semibold ring-1 ring-line active:scale-95 ${DV_SIZE.md} ${DV_BUTTON.secondary}`}
         >
           <Plus className="size-[18px]" aria-hidden="true" />
           {t.widgets.galleryTitle}
@@ -72,10 +72,10 @@ export function WidgetEditBar({ layout, defs }: GalleryProps) {
       </div>
       <Modal open={sheet} onClose={() => setSheet(false)} labelledBy={`${titleId}-sheet`} className="lg:hidden">
         <div className="flex max-h-[80dvh] flex-col p-4">
-          <h2 id={`${titleId}-sheet`} className="pr-12 pb-1 pl-1 text-lg font-bold">
+          <h2 id={`${titleId}-sheet`} className="pr-12 pb-1 pl-1 text-lg font-bold dv:text-xl dv:font-semibold">
             {t.widgets.galleryTitle}
           </h2>
-          <p className="pr-12 pb-3 pl-1 text-[13px] text-muted">{t.widgets.galleryHint}</p>
+          <p className="pr-12 pb-3 pl-1 text-[13px] text-muted dv:text-xs">{t.widgets.galleryHint}</p>
           <GalleryList layout={layout} defs={defs} onAdded={() => setSheet(false)} className="min-h-0 flex-1" />
         </div>
       </Modal>
@@ -107,13 +107,13 @@ function GalleryList({ layout, defs, onAdded, className = '' }: { layout: Widget
     <div className={`flex flex-col ${className}`}>
       <label className="rise relative mx-1 mb-2 block flex-none" style={rise(1)}>
         <span className="sr-only">{t.widgets.search}</span>
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted dv:size-[18px] dv:text-fg-subtle" aria-hidden="true" />
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t.widgets.search}
-          className="h-11 w-full rounded-xl bg-subtle pr-3 pl-9 text-[15px] ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
+          className="h-11 w-full rounded-xl bg-subtle pr-3 pl-9 text-[15px] ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-accent dv:h-10 dv:rounded-lg dv:bg-surface dv:text-sm dv:ring-line-strong dv:placeholder:text-fg-subtle dv:focus:ring-brand"
         />
       </label>
 
@@ -121,7 +121,7 @@ function GalleryList({ layout, defs, onAdded, className = '' }: { layout: Widget
         {groups.length === 0 && <p className="px-2 py-8 text-center text-sm text-muted">{t.widgets.noResults}</p>}
         {groups.map((g, gi) => (
           <section key={g.id} aria-label={g.name} className="rise mt-4 first:mt-1" style={rise(gi + 2)}>
-            <h3 className="flex items-center gap-2 px-2 pb-1.5 text-[13px] font-bold text-muted">
+            <h3 className="flex items-center gap-2 px-2 pb-1.5 text-[13px] font-bold text-muted dv:text-[0.6875rem] dv:font-semibold dv:tracking-wide dv:text-fg-subtle">
               {g.service ? <ServiceLogo service={g.service} size="sm" /> : <img src="/favicon.svg" alt="" width={20} height={20} className="m-1 size-5" />}
               {g.name}
             </h3>
@@ -140,17 +140,17 @@ function GalleryList({ layout, defs, onAdded, className = '' }: { layout: Widget
                       e.dataTransfer.setData('text/plain', name)
                     }}
                     onDragEnd={() => (galleryDrag.type = '')}
-                    className={`group flex items-center gap-2 rounded-2xl p-2.5 ring-1 transition-[background-color,box-shadow] ${
-                      room ? 'cursor-grab bg-subtle/60 ring-line hover:bg-subtle hover:ring-accent/40 active:cursor-grabbing' : 'ring-transparent'
+                    className={`group flex items-center gap-2 rounded-2xl p-2.5 ring-1 transition-[background-color,box-shadow] dv:rounded-lg ${
+                      room ? 'cursor-grab bg-subtle/60 ring-line hover:bg-subtle hover:ring-accent/40 active:cursor-grabbing dv:bg-surface-2 dv:hover:ring-line-strong' : 'ring-transparent'
                     }`}
                   >
                     <GripVertical className={`size-4 flex-none ${room ? 'text-muted' : 'text-transparent'}`} aria-hidden="true" />
                     <div className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-semibold">{name}</span>
-                      <span className="mt-0.5 line-clamp-2 block text-[13px] text-muted">{text(d.description, t)}</span>
+                      <span className="block truncate text-[15px] font-semibold dv:text-sm">{name}</span>
+                      <span className="mt-0.5 line-clamp-2 block text-[13px] text-muted dv:text-xs">{text(d.description, t)}</span>
                     </div>
                     {added ? (
-                      <span className="flex flex-none items-center gap-1 px-1.5 text-[13px] font-semibold text-ok">
+                      <span className="flex flex-none items-center gap-1 px-1.5 text-[13px] font-semibold text-ok dv:text-xs dv:font-medium dv:text-success-fg">
                         <Check className="size-4" aria-hidden="true" />
                         {t.widgets.added}
                       </span>
@@ -160,7 +160,7 @@ function GalleryList({ layout, defs, onAdded, className = '' }: { layout: Widget
                         onClick={() => add(d)}
                         aria-label={f(t.widgets.add, { name })}
                         title={f(t.widgets.add, { name })}
-                        className="grid size-9 flex-none cursor-pointer place-items-center rounded-full bg-accent-fill text-white transition-[scale] hover:scale-105 active:scale-95"
+                        className={`grid size-9 flex-none cursor-pointer place-items-center rounded-full bg-accent-fill text-white transition-[scale] hover:scale-105 active:scale-95 dv:rounded-md dv:hover:scale-100 ${DV_BUTTON.primary}`}
                       >
                         <Plus className="size-[18px]" strokeWidth={2.5} aria-hidden="true" />
                       </button>

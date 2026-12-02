@@ -7,7 +7,7 @@ import { useI18n } from '@/shared/i18n'
 import type { Me } from '@/shared/types'
 import { PopoverPanel } from '@/shared/ui'
 
-const ITEM = 'flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-subtle'
+const ITEM = 'flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-subtle dv:rounded-lg'
 
 export function UserMenu({ me }: { me: Me }) {
   const { open, toggle, close, ref } = usePopover()
@@ -25,16 +25,16 @@ export function UserMenu({ me }: { me: Me }) {
         onClick={toggle}
         aria-expanded={open}
         aria-label={f(t.layout.user.menuButton, { name: me.name })}
-        className="flex cursor-pointer items-center gap-2.5 rounded-xl py-1 pr-2 pl-1 transition-[background-color,scale] duration-150 hover:bg-subtle active:scale-[0.97]"
+        className="flex cursor-pointer items-center gap-2.5 rounded-xl py-1 pr-2 pl-1 transition-[background-color,scale] duration-150 hover:bg-subtle active:scale-[0.97] dv:rounded-lg"
       >
         <span
-          className="grid size-9 place-items-center rounded-full bg-accent-fill text-[15px] font-bold text-white shadow-[inset_0_1px_0_oklch(1_0_0/0.3)]"
+          className="grid size-9 place-items-center rounded-full bg-accent-fill text-[15px] font-bold text-white shadow-[inset_0_1px_0_oklch(1_0_0/0.3)] dv:bg-brand-soft dv:text-sm dv:font-semibold dv:text-brand-fg dv:shadow-none"
           aria-hidden="true"
         >
           {me.name.slice(0, 1)}
         </span>
-        <span className="hidden text-left leading-tight md:block" aria-hidden="true">
-          <span className="block text-sm font-semibold">{f(t.layout.user.name, { name: me.name })}</span>
+        <span className="hidden text-left leading-tight md:block dv:md:hidden dv:lg:block" aria-hidden="true">
+          <span className="block text-sm font-semibold dv:text-fg">{f(t.layout.user.name, { name: me.name })}</span>
           {/* 부서를 받기 전이나 못 받았으면 메일 */}
           <span className="block max-w-36 truncate text-xs text-muted">{department ?? me.email}</span>
         </span>
@@ -42,7 +42,7 @@ export function UserMenu({ me }: { me: Me }) {
       </button>
 
       {open && (
-        <PopoverPanel label={t.layout.user.menu} onClose={close} className="w-64 p-1.5">
+        <PopoverPanel label={t.layout.user.menu} onClose={close} className="w-64 p-1.5 dv:w-72">
           <div className="px-3 py-2.5">
             <p className="text-sm font-bold">{me.name}</p>
             <p className="mt-0.5 truncate text-xs text-muted">{me.email}</p>

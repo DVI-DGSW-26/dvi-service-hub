@@ -65,7 +65,7 @@ export function Select<T extends string>({ value, onChange, options, label }: Se
       >
         {current?.icon}
         <span className="min-w-0 flex-1 truncate">{current?.label}</span>
-        <ChevronDown className={`size-[18px] flex-none text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        <ChevronDown className={`size-[18px] flex-none text-muted transition-transform duration-200 dv:size-4 dv:text-fg-subtle ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
 
       <PickerPopover open={open} anchor={anchor} onClose={close} label={label} matchWidth className="p-1.5">
@@ -86,14 +86,14 @@ export function Select<T extends string>({ value, onChange, options, label }: Se
                 role="option"
                 aria-selected={selected}
                 onClick={() => pick(o.value)}
-                className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors focus-visible:outline-offset-[-2px] ${
+                className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors focus-visible:outline-offset-[-2px] dv:rounded-lg dv:px-3 ${
                   selected ? 'bg-accent-soft' : 'hover:bg-subtle'
                 }`}
               >
                 {o.icon}
                 <span className="min-w-0 flex-1">
-                  <span className={`block truncate text-[15px] ${selected ? 'font-bold text-accent' : 'font-semibold'}`}>{o.label}</span>
-                  {o.description && <span className="mt-0.5 block truncate text-[13px] text-muted">{o.description}</span>}
+                  <span className={`block truncate text-[15px] dv:text-sm ${selected ? 'font-bold text-accent dv:font-semibold' : 'font-semibold dv:font-medium'}`}>{o.label}</span>
+                  {o.description && <span className="mt-0.5 block truncate text-[13px] text-muted dv:text-xs">{o.description}</span>}
                 </span>
                 {selected && <Check className="size-4 flex-none text-accent" aria-hidden="true" />}
               </button>

@@ -1,5 +1,7 @@
 export { addDays, addMonths, dtf, eventsOn, fromIso, inMonth, monthKey, monthOf, monthTitle, monthWeeks, pad, toIso, weekdayNames } from './calendar'
 export type { Month } from './calendar'
+export { DESIGNS, applyDesign, currentDesign, savedDesign, setDesign, useDesign } from './design'
+export type { Design } from './design'
 export { fitImage } from './image'
 export { lazyPreload, whenIdle } from './lazy'
 export { motionOff, reducedMotion } from './motion'
