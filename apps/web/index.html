@@ -26,6 +26,14 @@
         document.documentElement.dataset.theme = t
       })()
     </script>
+    <!-- 화면을 그리기 전에는 로고만 보인다(#boot). 첫 화면 CSS 를 받기 전에도 보여야 해 여기 둔다. 색 · 로고 타일은 아래 안내(showFailed) · ErrorScreen.tsx 와 같다.
+         #root 에 무엇이든 그려지면(화면 · 안내 · ErrorBoundary) 저절로 가려진다. 앱(apps/mobile)은 스플래시가 내려간 뒤 같은 자리에 이 로고가 이어진다 -->
+    <style>
+      #boot { position: fixed; inset: 0; display: grid; place-items: center; background: #f3f4f7 }
+      [data-theme='dark'] #boot { background: #0d0e12 }
+      #boot span { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .12), 0 0 0 1px rgb(0 0 0 / .05) }
+      #root:not(:empty) + #boot { display: none }
+    </style>
     <!-- 첫 화면 파일(/assets 의 진입 script · modulepreload · stylesheet)을 못 받으면 아무것도 그려지지 않는다(흰 화면).
          지연 로딩이 아니라 vite:preloadError(src/app/main.tsx)가 일어나지 않으니 여기서 맡는다 — 받아 둔 것(public/sw.js)을 비우고 한 번 새로 고친다.
          10초 안에 또 못 받거나 오프라인이면 계속 새로 고치지 않고, 빈 화면 대신 안내와 다시 시도 버튼을 보인다. reloadedAt 은 main.tsx 와 같이 쓴다.
@@ -90,6 +98,7 @@
   </head>
   <body>
     <div id="root"></div>
+    <div id="boot" aria-hidden="true"><span><img src="/favicon.svg" width="46" height="46" alt="" /></span></div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>
