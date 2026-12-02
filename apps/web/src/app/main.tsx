@@ -29,6 +29,8 @@ if (import.meta.env.PROD && !import.meta.env.VITE_MOCK) keepSessionAlive()
 // 새 배포 뒤 첫 실행은 받아 둔 옛 껍데기로 떠서, 아직 안 연 지연 로딩 화면(지난 해시 파일)이 서버에 없어 못 연다 — 한 번 새로 고친다.
 // sw.js 가 새 index.html 을 아직 못 받았을 수 있어, 받아 둔 껍데기를 비우고 서버 것으로 뜨게 한다. 10초 안에 또 나면 그냥 둔다(계속 새로 고치지 않게)
 window.addEventListener('vite:preloadError', (e) => {
+  // 오프라인이라 못 받은 것 — 파일이 서버에 없는 게 아니다. 비우고 새로 고치면 받아 둔 화면까지 잃어 아무것도 못 띄운다
+  if (!navigator.onLine) return
   try {
     if (Date.now() - Number(sessionStorage.getItem('reloadedAt') ?? 0) < 10_000) return
     sessionStorage.setItem('reloadedAt', String(Date.now()))
