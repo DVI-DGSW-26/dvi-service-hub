@@ -4,6 +4,7 @@
  * 받아 두는 것은 index.html 과 /assets/*(이름에 해시가 붙어 바뀌지 않는다)뿐이다. API 응답은 손대지 않는다.
  * 로그인이 풀렸으면 껍데기는 뜨지만 첫 API 가 401 이라 http.ts 의 toLogin 이 로그인으로 보낸다.
  * 새로 배포하면 그다음 실행부터 새 화면이 뜬다(이번 실행은 받아 둔 것으로 뜨고 뒤에서 새것을 받는다).
+ * 받아 둔 껍데기의 진입 JS 가 캐시에 없으면(새 배포를 받은 뒤 첫 실행 등) 그 실행만 서버에서 받는다 — ready()
  */
 const SHELL = 'shell'
 const ASSETS = 'assets'
@@ -20,7 +21,7 @@ self.addEventListener('fetch', (e) => {
   // /api/auth(로그인 · 로그아웃) 같은 이동은 그대로 서버로
   if (req.mode === 'navigate' && url.pathname === '/') {
     const fresh = update(req)
-    e.respondWith(prune().then(() => caches.match('/', { cacheName: SHELL })).then((cached) => cached ?? fresh))
+    e.respondWith(prune().then(() => caches.match('/', { cacheName: SHELL })).then(async (cached) => (cached && (await ready(cached)) ? cached : fresh)))
     e.waitUntil(fresh.catch(() => {}))
   } else if (url.pathname.startsWith('/assets/')) e.respondWith(asset(req))
 })
@@ -37,6 +38,15 @@ async function update(req) {
   // 새 배포 — 지금 화면은 받아 둔 옛 껍데기로 떠 옛 파일을 찾으니 바로 비우지 않고 표시만 해 둔다
   if (before !== undefined && before !== html) await cache.put(STALE, new Response(''))
   return res
+}
+
+/**
+ * 받아 둔 껍데기의 진입 JS 도 받아 두었나. 아니면 서버로 보낸다 — 그 배포가 이미 내려갔으면 JS 가 404 라 흰 화면이 되고,
+ * 세션(10분)이 끝난 채라 update() 가 302 를 받아 새 껍데기도 못 받는다. 서버로 가면 middleware 가 갱신 · 로그인을 거쳐 새 화면을 준다
+ */
+async function ready(shell) {
+  const entry = (await shell.clone().text()).match(/<script[^>]*type="module"[^>]*src="([^"]+)"/)?.[1]
+  return !!entry && !!(await caches.match(entry, { cacheName: ASSETS, ignoreVary: true }))
 }
 
 /** 지난 실행에서 새 배포를 받았으면 — 새 껍데기를 내주기 전에 옛 해시 파일을 비운다 */
