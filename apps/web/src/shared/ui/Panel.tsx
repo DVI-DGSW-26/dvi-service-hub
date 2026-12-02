@@ -46,7 +46,8 @@ export function Panel({ title, icon: IconC, meta, description, toolbar, action, 
             <h2 id={headingId} className="min-w-0 truncate text-lg font-bold tracking-[-0.015em] dv:text-sm dv:font-semibold dv:tracking-normal">
               {title}
             </h2>
-            {meta}
+            {/* 아주 좁은 칸은 표시를 뺀다 — 조작과 겹친다 */}
+            {meta && <span className="contents @max-[14rem]:hidden">{meta}</span>}
           </div>
         </div>
         {/* eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- ReactNode 라 false · '' 도 없는 것 */}
