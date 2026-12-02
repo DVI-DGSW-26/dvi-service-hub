@@ -3,7 +3,9 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cellsFor, fits, fromHalf, fromRows, grow, guides, nudge, parsePages, place, placeAt, placeOn, reach, sizeFor, span, tidy, valid, without, type Page } from './widgetLayout.ts'
+import { cellsFor, fits, grow, nudge, place, placeAt, placeOn, reach, sizeFor, span, tidy, valid, without, type Page } from './widgetLayout.ts'
+import { fromHalf, fromRows, parsePages } from './savedLayout.ts'
+import { guides } from './guides.ts'
 import { parseStack, stack, stackSizeOf } from './stackLayout.ts'
 
 const it = (i: string, x: number, y: number, w: number, h: number) => ({ i, x, y, w, h })

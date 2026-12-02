@@ -5,9 +5,10 @@ import { useI18n } from '@/shared/i18n'
 import { motionOff } from '@/shared/lib'
 import { EASE } from '@/shared/constants'
 import { type Item } from '../lib/widgetLayout'
-import { STACK_CELLS, stackSizeOf, nearest } from '../lib/stackLayout'
+import { STACK_CELLS, stackSizeOf } from '../lib/stackLayout'
 import { type StackSize } from '@/shared/widget'
 import { text, type WidgetDef } from '../lib/widgetDef'
+import { StackFrame } from './StackFrame'
 interface StackBoardProps {
   layout: StackLayout
   defs: WidgetDef[]
@@ -27,14 +28,6 @@ const HOLD = 350
 /** 끄는 위젯이 화면 위 · 아래 끝 이만큼(px) 안에 오면 화면이 따라 스크롤된다 — 끝에 가까울수록 빠르게, 맨 끝에서 초당 SCROLL_MAX(px) */
 const EDGE = 100
 const SCROLL_MAX = 1100
-/** 테두리 손잡이 자리 — 변 한가운데, 테두리 선 위에(누르는 칸 44px) */
-const HANDLE = {
-  l: 'top-1/2 -left-[22px] -translate-y-1/2 cursor-ew-resize',
-  r: 'top-1/2 -right-[22px] -translate-y-1/2 cursor-ew-resize',
-  t: 'left-1/2 -top-[22px] -translate-x-1/2 cursor-ns-resize',
-  b: 'left-1/2 -bottom-[22px] -translate-x-1/2 cursor-ns-resize',
-}
-type Side = keyof typeof HANDLE
 
 /** 크기를 바꾼다 — 칸이 늘고 주는 모습을 이어 그린다(View Transition, styles/widgets/stack.css 의 ::view-transition-*). 모르는 브라우저 · 애니메이션 끄기는 바로 */
 function morph(change: () => void) {
@@ -54,7 +47,7 @@ function morph(change: () => void) {
  * 키보드는 편집 중 위젯에 초점을 두고 화살표로 옮기고, Enter 로 골라 손잡이로 간다. 넓은 화면 칸 배치는 건드리지 않는다.
  */
 export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, renderWidget }: StackBoardProps) {
-  const { t, f } = useI18n()
+  const { t } = useI18n()
   const boardRef = useRef<HTMLDivElement>(null)
   const slotRef = useRef<HTMLDivElement>(null)
   const byType = new Map(defs.map((d) => [d.type, d]))
@@ -272,65 +265,14 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
 
   /** 크기 손잡이를 끄는 중 — 처음 크기 · 손 위치에서 얼마나 갔는지로 정한다(정해진 경계라 크기가 바뀌어도 오가지 않는다).
    * to 는 마지막으로 바꾸라고 한 크기(바뀌기 전 같은 크기를 거듭 부르지 않게) */
-  const resizing = useRef<{ x: number; y: number; from: StackSize; to: StackSize } | null>(null)
-  /** 고른 위젯 위 — 테두리 · 그릴 수 있는 크기 쪽 변 손잡이. 테두리는 위젯에 붙어 있어 크기와 함께 바뀐다(styles/widgets/stack.css 의 stack-frame) */
-  const frame = (i: string, sizes: StackSize[], name: string) => {
-    const current = sizeOf(i)
-    const pick = (s: StackSize) => {
-      if (s === sizeOf(i)) return
-      if ('vibrate' in navigator) navigator.vibrate(8)
-      morph(() => layout.resize(i, s))
-    }
-    const widths = new Set(sizes.map((s) => STACK_CELLS[s][0]))
-    const heights = new Set(sizes.map((s) => STACK_CELLS[s][1]))
-    const sides = [...(heights.size > 1 ? (['t', 'b'] as const) : []), ...(widths.size > 1 ? (['l', 'r'] as const) : [])]
-    /** 한 칸(+ 간격) 폭 — 칸은 정사각이라 높이도 같다 */
-    const step = () => ((boardRef.current?.clientWidth ?? 0) + 16) / 4
-    /** from 에서 그 쪽 칸 수를 n 만큼 늘린(줄인) 크기 */
-    const by = (side: Side, n: number, from: StackSize) => {
-      const [w, h] = STACK_CELLS[from]
-      const across = side === 'l' || side === 'r'
-      const clamp = (v: number) => Math.min(4, Math.max(1, v))
-      return nearest(sizes, across ? clamp(w + n) : w, across ? h : clamp(h + n), across)
-    }
-    return (
-      <div className="stack-frame absolute -inset-1.5 z-10 animate-materialize rounded-[30px] border-2 border-accent dv:rounded-[1.125rem] dv:border-brand">
-        {sides.map((side) => (
-          <button
-            key={side}
-            type="button"
-            aria-label={f(t.widgets.resizeStack, { name, size: t.widgets.stackSize[current] })}
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId)
-              resizing.current = { x: e.clientX, y: e.clientY, from: current, to: current }
-            }}
-            onPointerMove={(e) => {
-              const r = resizing.current
-              if (!r) return
-              // 바깥으로 끈 거리 — 반 칸을 넘으면 다음 칸
-              const o = { l: r.x - e.clientX, r: e.clientX - r.x, t: r.y - e.clientY, b: e.clientY - r.y }[side]
-              const next = by(side, Math.round(o / step()), r.from)
-              if (next !== r.to) {
-                r.to = next
-                pick(next)
-              }
-            }}
-            onPointerUp={() => (resizing.current = null)}
-            onPointerCancel={() => (resizing.current = null)}
-            // 키보드(Enter · Space)로 누르면 한 단계 — 오른쪽 · 아래는 늘리고 왼쪽 · 위는 줄인다. 손으로 누르기만 한 것(detail > 0)은 끄기의 일부라 그냥 둔다
-            onClick={(e) => e.detail === 0 && pick(by(side, side === 'r' || side === 'b' ? 1 : -1, current))}
-            className={`absolute grid size-11 touch-none place-items-center ${HANDLE[side]}`}
-          >
-            <span className="size-3.5 rounded-full border-2 border-accent bg-bg shadow-[0_1px_4px_oklch(0_0_0/0.3)]" />
-          </button>
-        ))}
-        {/* 지금 크기 — 칸 수로. 끄는 동안 칸을 넘을 때마다 바뀐다 */}
-        <span className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-accent-fill px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-white tabular-nums shadow-[0_2px_6px_oklch(0_0_0/0.2)]">
-          {t.widgets.stackSize[current]}
-        </span>
-      </div>
-    )
+  /** 고른 위젯의 크기를 바꾼다 — 칸이 늘고 주는 모습을 이어 그리며 짧게 진동한다 */
+  const resize = (i: string, s: StackSize) => {
+    if (s === sizeOf(i)) return
+    if ('vibrate' in navigator) navigator.vibrate(8)
+    morph(() => layout.resize(i, s))
   }
+  /** 한 칸(+ 간격) 폭 — 칸은 정사각이라 높이도 같다 */
+  const cell = () => ((boardRef.current?.clientWidth ?? 0) + 16) / 4
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const node = e.target as HTMLElement
@@ -378,7 +320,7 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
         {items.map((c, index) => {
           const def = byType.get(c.i)
           if (!def) return null
-          return renderWidget(c, index, items, { stack: sizeOf(c.i), overlay: picked === c.i ? frame(c.i, def.stack ?? ['m'], text(def.title, t)) : undefined })
+          return renderWidget(c, index, items, { stack: sizeOf(c.i), overlay: picked === c.i ? <StackFrame name={text(def.title, t)} sizes={def.stack ?? ['m']} current={sizeOf(c.i)} cell={cell} onResize={(next) => resize(c.i, next)} /> : undefined })
         })}
         {/* 옮기는 중 놓일 칸 — follow 가 자리 · 크기를 맞춘다 */}
         {preview && <div ref={slotRef} aria-hidden="true" className="stack-slot" />}

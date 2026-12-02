@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { COLS, ROWS } from '../lib/constants'
 import type { WidgetDef } from '../lib/widgetDef'
 import { KEYS, readPrefJson as read, writePref } from '@/shared/lib'
-import { cellsFor, fromHalf, fromRows, minSize, parsePages, placeAt, placeOn, strip, tidy, valid, without, type Page } from '../lib/widgetLayout'
+import { cellsFor, minSize, placeAt, placeOn, strip, tidy, valid, without, type Page } from '../lib/widgetLayout'
+import { fromHalf, fromRows, parsePages } from '../lib/savedLayout'
 
 /** 처음 배치 — 위젯 이전의 고정 홈과 같은 한 화면(24 × 12 칸) */
 export const DEFAULT_WIDGETS: Page[] = [
