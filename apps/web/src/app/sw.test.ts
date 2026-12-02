@@ -23,6 +23,8 @@ interface Server {
 }
 
 const files = (d: string) => [`/assets/index-${d}.js`, `/assets/vendor-${d}.js`, `/assets/styles-${d}.css`]
+/** index.html 이 부르지 않는 지연 로딩 화면 */
+const lazy = (d: string) => `/assets/page-${d}.js`
 const htmlOf = (d: string) =>
   `<!doctype html><head><script type="module" crossorigin src="${files(d)[0]}"></script>` +
   `<link rel="modulepreload" crossorigin href="${files(d)[1]}"><link rel="stylesheet" crossorigin href="${files(d)[2]}"></head>` +
@@ -49,19 +51,21 @@ function fakeCaches() {
     const store = stores.get(name) ?? new Map<string, Stored>()
     stores.set(name, store)
     return {
-      match: (k: string) => {
+      match: (k: string | { url: string }) => {
         const hit = store.get(key(k))
         return Promise.resolve(hit && typed(new Response(hit.body, hit), 'basic'))
       },
-      put: async (k: string, res: Response) => {
+      put: async (k: string | { url: string }, res: Response) => {
         store.set(key(k), { body: await res.text(), status: res.status, headers: [...res.headers] })
       },
+      keys: () => Promise.resolve([...store.keys()].map((path) => ({ url: ORIGIN + path }))),
     }
   }
   return {
     stores,
     open: (name: string) => Promise.resolve(open(name)),
     keys: () => Promise.resolve([...stores.keys()]),
+    has: (name: string) => Promise.resolve(stores.has(name)),
     delete: (name: string) => Promise.resolve(stores.delete(name)),
     match: async (k: string, opts?: { cacheName?: string }) => {
       for (const name of opts?.cacheName ? [opts.cacheName] : [...stores.keys()]) {
@@ -87,7 +91,7 @@ function fakeFetch(server: Server) {
       const body = server.captive ? '<html>와이파이 로그인</html>' : htmlOf(server.deploy)
       return Promise.resolve(typed(new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8' } }), 'basic'))
     }
-    const ok = files(server.deploy).includes(path) && path !== server.broken
+    const ok = [...files(server.deploy), lazy(server.deploy)].includes(path) && path !== server.broken
     return Promise.resolve(typed(new Response(ok ? `file ${path}` : 'not found', { status: ok ? 200 : 404 }), 'basic'))
   }
 }
@@ -263,4 +267,16 @@ test('받아 둔 완전한 화면 없이 서버에 닿지 못하면 브라우저
   server.online = false
   assert.deepEqual(await sw.open(), { shown: false, why: 'notice' })
   assert.ok(sw.caches.stores.get('shell-v2')?.has('/'))
+})
+
+test('설치 뒤 처음 열 때 불러 둔 지연 로딩 화면도 남아, 세 번째 실행이 오프라인이어도 열린다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  // 처음 열 때는 화면 이동을 맡지 않는다(아직 서비스 워커가 없었다) — clients.claim 뒤 화면이 부르는 파일만 지나간다
+  for (const f of [...files('a'), lazy('a')]) await sw.request(f)
+  await sw.open() // 두 번째: index.html 을 받아 둔다
+  server.online = false
+  assert.equal((await sw.open()).shown, true) // 세 번째: 지난 판을 비운 뒤
+  assert.equal((await sw.request(lazy('a')))?.ok, true)
+  assert.equal(sw.caches.stores.has('assets-v2:pending'), false)
 })
