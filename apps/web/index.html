@@ -26,20 +26,32 @@
         document.documentElement.dataset.theme = t
       })()
     </script>
-    <!-- 화면을 그리기 전에는 로고만 보인다(#boot). 첫 화면 CSS 를 받기 전에도 보여야 해 여기 둔다. 색 · 로고 타일은 아래 안내(showFailed) · ErrorScreen.tsx 와 같다.
-         #root 에 무엇이든 그려지면(화면 · 안내 · ErrorBoundary) 저절로 가려진다. 앱(apps/mobile)은 스플래시가 내려간 뒤 같은 자리에 이 로고가 이어진다 -->
+    <!-- 화면을 그리기 전에는 로고만 보인다(#boot). 그리지 못하면 안내(#failed, 아래 showFailed)가 #root 에 뜬다.
+         첫 화면 CSS 를 받기 전 · 못 받았을 때도 보여야 해 여기 둔다. 모양은 ErrorScreen.tsx · apps/mobile/www · public/sw.js 의 안내와 같다.
+         #root 에 무엇이든 그려지면(화면 · 안내 · ErrorBoundary) #boot 는 저절로 가려진다. 앱(apps/mobile)은 스플래시가 내려간 뒤 같은 자리에 이 로고가 이어진다 -->
     <style>
-      #boot { position: fixed; inset: 0; display: grid; place-items: center; background: #f3f4f7 }
-      [data-theme='dark'] #boot { background: #0d0e12 }
-      #boot span { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .12), 0 0 0 1px rgb(0 0 0 / .05) }
+      #boot, #failed { position: fixed; inset: 0; display: grid; place-items: center; background: #f3f4f7; color: #2a2b30 }
+      [data-theme='dark'] #boot, [data-theme='dark'] #failed { background: #0d0e12; color: #f5f5f7 }
+      #boot span, #failed span { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .12), 0 0 0 1px rgb(0 0 0 / .05) }
       #root:not(:empty) + #boot { display: none }
+      #failed { padding: 24px; font: 15px/1.6 'Pretendard Variable', Pretendard, system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic', sans-serif; text-align: center; word-break: keep-all }
+      #failed div { display: grid; justify-items: center; max-width: 22rem }
+      #failed span { margin-bottom: 24px }
+      #failed h1 { margin: 0 0 8px; font-size: 20px; font-weight: 700 }
+      #failed p { margin: 0 0 28px; opacity: .7 }
+      #failed button { min-height: 48px; padding: 0 28px; border: 0; border-radius: 14px; background: #2f5bff; color: #fff; font: inherit; font-weight: 600; cursor: pointer }
+      #failed button:focus-visible { outline: 2px solid #2f5bff; outline-offset: 3px }
     </style>
-    <!-- 첫 화면 파일(/assets 의 진입 script · modulepreload · stylesheet)을 못 받으면 아무것도 그려지지 않는다(흰 화면).
-         지연 로딩이 아니라 vite:preloadError(src/app/main.tsx)가 일어나지 않으니 여기서 맡는다 — 받아 둔 것(public/sw.js)을 비우고 한 번 새로 고친다.
-         10초 안에 또 못 받거나 오프라인이면 계속 새로 고치지 않고, 빈 화면 대신 안내와 다시 시도 버튼을 보인다. reloadedAt 은 main.tsx 와 같이 쓴다.
+    <!-- 화면을 그리기 전에 실패하면 아무것도 그려지지 않는다(흰 화면) — 여기서 받아 안내와 다시 시도 버튼을 보인다. 화면이 그려진 뒤의 실패는 main.tsx · ErrorBoundary 몫이다.
+         - 첫 화면 파일(/assets 의 진입 script · modulepreload · stylesheet)을 못 받았다: 지연 로딩이 아니라 vite:preloadError(src/app/main.tsx)가 일어나지 않는다.
+           받아 둔 것(public/sw.js)을 비우고 한 번 새로 고친다. 10초 안에 또 못 받거나 오프라인이면 새로 고치지 않고 안내한다. reloadedAt 은 main.tsx 와 같이 쓴다
+         - 허브 코드(/assets)가 그리기 전에 오류를 냈다: 같은 코드는 새로 고쳐도 같은 오류를 내서 새로 고침은 안내를 늦출 뿐이다. 바로 안내하고,
+           받아 둔 판이 낡아 난 오류라면 다시 시도(받아 둔 것 · 서비스 워커를 비우고 서버에서 받는다)가 고친다.
+           오류가 난 파일로 출처를 가린다. 확장 프로그램 · 다른 주소의 스크립트 오류(파일이 없거나 "Script error.")로는 안내하지 않는다
          Vite 가 빌드한 파일 태그는 head 의 맨 끝에 들어가므로 이 스크립트가 먼저 듣는다. 이 주석에 head 를 닫는 태그 글자를 쓰면 Vite 가 그 자리에 태그를 넣어 주석 안에 갇힌다 -->
     <script>
       (function () {
+        var OURS = location.origin + '/assets/'
         var handled = false
         function clearSaved() {
           if (!('caches' in window)) return Promise.resolve()
@@ -57,40 +69,41 @@
         }
         function showFailed() {
           var root = document.getElementById('root')
-          if (!root || root.childElementCount) return
           var en = false
           try { en = localStorage.getItem('portal-lang') === 'en' } catch (e) {}
-          var dark = document.documentElement.dataset.theme === 'dark'
-          document.body.style.cssText = 'margin:0;background:' + (dark ? '#0d0e12' : '#f3f4f7') + ';color:' + (dark ? '#f5f5f7' : '#2a2b30')
-          root.innerHTML =
-            '<div role="alert" style="font:15px/1.6 system-ui,-apple-system,\'Malgun Gothic\',sans-serif;max-width:22rem;margin:0 auto;padding:22vh 1.5rem 0;text-align:center;word-break:keep-all">' +
-            '<h1 style="font-size:20px;margin:0 0 8px"></h1><p style="margin:0 0 28px;opacity:.7"></p>' +
-            '<button type="button" style="font:inherit;font-weight:600;min-height:48px;padding:0 28px;border:0;border-radius:14px;background:#2f5bff;color:#fff;cursor:pointer"></button></div>'
+          root.innerHTML = '<div id="failed" role="alert"><div><span><img src="/favicon.svg" width="46" height="46" alt=""></span><h1></h1><p></p><button type="button"></button></div></div>'
           root.querySelector('h1').textContent = en ? "Couldn't load the page" : '화면을 불러오지 못했어요'
           root.querySelector('p').textContent = en ? 'Check your connection and try again.' : '연결을 확인하고 다시 시도해 주세요.'
           var button = root.querySelector('button')
           button.textContent = en ? 'Try again' : '다시 시도'
           button.onclick = retry
         }
-        // script · link 의 오류는 위로 올라오지 않아 잡는 단계(capture)에서 듣는다
-        addEventListener('error', function (e) {
-          var el = e.target
-          var url = el && (el.src || el.href)
-          if (handled || !url || (el.tagName !== 'SCRIPT' && el.tagName !== 'LINK')) return
-          if (String(url).indexOf(location.origin + '/assets/') !== 0) return
-          // 화면이 이미 그려졌으면 나중에 받는 파일(지연 로딩)이다 — main.tsx 가 맡는다
+        // reload: 새로 고치면 나아질 수 있다(파일을 못 받음)
+        function fail(reload) {
           var root = document.getElementById('root')
-          if (root && root.childElementCount) return
+          if (handled || !root || root.childElementCount) return
           handled = true
           var recent = true
-          try {
+          if (reload) try {
             recent = Date.now() - Number(sessionStorage.getItem('reloadedAt') || 0) < 10000
             if (!recent) sessionStorage.setItem('reloadedAt', String(Date.now()))
           } catch (err) { /* 저장소를 못 쓰면 반복을 막을 수 없다 — 새로 고치지 않고 안내만 */ }
           // 오프라인이면 비워도 못 받는다 — 받아 둔 것을 지키고 안내만
           if (recent || !navigator.onLine) showFailed()
           else clearSaved().then(function () { location.reload() })
+        }
+        // script · link 의 오류는 위로 올라오지 않아 잡는 단계(capture)에서 듣는다. 코드 오류는 오류가 난 파일(filename)을 본다
+        addEventListener('error', function (e) {
+          var el = e.target
+          if (el && (el.tagName === 'SCRIPT' || el.tagName === 'LINK')) {
+            if (String(el.src || el.href).indexOf(OURS) === 0) fail(true)
+          } else if (String(e.filename).indexOf(OURS) === 0) fail(false)
         }, true)
+        // 기다리지 않은 Promise 의 실패 — 파일 이름이 없어 오류의 호출 기록(stack)에 허브 코드가 있을 때만
+        addEventListener('unhandledrejection', function (e) {
+          var stack = e.reason && e.reason.stack
+          if (String(stack).indexOf(OURS) !== -1) fail(false)
+        })
       })()
     </script>
     <!-- 글꼴 CSS 는 첫 화면을 막지 않게 print 로 받아 다 받으면 켠다 — 그 전에는 시스템 글꼴로 그린다(font-display: swap 과 같은 모습) -->
