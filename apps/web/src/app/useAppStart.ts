@@ -2,16 +2,16 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { LazySystemsPage } from '@/features/systems'
 import { LazyInfoPage, LazyOrgChartModal } from '@/features/info'
 import { LazyAccountPage } from '@/features/account'
-import { motionOff, whenIdle } from '@/shared/lib'
+import { inApp, motionOff, native, whenIdle } from '@/shared/lib'
 
 /** 화면이 옮긴 방향에서 밀려 들어오는 길이 · 시간 — 앱의 탭 넘김처럼 */
 const PAGE_IN = { dx: 28, ms: 280, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
 
 /** 첫 화면을 그린 뒤 한 번 — 앱 스플래시 내리기, 다른 화면 코드 미리 받기 */
 export function useAppStart() {
-  // 앱(apps/mobile)은 첫 화면을 그릴 때까지 스플래시를 띄워 둔다 — 그렸으니 내린다. 웹 브라우저에는 window.Capacitor 가 없다
+  // 앱(apps/mobile)은 첫 화면을 그릴 때까지 스플래시를 띄워 둔다 — 그렸으니 내린다. 웹 브라우저는 앱 밖이다
   useEffect(() => {
-    window.Capacitor?.nativePromise('SplashScreen', 'hide').catch(() => undefined)
+    if (inApp()) native.hideSplash().catch(() => undefined)
   }, [])
 
   // 다른 화면 · 조직도 창 코드는 처음 열 때 받는데, 받고 그리는 일이 한꺼번에 몰려 첫 이동이 끊긴다 — 한가할 때 미리 받아 둔다

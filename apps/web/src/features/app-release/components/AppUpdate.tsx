@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Download } from 'lucide-react'
 import { useI18n } from '@/shared/i18n'
+import { INSTALL_STOPPED, inApp, native } from '@/shared/lib'
 import { APK_URL, fetchReleases, type Release } from '../lib/releases'
 
 /**
@@ -13,9 +14,8 @@ export function AppUpdate() {
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
 
   useEffect(() => {
-    const cap = window.Capacitor
-    if (!cap) return
-    Promise.all([cap.nativePromise('App', 'getInfo') as Promise<{ build: string }>, fetchReleases()])
+    if (!inApp()) return
+    Promise.all([native.appInfo(), fetchReleases()])
       .then(([info, list]) => {
         const v = list.at(0)
         if (v && v.versionCode > Number(info.build)) setLatest(v)
@@ -23,13 +23,13 @@ export function AppUpdate() {
       .catch(() => undefined)
   }, [])
 
-  if (!latest || !window.Capacitor) return null
+  if (!latest || !inApp()) return null
   const update = () => {
     setState('busy')
-    window.Capacitor?.nativePromise('AppUpdate', 'install', { url: new URL(APK_URL, location.href).href }).catch((e: unknown) => {
+    native.installApk(new URL(APK_URL, location.href).href).catch((e: unknown) => {
       // 설치 허용을 켜지 않았거나 확인 창에서 취소했으면 조용히 처음으로
       const code = (e as { code?: string } | null)?.code
-      setState(code === 'NO_PERMISSION' || code === 'CANCELLED' ? 'idle' : 'failed')
+      setState(code && INSTALL_STOPPED.includes(code) ? 'idle' : 'failed')
     })
   }
 
