@@ -133,17 +133,17 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
 
     case 'monitor': {
       if (size === 's') {
-        // 작은 칸은 상태별 대수만
+        // 작은 칸은 상태별 대수만. 아주 좁으면(12rem 아래) 한 줄에 하나씩 — 상태 이름 · 대수를 옆으로
         const count = (s: UnitState) => view.units.filter((u) => u.state === s).length
         return (
-          <div className="grid flex-1 grid-cols-2 gap-2">
+          <div className="grid flex-1 grid-cols-2 gap-2 @max-[12rem]:grid-cols-1 @max-[12rem]:gap-1.5">
             {(['run', 'idle', 'alarm', 'off'] as const).map((s) => (
-              <div key={s} className="flex flex-col justify-center rounded-2xl bg-subtle px-3 ring-1 ring-line dv:rounded-lg dv:ring-0">
-                <span className="flex items-center gap-1.5 text-[13px] text-muted dv:text-xs">
-                  <span className={`size-2 rounded-full ${STATE_DOT[s]}`} aria-hidden="true" />
-                  {t.widgets.state[s]}
+              <div key={s} className="flex min-w-0 flex-col justify-center rounded-2xl bg-subtle px-3 ring-1 ring-line dv:rounded-lg dv:ring-0 @max-[12rem]:flex-row @max-[12rem]:items-center @max-[12rem]:justify-between @max-[12rem]:gap-2 @max-[12rem]:px-2.5">
+                <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted dv:text-xs">
+                  <span className={`size-2 flex-none rounded-full ${STATE_DOT[s]}`} aria-hidden="true" />
+                  <span className="truncate">{t.widgets.state[s]}</span>
                 </span>
-                <span className="text-2xl font-bold tabular-nums dv:text-xl dv:font-semibold">{count(s)}</span>
+                <span className="text-2xl font-bold tabular-nums dv:text-xl dv:font-semibold @max-[12rem]:text-lg">{count(s)}</span>
               </div>
             ))}
           </div>
@@ -152,7 +152,8 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
       // 칸 높이(최소 크기 기준)에 들어가는 줄 수만큼만 — 넘치면 아래가 잘린다. 나머지는 서비스에서 본다
       const cols = size === 'xl' ? 4 : size === 'l' ? 2 : 3
       return (
-        <ul className={`grid min-h-0 gap-2 ${size === 'xl' ? 'grid-cols-4' : size === 'l' ? 'grid-cols-2' : 'grid-cols-3'}`}>
+        // 칸이 좁으면(24rem 아래) 한 줄에 하나 — 세 칸으로 나누면 상태 배지가 칸 밖으로 나간다
+        <ul className={`grid min-h-0 gap-2 @max-[24rem]:grid-cols-1 ${size === 'xl' ? 'grid-cols-4' : size === 'l' ? 'grid-cols-2' : 'grid-cols-3'}`}>
           {view.units.slice(0, cols * (size === 'm' ? 1 : 4)).map((u) => (
             <li key={u.name} className="min-w-0 rounded-2xl bg-subtle px-3 py-2.5 ring-1 ring-line dv:rounded-lg dv:ring-0">
               <div className="flex items-center gap-2">
