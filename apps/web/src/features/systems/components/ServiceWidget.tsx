@@ -37,7 +37,10 @@ export function ServiceWidget({ app, title, size, view }: { app: string; title: 
   return (
     <section aria-label={title} className="glass @container flex h-full min-h-0 flex-col overflow-hidden rounded-3xl p-4 sm:p-5 dv:rounded-xl">
       <header className="mb-3 flex flex-none items-center gap-2.5">
-        <ServiceLogo service={service} size="sm" />
+        {/* 아주 좁은 칸(본문 8rem 아래)은 로고를 빼 제목 자리를 남긴다 — 로고 · 열기 버튼 사이에 제목이 0px 로 눌려 사라졌다 */}
+        <span className="contents @max-[8rem]:hidden">
+          <ServiceLogo service={service} size="sm" />
+        </span>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[15px] font-bold tracking-[-0.01em] dv:text-sm dv:font-semibold dv:tracking-normal">{title}</h2>
           <p className="truncate text-xs text-muted">{service.name}</p>
