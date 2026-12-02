@@ -19,6 +19,8 @@ const LOGO_SIZE = {
   xl: 'size-14 rounded-2xl p-1.5 text-[28px]',
   // dense 카드 높이를 따라 — 낮으면 sm 만큼, 칸을 채워 커지면 lg 보다 조금 크게(카드가 container)
   fluid: 'size-[clamp(1.75rem,40cqh,3.5rem)] rounded-xl p-1 text-xl',
+  // md 와 같되 칸(container)이 낮으면 그 높이에 맞춰 준다 — 좁은 화면 2×2 업무시스템 타일
+  fit: 'size-[min(2.75rem,calc(100cqh-0.5rem))] rounded-xl p-1 text-[22px]',
 }
 
 export function ServiceLogo({ service: s, size = 'md' }: { service: Service; size?: keyof typeof LOGO_SIZE }) {
