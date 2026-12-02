@@ -42,7 +42,7 @@ public class AppLogin extends Plugin {
         @Override
         public void onPageLoaded(WebView webView) {
             loaded = webView.getUrl();
-            if (loaded != null && loaded.startsWith("https://" + HUB_HOST)) loginNeeded = false;
+            if (isHub(loaded)) loginNeeded = false;
             // 가로챈 이동을 Capacitor 가 오류로 보고 띄운 오류 화면 — 앱이 돌아온 뒤에 늦게 와 로그인 안내를 덮는다
             else if (loginNeeded && getBridge().getErrorUrl().equals(loaded)) showLoginNeeded(webView);
         }
@@ -71,7 +71,7 @@ public class AppLogin extends Plugin {
         }
         // 허브 · 통합 로그인(로그아웃은 앱 안에서 마친다) · 앱의 오류 화면(localhost) 밖의 웹 주소
         boolean web = "https".equals(url.getScheme()) || "http".equals(url.getScheme());
-        if (web && !HUB_HOST.equals(host) && !"api.dvi-ind.com".equals(host) && !"localhost".equals(host)) {
+        if (web && !HUB_HOST.equals(host) && !appHost().equals(host) && !"api.dvi-ind.com".equals(host) && !"localhost".equals(host)) {
             openTab(url, false);
             return true;
         }
@@ -99,8 +99,24 @@ public class AppLogin extends Plugin {
         if (!waiting) return;
         waiting = false;
         // 로그인을 마쳤으면 handleOnNewIntent 가 먼저 와 waiting 이 꺼져 있다. 보던 허브 화면이 있으면 그대로 둔다
-        if (loaded != null && loaded.startsWith("https://" + HUB_HOST)) return;
+        if (isHub(loaded)) return;
         showLoginNeeded(getBridge().getWebView());
+    }
+
+    /**
+     * 앱이 띄운 허브의 주소. 운영은 HUB_HOST 이고, pnpm run:mock 은 PC 의 목업(127.0.0.1)이다 — 그 주소를 바깥 링크로 보면
+     * 새로 고침(첫 화면 파일 실패 뒤 등)이 Custom Tab 으로 열린다
+     */
+    private String appHost() {
+        String host = Uri.parse(getBridge().getAppUrl()).getHost();
+        return host == null ? HUB_HOST : host;
+    }
+
+    /** 허브 화면(운영 또는 run:mock 의 목업)이 떠 있다 */
+    private boolean isHub(String url) {
+        if (url == null) return false;
+        String host = Uri.parse(url).getHost();
+        return HUB_HOST.equals(host) || appHost().equals(host);
     }
 
     /** 로그인을 마친 허브가 티켓을 넘기는 App Link(AndroidManifest 의 autoVerify filter) */
