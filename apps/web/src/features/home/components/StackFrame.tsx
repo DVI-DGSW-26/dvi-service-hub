@@ -38,7 +38,7 @@ export function StackFrame({ name, sizes, current, cell, onResize }: StackFrameP
     return nearest(sizes, across ? clamp(w + n) : w, across ? h : clamp(h + n), across)
   }
   return (
-    <div className="stack-frame absolute -inset-1.5 z-10 animate-materialize rounded-[30px] border-2 border-accent dv:rounded-[1.125rem] dv:border-brand">
+    <div className="stack-frame @container absolute -inset-1.5 z-10 animate-materialize rounded-[30px] border-2 border-accent dv:rounded-[1.125rem] dv:border-brand">
       {sides.map((side) => (
         <button
           key={side}
@@ -68,9 +68,11 @@ export function StackFrame({ name, sizes, current, cell, onResize }: StackFrameP
           <span className="size-3.5 rounded-full border-2 border-accent bg-bg shadow-[0_1px_4px_oklch(0_0_0/0.3)]" />
         </button>
       ))}
-      {/* 지금 크기 — 칸 수로. 끄는 동안 칸을 넘을 때마다 바뀐다 */}
-      <span className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-accent-fill px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-white tabular-nums shadow-[0_2px_6px_oklch(0_0_0/0.2)]">
-        {t.widgets.stackSize[current]}
+      {/* 지금 크기 — 칸 수로. 끄는 동안 칸을 넘을 때마다 바뀐다. 위젯 제목을 가리지 않게 테두리 아래 손잡이 밖에,
+          한 칸 폭(1×1 · 1×2)이면 이름 없이 칸 수만 — 이름까지 넣으면 위젯보다 넓다 */}
+      <span className="pointer-events-none absolute top-[calc(100%+1.75rem)] left-1/2 -translate-x-1/2 rounded-full bg-accent-fill px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-white tabular-nums shadow-[0_2px_6px_oklch(0_0_0/0.2)]">
+        <span className="@max-[7rem]:hidden">{t.widgets.stackSize[current]}</span>
+        <span className="hidden @max-[7rem]:inline">{STACK_CELLS[current].join('×')}</span>
       </span>
     </div>
   )
