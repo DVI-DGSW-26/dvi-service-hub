@@ -24,6 +24,14 @@
         if (t !== 'light' && t !== 'dark')
           t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         document.documentElement.dataset.theme = t
+        // 상태 표시줄 · 아래 바를 로고 화면(#boot) · 실패 안내(#failed)의 바탕에 맞춘다 — 허브 화면이 뜨면 usePortalTheme 이 디자인 색으로 다시 칠한다.
+        // 앱(apps/mobile)은 Capacitor 통로로 칠한다(theme.ts 의 applySystemBars 와 같다). 칠하지 않으면 다크에서 바가 기본 회색이다
+        var bar = t === 'dark' ? '#0d0e12' : '#f3f4f7'
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', bar)
+        var cap = window.Capacitor
+        if (cap) cap.nativePromise('SystemBars', 'setStyle', { style: t === 'dark' ? 'DARK' : 'LIGHT' })
+          .finally(function () { return cap.nativePromise('HubTheme', 'setBackground', { color: bar }) })
+          .catch(function () {})
         // 화면 디자인(클래식 · 디비전) — shared/lib/design.ts
         var d
         try { d = localStorage.getItem('portal-design') } catch (e) {}

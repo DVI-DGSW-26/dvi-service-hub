@@ -112,6 +112,7 @@ async function page(e) {
 /**
  * 화면을 띄울 수 없을 때의 안내 — 모양 · 문구는 index.html 의 안내(showFailed)와 같다. 받아 두지 않는다.
  * 서비스 워커는 허브가 고른 언어 · 테마(localStorage)를 읽지 못해 브라우저 언어(Accept-Language) · 시스템 테마를 따른다.
+ * 상태 표시줄도 시스템 테마의 바탕색으로 — 브라우저는 theme-color, 앱(apps/mobile)은 Capacitor 통로로 칠한다(index.html 과 같다).
  * 로고는 서버에 닿지 못해도 보이게 글에 넣었다(public/favicon.svg 와 같다)
  */
 function failed(req) {
@@ -121,6 +122,10 @@ function failed(req) {
     : ['화면을 불러오지 못했어요', '연결을 확인하고 다시 시도해 주세요.', '다시 시도']
   const html = `<!doctype html><html lang="${en ? 'en' : 'ko'}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light dark"><title>DVI Portal</title>
+<meta name="theme-color" content="#f3f4f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0d0e12" media="(prefers-color-scheme: dark)">
+<script>(function () { var d = matchMedia('(prefers-color-scheme: dark)').matches, cap = window.Capacitor
+  if (cap) cap.nativePromise('SystemBars', 'setStyle', { style: d ? 'DARK' : 'LIGHT' })
+    .finally(function () { return cap.nativePromise('HubTheme', 'setBackground', { color: d ? '#0d0e12' : '#f3f4f7' }) }).catch(function () {}) })()</script>
 <style>
 body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; background: #f3f4f7; color: #2a2b30;
   font: 15px/1.6 'Pretendard Variable', Pretendard, system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic', sans-serif; text-align: center; word-break: keep-all }
