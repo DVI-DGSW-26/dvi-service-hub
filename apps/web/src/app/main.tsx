@@ -3,6 +3,7 @@ import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { ErrorBoundary } from './ErrorScreen'
+import { hubReachable } from './hubReachable'
 import { I18nProvider } from '@/shared/i18n'
 import { applySavedPrefs } from '@/features/theme'
 import { keepSessionAlive, queryClient } from '@/shared/api'
@@ -39,9 +40,14 @@ window.addEventListener('vite:preloadError', (e) => {
     return
   }
   e.preventDefault()
-  // 이 주소의 캐시는 public/sw.js 가 만든 것뿐이다 — 판마다 이름이 달라 모두 비운다
-  const clear = 'caches' in window ? caches.keys().then((names) => Promise.all(names.map((n) => caches.delete(n)))) : Promise.resolve()
-  void clear.finally(() => location.reload())
+  // onLine 이어도 서버에 닿지 못할 수 있다 — 그때 비우면 받아 둔 화면까지 잃는다. 닿을 때만 비우고 새로 고친다.
+  // 닿지 못하면 그대로 두어 그 화면만 오류 안내(ErrorBoundary)로 끝나고 받아 둔 것은 남는다
+  void hubReachable().then(async (ok) => {
+    if (!ok) return
+    // 이 주소의 캐시는 public/sw.js 가 만든 것뿐이다 — 판마다 이름이 달라 모두 비운다
+    if ('caches' in window) await caches.keys().then((names) => Promise.all(names.map((n) => caches.delete(n)))).catch(() => undefined)
+    location.reload()
+  })
 })
 
 // pnpm dev:mock · Vercel preview — 서버 없이 가짜 API 로 연다. production 빌드에서는 VITE_MOCK 이 false 라 이 import 가 통째로 빠진다
