@@ -1,5 +1,6 @@
 import { ArrowUpRight, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useClipRows } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
 import { services } from '../lib/services'
 import { Badge, type BadgeTone } from '@/shared/ui'
@@ -65,12 +66,14 @@ export function ServiceWidget({ app, title, size, view }: { app: string; title: 
 function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: string }) {
   const { t } = useI18n()
   const big = size === 'l' || size === 'xl'
+  // 목록 · 숫자 칸은 칸 높이에 다 들어가는 줄만 — 칸이 낮아지면(작은 화면 · 한 화면 모드) 마지막 줄이 반쯤 잘려 보였다
+  const clip = useClipRows<HTMLUListElement & HTMLDivElement>(true)
 
   switch (view.kind) {
     case 'list': {
       const rows = view.rows.slice(0, ROWS[size])
       return (
-        <ul className={`grid min-h-0 gap-x-4 ${size === 'xl' ? 'grid-cols-2' : ''}`}>
+        <ul ref={clip} className={`grid min-h-0 gap-x-4 overflow-hidden ${size === 'xl' ? 'grid-cols-2' : ''}`}>
           {rows.map((r, i) => (
             <li key={i} className="flex min-w-0 items-center gap-3 border-b border-line py-2 last:border-0">
               <div className="min-w-0 flex-1">
@@ -89,7 +92,7 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
       const tiles = view.tiles.slice(0, size === 's' ? 2 : 4)
       return (
         <>
-          <div className={`grid gap-2.5 ${size === 's' ? 'grid-cols-1' : size === 'xl' ? 'grid-cols-4' : 'grid-cols-2'}`}>
+          <div ref={clip} className={`grid min-h-0 gap-2.5 overflow-hidden ${size === 's' ? 'grid-cols-1' : size === 'xl' ? 'grid-cols-4' : 'grid-cols-2'}`}>
             {tiles.map((tile) => (
               // 칸 하나가 컨테이너 — 좁으면(9rem 아래) 증감 배지를 빼고, 값 · 단위는 한 덩이씩 줄을 바꾼다(글자마다 꺾이지 않게)
               <div key={tile.label} className="@container min-w-0 rounded-2xl bg-subtle px-3.5 py-3 ring-1 ring-line dv:rounded-lg dv:px-3 dv:ring-0">
@@ -153,7 +156,7 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
       const cols = size === 'xl' ? 4 : size === 'l' ? 2 : 3
       return (
         // 칸이 좁으면(24rem 아래) 한 줄에 하나 — 세 칸으로 나누면 상태 배지가 칸 밖으로 나간다
-        <ul className={`grid min-h-0 gap-2 @max-[24rem]:grid-cols-1 ${size === 'xl' ? 'grid-cols-4' : size === 'l' ? 'grid-cols-2' : 'grid-cols-3'}`}>
+        <ul ref={clip} className={`grid min-h-0 gap-2 overflow-hidden @max-[24rem]:grid-cols-1 ${size === 'xl' ? 'grid-cols-4' : size === 'l' ? 'grid-cols-2' : 'grid-cols-3'}`}>
           {view.units.slice(0, cols * (size === 'm' ? 1 : 4)).map((u) => (
             <li key={u.name} className="min-w-0 rounded-2xl bg-subtle px-3 py-2.5 ring-1 ring-line dv:rounded-lg dv:ring-0">
               <div className="flex items-center gap-2">
