@@ -85,7 +85,8 @@ export function SmallPanel({ title, icon: IconC, className = '', children }: { t
         <span className={`grid size-7 flex-none place-items-center rounded-lg bg-accent-soft text-accent ${DV_TITLE_ICON}`}>
           <IconC className={`size-4 ${DV_TITLE_SVG}`} strokeWidth={2.2} aria-hidden="true" />
         </span>
-        <h2 id={headingId} className="min-w-0 text-[15px]/tight font-bold tracking-[-0.01em] break-keep dv:text-sm/tight dv:font-semibold dv:tracking-normal">
+        {/* 한 줄 말줄임 — 두 줄로 꺾이면 반 폭 칸에서 본문 자리를 먹고, 긴 영어 낱말은 가운데서 끊긴다 */}
+        <h2 id={headingId} className="min-w-0 truncate text-[15px]/tight font-bold tracking-[-0.01em] dv:text-sm/tight dv:font-semibold dv:tracking-normal">
           {title}
         </h2>
       </div>
