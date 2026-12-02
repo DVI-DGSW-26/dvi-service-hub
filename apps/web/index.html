@@ -90,7 +90,9 @@
           try { en = localStorage.getItem('portal-lang') === 'en' } catch (e) {}
           root.innerHTML = '<div id="failed" role="alert"><div><span><img src="/favicon.svg" width="46" height="46" alt=""></span><h1></h1><p></p><button type="button"></button></div></div>'
           root.querySelector('h1').textContent = en ? "Couldn't load the page" : '화면을 불러오지 못했어요'
-          root.querySelector('p').textContent = en ? 'Check your connection and try again.' : '연결을 확인하고 다시 시도해 주세요.'
+          var p = root.querySelector('p')
+          p.textContent = en ? 'Check your connection and try again.' : '연결을 확인하고 다시 시도해 주세요.'
+          p.append(document.createElement('br'), en ? 'If it keeps failing, try again in a moment.' : '계속 안 되면 잠시 뒤에 열어 주세요.')
           var button = root.querySelector('button')
           button.textContent = en ? 'Try again' : '다시 시도'
           button.onclick = retry

@@ -118,8 +118,8 @@ async function page(e) {
 function failed(req) {
   const en = /^en\b/i.test(req.headers.get('accept-language') ?? '')
   const [title, detail, button] = en
-    ? ["Couldn't load the page", 'Check your connection and try again.', 'Try again']
-    : ['화면을 불러오지 못했어요', '연결을 확인하고 다시 시도해 주세요.', '다시 시도']
+    ? ["Couldn't load the page", 'Check your connection and try again.<br>If it keeps failing, try again in a moment.', 'Try again']
+    : ['화면을 불러오지 못했어요', '연결을 확인하고 다시 시도해 주세요.<br>계속 안 되면 잠시 뒤에 열어 주세요.', '다시 시도']
   const html = `<!doctype html><html lang="${en ? 'en' : 'ko'}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light dark"><title>DVI Portal</title>
 <meta name="theme-color" content="#f3f4f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0d0e12" media="(prefers-color-scheme: dark)">
