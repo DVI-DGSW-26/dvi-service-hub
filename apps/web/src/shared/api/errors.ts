@@ -51,21 +51,26 @@ export type ErrorSource = 'network' | 'vercel' | 'hub-web' | 'hub-server' | 'app
 
 export class ApiError extends Error {
   readonly name = 'ApiError'
+  /** HTTP 상태. 서버에 닿지 못했으면 0 */
+  readonly status: number
+  readonly code: ApiErrorCode
+  /** 입력값 오류(400)에서 걸린 칸 이름 */
+  readonly field?: string
+  /** 서버가 준 본문 그대로 (로그 · 디버깅용) */
+  readonly data?: unknown
+  readonly from: ErrorSource
+  /** Vercel 이 붙인 x-vercel-id — 보조 진단값. Vercel Logs 검색은 요청 번호(#id · rid)로 한다 */
+  readonly vercelId?: string
 
-  constructor(
-    /** HTTP 상태. 서버에 닿지 못했으면 0 */
-    readonly status: number,
-    readonly code: ApiErrorCode,
-    message: string,
-    /** 입력값 오류(400)에서 걸린 칸 이름 */
-    readonly field?: string,
-    /** 서버가 준 본문 그대로 (로그 · 디버깅용) */
-    readonly data?: unknown,
-    readonly from: ErrorSource = 'app',
-    /** Vercel 이 붙인 x-vercel-id — 보조 진단값. Vercel Logs 검색은 요청 번호(#id · rid)로 한다 */
-    readonly vercelId?: string,
-  ) {
+  // 매개변수 속성(constructor(readonly x))으로 줄이지 않는다 — node --test 의 타입 지우기가 읽지 못해 http.test.ts 가 이 파일을 못 연다
+  constructor(status: number, code: ApiErrorCode, message: string, field?: string, data?: unknown, from: ErrorSource = 'app', vercelId?: string) {
     super(message)
+    this.status = status
+    this.code = code
+    this.field = field
+    this.data = data
+    this.from = from
+    this.vercelId = vercelId
   }
 
   /** 'title: 제목을 입력해 주세요.' → '제목을 입력해 주세요.' — 칸 아래에 보여줄 문구 */
