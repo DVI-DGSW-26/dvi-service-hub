@@ -229,13 +229,13 @@ function NoticeTicker({ compact = false, className = '' }: { compact?: boolean; 
         )}
       </div>
       <div className="ml-auto flex flex-none items-center gap-1 @min-[720px]:ml-0">
-        {n && <span className="mr-2 hidden text-sm font-medium text-muted md:inline dv:text-xs dv:tabular-nums">{shortDate(n.date, lang)}</span>}
+        {n && <span className="mr-2 hidden text-sm font-medium text-muted md:inline @max-[320px]:hidden! dv:text-xs dv:tabular-nums">{shortDate(n.date, lang)}</span>}
         {notices.length > 1 && !compact && (
           <>
             <button type="button" onClick={() => step(-1)} aria-label={t.home.notice.prev} className={arrow}>
               <ChevronLeft className="size-5" aria-hidden="true" />
             </button>
-            <span className="w-10 text-center text-sm text-muted tabular-nums">
+            <span className="w-10 text-center text-sm text-muted tabular-nums @max-[320px]:w-7">
               {index + 1}/{notices.length}
             </span>
             <button type="button" onClick={() => step(1)} aria-label={t.home.notice.next} className={arrow}>
