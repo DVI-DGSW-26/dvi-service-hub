@@ -196,6 +196,18 @@ export async function sealTicket(cookies: string[], next: string, challenge: str
   return toB64url(out);
 }
 
+/**
+ * 다른 사이트가 보낸 요청인가 — 다른 사이트의 폼이 남의 티켓을 내게 해 그 계정으로 로그인시키는 것(로그인 CSRF)을 막는다.
+ * 앱 WebView 의 postUrl 은 Sec-Fetch-Site: none 이다. 그 헤더를 보내지 않는 옛 브라우저(iOS Safari 16.3 이하 등)는
+ * Origin 으로 가린다 — 없거나 이 주소여야 하고, 'null'(sandbox iframe 의 폼)도 막는다
+ */
+export function fromOtherSite(req: Request): boolean {
+  const site = req.headers.get('sec-fetch-site');
+  if (site) return site === 'cross-site' || site === 'same-site';
+  const origin = req.headers.get('origin');
+  return origin !== null && origin !== new URL(req.url).origin;
+}
+
 /** 티켓을 열어 쿠키와 돌아갈 주소를 준다. 깨졌거나 · 끝났거나 · verifier 가 맞지 않으면 null */
 export async function openTicket(ticket: string, verifier: string, secret: string): Promise<Pick<Ticket, 'c' | 'n'> | null> {
   let body: Ticket;
