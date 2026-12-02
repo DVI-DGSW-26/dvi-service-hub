@@ -151,8 +151,11 @@ export function MiniPanel({ size, title, icon: IconC, value, detail, onClick, cl
   )
 }
 
-/** 작은 위젯 안에서 누르면 창을 여는 넓은 버튼 — 남는 높이를 채우고 내용을 위아래로 벌린다 */
-export const SMALL_BODY = 'flex min-h-0 flex-1 cursor-pointer flex-col items-start rounded-2xl text-left transition-[scale] duration-150 active:scale-[0.97] dv:rounded-lg'
+/**
+ * 작은 위젯 안에서 누르면 창을 여는 넓은 버튼 — 남는 높이를 채우고 내용을 위아래로 벌린다.
+ * 줄은 줄어들지 않는다(shrink-0) — 줄이면 말줄임 줄(line-clamp)이 눌려 글이 반쯤 잘린다. 칸이 모자라면 아래 줄을 숨긴다(useClipRows)
+ */
+export const SMALL_BODY = 'flex min-h-0 flex-1 cursor-pointer flex-col items-start rounded-2xl text-left transition-[scale] duration-150 active:scale-[0.97] dv:rounded-lg [&>*]:shrink-0'
 
 /** 제목 옆 출처 표시 (From 플로우) */
 export function SourceTag({ children }: { children: ReactNode }) {

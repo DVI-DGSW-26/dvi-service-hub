@@ -37,6 +37,8 @@ export function TodayPanel({ size, className = '' }: { size?: StackSize; classNa
   // 좁은 화면 고정 칸은 들어가는 만큼 — 넓게 · 보통 · 크게 순으로 더 보인다. 넓은 화면 칸도 낮으면 다 들어가지 않는 줄은 숨긴다(useClipRows)
   const visible = size ? 12 : VISIBLE
   const rows = useClipRows<HTMLOListElement>(true)
+  // 작게(2×2) — 칸에 다 들어가지 않는 줄(전체 n건 등)은 숨긴다
+  const body = useClipRows<HTMLButtonElement>(size === 's')
   const firstOpen = items.findIndex((s) => statusOf(s, now) !== 'done')
   const last = Math.max(0, items.length - visible)
   const from = firstOpen < 0 ? last : Math.min(firstOpen, last)
@@ -112,7 +114,7 @@ export function TodayPanel({ size, className = '' }: { size?: StackSize; classNa
         ) : error ? (
           <LoadError error={error} className="text-sm" />
         ) : (
-          <button type="button" onClick={() => modal.show()} aria-haspopup="dialog" className={SMALL_BODY}>
+          <button ref={body} type="button" onClick={() => modal.show()} aria-haspopup="dialog" className={SMALL_BODY}>
             {pick ? (
               <>
                 {/* 종일은 아래 시각 자리에 '종일' 이 들어가니 상태는 뺀다 */}
