@@ -20,7 +20,8 @@ export const config = {
   // api/switcher 는 그 버튼이 역할을 묻는 곳으로, 역할 쿠키와 출처(CORS)를 스스로 검사한다. api/health 는 가동 감시가 로그인 없이 부른다
   // assets/ 는 sw.js 가 받아 둔 index.html 이 middleware 없이 뜬 뒤 불러간다 — 세션(10분)이 끝났다고 막으면 JS 가 안 떠 갱신도 못 하고 흰 화면이 된다.
   // 이름이 해시라 index.html(로그인 필요) 없이는 주소를 알 수 없다
-  matcher: ['/((?!api/auth|api/switcher|api/health|_vercel|assets/|favicon\\.svg|manifest\\.webmanifest|icons/|sw\\.js|switcher\\.js|logos/).*)'],
+  // .well-known/assetlinks.json 은 Android 가 로그인 없이 읽어 앱(App Link)을 확인한다 — 막으면 로그인 티켓이 앱으로 가지 못한다(api/auth/return.ts)
+  matcher: ['/((?!api/auth|api/switcher|api/health|_vercel|assets/|favicon\\.svg|manifest\\.webmanifest|icons/|sw\\.js|switcher\\.js|logos/|\\.well-known/).*)'],
 };
 
 /** 로컬에서 띄운 것(vercel dev). 배포는 *.vercel.app · 회사 도메인으로만 들어와 이 이름이 될 수 없다 */

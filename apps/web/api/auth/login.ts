@@ -17,6 +17,16 @@ export const config = { runtime: 'edge' };
 // 허용하는 kc_action — 이 밖의 값은 버리고 보통 로그인으로 한다. credential id 는 Keycloak 의 UUID
 const ACTION = /^(UPDATE_PASSWORD|CONFIGURE_TOTP|webauthn-register-passwordless|delete_credential:[A-Za-z0-9-]{1,64})$/;
 
+/**
+ * 휴대폰 앱이 Custom Tab 으로 연 로그인 — callback 이 쿠키 대신 티켓을 앱으로 넘긴다 (lib/session.ts).
+ * link: 티켓을 App Link 로 받는 새 앱. 없으면 옛 앱 주소로
+ */
+function appLogin(url: URL): Pick<PendingLogin, 'app' | 'link'> {
+  const app = url.searchParams.get('app');
+  if (!app || !CHALLENGE.test(app)) return {};
+  return { app, link: url.searchParams.get('link') === '1' || undefined };
+}
+
 export default async function handler(req: Request): Promise<Response> {
   const issuer = process.env.OIDC_ISSUER;
   const clientId = process.env.OIDC_CLIENT_ID;
@@ -41,9 +51,7 @@ export default async function handler(req: Request): Promise<Response> {
   const action = requested && ACTION.test(requested) ? requested : undefined;
   // callback 이 authentication_expired 로 다시 보낸 것 — 한 번만 다시 시작하게 표시해 둔다
   const retried = url.searchParams.get('retried') === '1' || undefined;
-  // 휴대폰 앱이 Custom Tab 으로 연 로그인 — callback 이 쿠키 대신 티켓을 앱으로 넘긴다 (lib/session.ts)
-  const requestedApp = url.searchParams.get('app');
-  const app = requestedApp && CHALLENGE.test(requestedApp) ? requestedApp : undefined;
+  const { app, link } = appLogin(url);
 
   const state = randomString(24);
   const nonce = randomString(24);
@@ -51,7 +59,7 @@ export default async function handler(req: Request): Promise<Response> {
 
   // 로그인 진행 상태는 10분만 유효하다
   const pending = await signSession(
-    { state, nonce, verifier, next, action, retried, app, exp: Math.floor(Date.now() / 1000) + 600 } satisfies PendingLogin,
+    { state, nonce, verifier, next, action, retried, app, link, exp: Math.floor(Date.now() / 1000) + 600 } satisfies PendingLogin,
     secret,
     AUTH_COOKIE,
   );
@@ -68,6 +76,6 @@ export default async function handler(req: Request): Promise<Response> {
   auth.searchParams.set('code_challenge_method', 'S256');
   if (action) auth.searchParams.set('kc_action', action);
 
-  log('info', 'login.start', 'user', { next, action, app: !!app, retried });
+  log('info', 'login.start', 'user', { next, action, app: !!app, link, retried });
   return redirect(auth.toString(), buildCookie(authCookie(state), pending, 600));
 }
