@@ -11,6 +11,7 @@
  * 302 를 줘서 받아 둔 것을 바꾸지도 못하니, 강력 새로고침 전에는 매번 같은 흰 화면이었다. 그래서
  *   - 새 index.html 은 그것이 부르는 파일을 먼저 다 받은 뒤에야 받아 둔 것과 바꾼다 (store) — 새 배포 뒤 오프라인으로 열어도 뜬다
  *   - 내주기 전에 그 파일이 모두 있는지 본다. 하나라도 없으면 서버로 보낸다 (page)
+ *   - 서버에도 닿지 못하면 브라우저 기본 오류 화면 대신 허브의 안내를 보인다 (failed)
  *   - 파일은 index.html 판마다 따로 모아, 지난 판을 비울 때 지금 판의 것을 건드리지 않는다 (ASSETS + 판 이름)
  * 지연 로딩 파일(index.html 이 바로 부르지 않는 것)은 열 때 받아 그 판 자리에 넣는다. 서버에 없으면 src/app/main.tsx 의
  * vite:preloadError 가 캐시를 비우고 새로 고친다. 첫 화면 파일 실패는 index.html 의 인라인 스크립트가 맡는다.
@@ -91,10 +92,45 @@ async function page(e) {
     return shell.res
   }
   // 받아 둔 것이 없거나 파일이 빠졌다 — 서버로. 세션이 끝났으면 302 가 와서 브라우저가 갱신(/api/auth/refresh)을 다녀온다
-  const res = await fetch(e.request)
+  let res
+  try {
+    res = await fetch(e.request)
+  } catch {
+    // 오프라인 · 서버에 닿지 못함 — 브라우저 기본 오류 화면 대신 허브의 안내를 보인다
+    return failed(e.request)
+  }
   const copy = res.clone()
   e.waitUntil(serial(() => store(copy)).catch(() => undefined))
   return res
+}
+
+/**
+ * 화면을 띄울 수 없을 때의 안내 — 모양 · 문구는 index.html 의 안내(showFailed)와 같다. 받아 두지 않는다.
+ * 서비스 워커는 허브가 고른 언어 · 테마(localStorage)를 읽지 못해 브라우저 언어(Accept-Language) · 시스템 테마를 따른다.
+ * 로고는 서버에 닿지 못해도 보이게 글에 넣었다(public/favicon.svg 와 같다)
+ */
+function failed(req) {
+  const en = /^en\b/i.test(req.headers.get('accept-language') ?? '')
+  const [title, detail, button] = en
+    ? ["Couldn't load the page", 'Check your connection and try again.', 'Try again']
+    : ['화면을 불러오지 못했어요', '연결을 확인하고 다시 시도해 주세요.', '다시 시도']
+  const html = `<!doctype html><html lang="${en ? 'en' : 'ko'}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light dark"><title>DVI Portal</title>
+<style>
+body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; background: #f3f4f7; color: #2a2b30;
+  font: 15px/1.6 'Pretendard Variable', Pretendard, system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic', sans-serif; text-align: center; word-break: keep-all }
+@media (prefers-color-scheme: dark) { body { background: #0d0e12; color: #f5f5f7 } }
+div { display: grid; justify-items: center; max-width: 22rem }
+span { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 24px; border-radius: 18px; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .12), 0 0 0 1px rgb(0 0 0 / .05) }
+h1 { margin: 0 0 8px; font-size: 20px; font-weight: 700 }
+p { margin: 0 0 28px; opacity: .7 }
+button { min-height: 48px; padding: 0 28px; border: 0; border-radius: 14px; background: #2f5bff; color: #fff; font: inherit; font-weight: 600; cursor: pointer }
+button:focus-visible { outline: 2px solid #2f5bff; outline-offset: 3px }
+</style></head><body><div role="alert"><span><svg viewBox="0 0 100 100" width="46" height="46" aria-hidden="true">
+<g transform="translate(17,17) scale(.66)"><path id="m" d="M28,5.10 A50,50 0 0 1 84.5,86.19 L84.5,65.94 A38,38 0 0 0 40,13.34 L40,49.8 A10,10 0 0 0 50,59.8 L55.8,59.8 L55.8,71.8 L50,71.8 A22,22 0 0 1 28,49.8 Z" fill="#2F5BFF"/><use href="#m" transform="rotate(180 50 50)"/></g>
+<circle cx="50" cy="50" r="47" fill="none" stroke="#8EA5FF" stroke-width="2" stroke-linecap="round" stroke-dasharray="0 5.2"/><circle cx="83.23" cy="16.77" r="6.5" fill="#fff"/><circle cx="83.23" cy="16.77" r="4" fill="#2F5BFF"/></svg></span>
+<h1>${title}</h1><p>${detail}</p><button type="button" onclick="location.reload()">${button}</button></div></body></html>`
+  return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } })
 }
 
 /** 서버에서 받은 index.html 을 다음 실행을 위해 넣어 둔다. 부르는 파일을 하나라도 못 받으면 던지고 받아 둔 판을 그대로 둔다 */

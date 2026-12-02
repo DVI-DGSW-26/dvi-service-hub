@@ -106,10 +106,10 @@ async function start(server: Server, caches = fakeCaches()) {
   await dispatch(on, 'activate', {})
 
   /** 요청 하나를 서비스 워커에 보내고, 뒤에서 하는 일(waitUntil)까지 기다린다 */
-  async function request(url: string, mode = 'cors') {
+  async function request(url: string, mode = 'cors', lang = 'ko-KR,ko;q=0.9') {
     let response: Promise<Response> | undefined
     const res = await dispatch(on, 'fetch', {
-      request: { url: ORIGIN + url, method: 'GET', mode },
+      request: { url: ORIGIN + url, method: 'GET', mode, headers: new Headers({ 'Accept-Language': lang }) },
       respondWith: (p: Promise<Response>) => (response = p),
     }).then(() => response)
     return res
@@ -118,7 +118,8 @@ async function start(server: Server, caches = fakeCaches()) {
   /** 홈 화면 아이콘으로 연다 — 받은 index.html 이 부르는 파일을 다 받으면 화면이 뜬다 */
   async function open() {
     const res = await request('/', 'navigate').catch(() => null)
-    if (res?.type !== 'basic') return { shown: false, why: res ? '302' : 'offline' }
+    // notice: 서비스 워커가 만든 안내(503), error: 브라우저 기본 오류 화면
+    if (res?.type !== 'basic') return { shown: false, why: res?.status === 503 ? 'notice' : res ? '302' : 'error' }
     const html = await res.text()
     const wanted = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1])
     const got = await Promise.all(wanted.map((u) => request(u).then((r) => r?.ok, () => false)))
@@ -238,4 +239,28 @@ test('세션이 늘 끝난 채 열어도, 화면이 세션을 받은 뒤 알리�
   await sw.message('revalidate')
   server.online = false
   assert.deepEqual(await sw.open(), { shown: true, why: '', deploy: 'b' })
+})
+
+test('받아 둔 완전한 화면 없이 서버에 닿지 못하면 브라우저 오류 화면 대신 안내를 주고, 받아 두지 않는다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: false }
+  const sw = await start(server)
+  assert.deepEqual(await sw.open(), { shown: false, why: 'notice' })
+  const res = (await sw.request('/', 'navigate'))!
+  assert.equal(res.status, 503)
+  assert.equal(res.headers.get('cache-control'), 'no-store')
+  const html = await res.text()
+  assert.match(html, /<html lang="ko">/)
+  assert.match(html, /화면을 불러오지 못했어요/)
+  assert.ok(html.includes('onclick="location.reload()"'))
+  assert.match(html, /prefers-color-scheme: dark/)
+  assert.match(await (await sw.request('/', 'navigate', 'en-US,en;q=0.9'))!.text(), /Couldn't load the page/)
+  assert.deepEqual([...sw.caches.stores.keys()], [])
+
+  // 받아 둔 판의 파일이 빠진 채 오프라인 — 안내를 주고, 받아 둔 index.html 은 그대로 둔다
+  server.online = true
+  await sw.open()
+  for (const store of sw.caches.stores.values()) store.delete('/assets/vendor-a.js')
+  server.online = false
+  assert.deepEqual(await sw.open(), { shown: false, why: 'notice' })
+  assert.ok(sw.caches.stores.get('shell-v2')?.has('/'))
 })
