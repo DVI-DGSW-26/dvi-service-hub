@@ -100,7 +100,8 @@
 
 ## 2. 배포하기
 
-1. `dev` 브랜치에 push 합니다. Vercel 이 빌드해서 1~2분 안에 운영에 냅니다.
+1. push 하기 전에 저장소 루트에서 `pnpm check && pnpm build` 를 돌려 통과하는지 봅니다. GitHub 에서 따로 검사하지 않으므로, 깨진 코드는 이 단계에서 걸러야 합니다.
+   그다음 `dev` 브랜치에 push 합니다. Vercel 이 빌드해서 1~2분 안에 운영에 냅니다.
 2. 빌드가 끝나면 저장소 루트에서 점검 스크립트를 돌립니다.
 
    ```bash
@@ -385,17 +386,34 @@ https://service-hub.dvi-ind.com/api/health
    pnpm exec vite build -c vite.switcher.config.ts
    ```
 
-2. 버전 태그를 붙여 push 합니다. 태그 이름은 `switcher-v<주>.<부>.<수>` 모양이어야 하고, 지난 태그(`git tag -l 'switcher-v*'`)보다 커야 합니다.
+2. 버전 태그를 붙여 push 합니다. 태그 이름은 `switcher-v<주>.<부>.<수>` 모양으로, 지난 태그(`git tag -l 'switcher-v*'`)보다 크게 붙입니다.
+   올리는 스크립트가 태그 이름을 받으므로 태그는 꼭 붙입니다. 어느 커밋을 올렸는지 남는 기록도 됩니다.
 
    ```bash
    git tag switcher-v1.0.2
    git push origin switcher-v1.0.2
    ```
 
-3. 태그가 올라가면 GitHub Actions 의 `publish-switcher` 작업이 돕니다(`.github/workflows/publish-switcher.yml`).
-   `production` environment 의 승인자가 승인해야 시작합니다. 승인되면 사내 서버의 `~/DVI-proxy/scripts/publish-switcher.sh`(저장소 밖)가
-   그 태그로 파일을 `api.dvi-ind.com/static/switcher/` 에 올리고, 마지막에 그 주소가 열리는지 확인합니다.
-4. 다른 서비스가 스크립트 태그에 허브 주소를 직접 적어 두었다면(`data-hub="..."`) 새 주소로 바꿔 달라고 알립니다.
+3. switcher 를 내보내는 사내 서버에 SSH 로 들어가 올리는 스크립트를 직접 돌립니다. 스크립트는 저장소 밖에 있습니다.
+
+   ```bash
+   ~/DVI-proxy/scripts/publish-switcher.sh switcher-v1.0.2 -y
+   ```
+
+   예전에는 태그를 push 하면 GitHub Actions 가 승인을 받은 뒤 이 명령을 대신 돌렸습니다. 2026-12-02 에 그 작업을 없앴기 때문에,
+   올리기 전에 한 번 더 보는 일은 이제 스크립트를 돌리는 사람이 맡습니다.
+
+   다음은 스크립트와 서버를 직접 보지 못해 **확인이 필요합니다.**
+   - 들어갈 서버의 주소와 계정. 예전 작업은 GitHub 저장소 비밀값(`SSH_HOST` · `SSH_PORT` · `SSH_USER`)에 적힌 곳으로 들어갔습니다.
+   - 스크립트가 2번에서 push 한 태그를 원격에서 받아 빌드하는지, 서버에 있는 다른 사본으로 빌드하는지.
+   - `-y` 가 무엇을 묻지 않고 넘어가게 하는지(예전 작업은 사람이 지켜보지 않아 늘 붙였습니다).
+4. 다 올렸으면 파일이 열리는지 봅니다. 첫 줄에 `200` 이 나와야 합니다.
+
+   ```bash
+   curl -fsSI https://api.dvi-ind.com/static/switcher/switcher.js | head -1
+   ```
+
+5. 다른 서비스가 스크립트 태그에 허브 주소를 직접 적어 두었다면(`data-hub="..."`) 새 주소로 바꿔 달라고 알립니다.
 
 ### 모바일 앱
 

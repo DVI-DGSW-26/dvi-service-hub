@@ -15,7 +15,7 @@ pnpm install
 pnpm dev        # http://localhost:5173 — 실제 허브 서버(/api/hub)를 부른다
 pnpm dev:mock   # 서버 없이 가짜 데이터로 (아래 '목업으로 보기')
 pnpm build      # apps/web/dist 생성
-pnpm check      # 모든 패키지 typecheck · lint · test
+pnpm check      # 모든 패키지 typecheck · lint · test — GitHub 에서 따로 돌리지 않으니 push 전에 pnpm build 와 함께 돌린다
 ```
 
 휴대폰 앱(`apps/mobile`)은 배포된 허브를 띄우는 Capacitor 껍데기다(ADR 0007). 웹을 배포하면 앱도 바뀐다. 지금은 Android 만.

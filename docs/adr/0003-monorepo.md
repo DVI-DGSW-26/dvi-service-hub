@@ -48,12 +48,13 @@ packages/
   지금은 `packages/core` 가 없어 이 설정에 기대는 코드는 없다. Root Directory 는 그대로 `apps/web` 이다.
 - switcher 를 사내 서버에 올리는 스크립트(`~/DVI-proxy/scripts/publish-switcher.sh`, 저장소 밖)가 저장소 루트에서
   `vite build -c vite.switcher.config.ts` 를 부른다면 `apps/web` 에서 부르도록 고쳐야 한다.
+  지금은 GitHub Actions 를 없애(2026-12-02) 이 스크립트를 사람이 사내 서버에서 직접 돌린다(docs/operations.md 9절).
 - Edge 함수 `api/switcher/access.ts` 가 화면 코드 안쪽 파일을 바로 가져오던 예외(ADR 0002)가 사라졌다 — `@dvi/core/services` 를 쓴다.
   switcher 도 시스템 기능의 배럴 대신 core 를 바로 쓴다.
   지금은 core 가 없어 예외가 되살아났다. `api/switcher/access.ts` 는 다시 `src/features/systems/lib/services` 를 바로 가져오고,
   switcher 는 시스템 기능의 배럴을 쓴다. 규칙은 ADR 0002 의 4절을 따른다.
 - 웹 lint 는 구조와 무관한 기존 지적 315건이 남아 있다(ADR 0002). Phase 마다 이 수가 늘지 않는지 본다. core 는 0건이다.
-  지금은 2026-11-20 에 0건으로 만들고 CI 에 넣었다(ADR 0002 의 결과 절).
+  지금은 2026-11-20 에 0건으로 만들었다(ADR 0002 의 결과 절). 검사는 push 전에 사람이 `pnpm check` 로 돌린다.
 
 ## 검토한 다른 길
 
