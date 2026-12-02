@@ -194,8 +194,8 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
       return (
         <>
           <div className="hero flex flex-1 flex-col justify-center rounded-2xl px-4 py-3 dv:rounded-lg">
-            <p className="text-xl font-bold tracking-[-0.02em]">{view.name}</p>
-            <p className="text-[13px] font-semibold text-accent dv:text-xs">
+            <p className="truncate text-xl font-bold tracking-[-0.02em]">{view.name}</p>
+            <p className="truncate text-[13px] font-semibold text-accent dv:text-xs">
               {view.team} · {view.role}
             </p>
             {size !== 's' && (
