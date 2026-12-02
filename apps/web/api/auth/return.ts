@@ -18,9 +18,11 @@ const APP_ID = 'com.dviind.servicehub';
 
 export default function handler(req: Request): Response {
   const url = new URL(req.url);
-  if (!url.searchParams.get('ticket')) return redirect(`${url.origin}/`);
-  log('info', 'login.app_link_page', 'user');
+  // logout=1: 앱의 로그아웃을 마치고 돌아가는 길(middleware 의 APP_LOGOUT_STATE) — 앱은 이미 로그인 안내를 띄워 두었다
+  const logout = url.searchParams.get('logout') === '1';
+  if (!logout && !url.searchParams.get('ticket')) return redirect(`${url.origin}/`);
+  log('info', 'login.app_link_page', 'user', { logout });
   const back = `intent://${url.host}${APP_LINK}${url.search}#Intent;scheme=https;package=${APP_ID};` +
     `S.browser_fallback_url=${encodeURIComponent(`${url.origin}/app/`)};end`;
-  return htmlPage('로그인을 마쳤어요', '버튼을 눌러 앱으로 돌아가 주세요.', { href: back, label: '앱으로 돌아가기' });
+  return htmlPage(logout ? '로그아웃했어요' : '로그인을 마쳤어요', '버튼을 눌러 앱으로 돌아가 주세요.', { href: back, label: '앱으로 돌아가기' });
 }

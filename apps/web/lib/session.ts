@@ -172,6 +172,11 @@ export async function buildAccessCookie(session: Signed & Partial<Pick<Session, 
 export const APP_RETURN = 'com.dviind.servicehub://auth';
 /** 새 앱의 autoVerify intent-filter 와 같은 경로 — 앱이 열리지 않아 브라우저에 뜨면 api/auth/return.ts 가 앱으로 넘기는 버튼을 보인다 */
 export const APP_LINK = '/api/auth/return';
+/**
+ * 앱의 로그아웃 — 앱은 통합 로그아웃(end_session)을 Custom Tab 에서 이 state 로 연다(AppLogin). 로그인 세션이 Chrome 에 있어서다.
+ * Keycloak 은 등록된 주소(허브의 /)에 state 만 붙여 돌려보내고, middleware 가 그것을 APP_LINK?logout=1 로 보내 앱으로 돌아가게 한다
+ */
+export const APP_LOGOUT_STATE = 'app-logout';
 /** 티켓 수명(초) — 리다이렉트 한 번이면 앱에 닿는다 */
 const TICKET_SECONDS = 60;
 /** S256 challenge 모양(base64url SHA-256) */

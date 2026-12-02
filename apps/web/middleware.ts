@@ -10,7 +10,7 @@
  * 여기서 직접 갱신하지 않는다. 갱신은 그 경로 하나에서만 한다 (lib/keycloak.ts, docs/operations.md 4절).
  */
 import { next } from '@vercel/edge';
-import { SESSION_COOKIE, readCookie, sessionProblem, verifySession } from './lib/session.js';
+import { APP_LINK, APP_LOGOUT_STATE, SESSION_COOKIE, readCookie, sessionProblem, verifySession } from './lib/session.js';
 import { redirect } from './lib/oidc.js';
 import { log, requestId } from './lib/log.js';
 
@@ -41,6 +41,11 @@ export default async function middleware(req: Request): Promise<Response> {
   if (url.hostname === OLD_HOST) {
     url.hostname = HOST;
     return Response.redirect(url.toString(), 308);
+  }
+
+  // 앱의 로그아웃을 마친 Custom Tab(lib/session.ts 의 APP_LOGOUT_STATE) — 세션 검사로 가면 통합 로그인으로 다시 들어간다
+  if (url.pathname === '/' && url.searchParams.get('state') === APP_LOGOUT_STATE) {
+    return redirect(`${url.origin}${APP_LINK}?logout=1`);
   }
 
   // 목업으로 띄운 화면 — 로그인할 것이 없으니 막지 않는다. production 은 그대로 막는다.

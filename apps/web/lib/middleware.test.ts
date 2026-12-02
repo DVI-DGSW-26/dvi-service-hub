@@ -108,6 +108,15 @@ test('옛 주소(dvi-service-hub.vercel.app)는 같은 경로의 회사 도메�
   assert.equal(res.headers.get('location'), `${HUB}/app/?x=1`)
 })
 
+test('앱의 로그아웃을 마친 Custom Tab(/?state=app-logout)은 로그인 검사 없이 앱으로 가는 App Link 로, 다른 state 는 그대로 검사', async () => {
+  const res = await middleware(request('/?state=app-logout', { mode: 'navigate' }))
+  assert.equal(res.status, 302)
+  assert.equal(res.headers.get('location'), `${HUB}/api/auth/return?logout=1`)
+  assert.deepEqual(logs, [])
+  const other = await middleware(request('/?state=x', { mode: 'navigate' }))
+  assert.equal(new URL(other.headers.get('location')!).pathname, '/api/auth/refresh')
+})
+
 test('preview 배포와 로컬 vercel dev 는 로그인 없이 통과한다(목업 화면)', async () => {
   process.env.VERCEL_ENV = 'preview'
   assert.equal((await middleware(request('/', { mode: 'navigate' }))).headers.get('x-middleware-next'), '1')

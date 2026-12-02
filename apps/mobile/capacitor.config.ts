@@ -8,7 +8,7 @@ const config: CapacitorConfig = {
   webDir: 'www',
   server: {
     url: 'https://service-hub.dvi-ind.com',
-    // 로그인은 Custom Tab(AppLogin)에서 한다. 통합 로그인 주소는 로그아웃(end_session)을 앱 안에서 마치려고 둔다 — 다른 주소(다른 서비스 링크)는 AppLogin 이 Custom Tab 으로 연다
+    // 로그인 · 로그아웃은 Custom Tab(AppLogin)에서 한다. 통합 로그인 주소는 AppLogin 이 가로채지 않은 이동이 앱 안에 머물게 둔다 — 다른 주소(다른 서비스 링크)는 AppLogin 이 Custom Tab 으로 연다
     allowNavigation: ['api.dvi-ind.com'],
     // 허브를 열지 못하면(오프라인 · 화면 주소의 4xx · 5xx) WebView 기본 오류 대신 www/index.html — 다시 시도 버튼이 있다
     errorPath: 'index.html',
