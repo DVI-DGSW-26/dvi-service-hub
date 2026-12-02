@@ -168,7 +168,10 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
       icon={CalendarHeart}
       meta={
         <>
-          <CountTag>{monthTitle(month, locale)}</CountTag>
+          {/* 좁은 화면 보통(4×3)은 이번 주만 보여 주고 날짜는 옆 '오늘' 표시에 있다 — 좁은 칸에서는 월을 빼 제목 줄이 세 줄로 늘어 다가오는 일정을 밀어내지 않게 */}
+          <span className={size === 'm' ? 'contents @max-[24rem]:hidden' : 'contents'}>
+            <CountTag>{monthTitle(month, locale)}</CountTag>
+          </span>
           {/* 오늘 — 달력 칸의 파란 테두리와 같은 날 */}
           <SourceTag>
             {t.calendar.today} {shortDate(today, lang)}
@@ -189,7 +192,7 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
           </button>
         </div>
       }
-      className={`fit:overflow-hidden ${className}`}
+      className={`fit:overflow-hidden ${size === 'm' ? '@container' : ''} ${className}`}
     >
       {error ? (
         <LoadError error={error} />
