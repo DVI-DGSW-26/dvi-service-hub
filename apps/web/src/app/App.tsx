@@ -71,7 +71,7 @@ export default function App() {
   const [picking, setPicking] = useState(false)
   // 테마 메뉴 · 설정 화면의 '홈 배경 · 그림 바꾸기' — 어느 화면에서든 홈으로 가서 편집을 연다
   const customize = () => {
-    location.hash = hrefOf('home')
+    if (!home) location.hash = hrefOf('home') // 이미 홈이면 옮기지 않는다 — 뒤로 가기에 같은 홈이 한 칸 더 쌓인다
     setEditing(true)
   }
   // 좁은 화면은 '완료' 말고도 빈 곳(위젯 · 버튼 밖)을 누르면 끝난다 — 홈 화면 앱처럼. 위젯을 골라 둔 채 누르면 그 누름은 고르기만 푼다(StackBoard)

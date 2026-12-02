@@ -1,5 +1,5 @@
 import { startTransition, useEffect, useLayoutEffect, useState } from 'react'
-import { PAGES, homeUrl, parse, type Route } from './route'
+import { PAGES, homeUrl, hrefOf, parse, type Route } from './route'
 
 export { hrefOf } from './route'
 export type { Page, Route } from './route'
@@ -8,6 +8,18 @@ export type { Page, Route } from './route'
 function tidyHome() {
   const url = homeUrl(location)
   if (url) history.replaceState(history.state, '', url)
+}
+
+/**
+ * 홈에서 홈 링크('#/')를 또 누르면 주소가 '/' → '/#/' 로 바뀌어 기록이 한 칸 쌓이고(tidyHome 이 '/' 로 고쳐 써도 칸은 남는다),
+ * 누를 때마다 같은 홈이 뒤로 가기에 쌓였다. 이동은 막고, 전처럼 맨 위로만 올린다. 새 탭으로 열기(Ctrl · Shift 등)는 그대로 둔다
+ */
+function stayHome(e: MouseEvent) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+  const a = e.target instanceof Element ? e.target.closest('a') : null
+  if (a?.getAttribute('href') !== hrefOf('home') || parse(location.hash).page !== 'home') return
+  e.preventDefault()
+  scrollTo({ top: 0, behavior: 'instant' })
 }
 
 export function useHashRoute(): Route {
@@ -22,7 +34,11 @@ export function useHashRoute(): Route {
       startTransition(() => setRoute((r) => ({ ...next, dir: PAGES.indexOf(next.page) - PAGES.indexOf(r.page) })))
     }
     addEventListener('hashchange', onChange)
-    return () => removeEventListener('hashchange', onChange)
+    addEventListener('click', stayHome)
+    return () => {
+      removeEventListener('hashchange', onChange)
+      removeEventListener('click', stayHome)
+    }
   }, [])
 
   // 화면을 옮기면 늘 맨 위부터 — 탭마다 보던 자리를 기억하면 밀어 넘길 때 옆 화면(맨 위)과 달라 화면이 한 번 더 바뀌었다.
