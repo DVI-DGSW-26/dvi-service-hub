@@ -26,9 +26,9 @@ export function NewsPanel({ size, className = '' }: { size?: StackSize; classNam
   const news = data?.pages[0]?.items ?? []
   const total = data?.pages[0]?.total ?? 0
   // 소식이 늘어도 패널 높이는 같고, 나머지는 '전체 n건'(사내정보)에서 — 펼쳐 보기 창도 이 3건만 넘긴다
-  // 좁은 화면 고정 칸은 첫 쪽 전부 — 들어가는 줄만 보인다(useClipRows)
+  // 좁은 화면 고정 칸은 첫 쪽 전부 — 들어가는 줄만 보인다(useClipRows). 넓은 화면 한 화면 모드의 낮은 칸도 맨 위 소식을 먼저 담고 남는 줄만
   const shown = news.slice(0, size ? undefined : SHOWN)
-  const rows = useClipRows<HTMLUListElement>(!!size)
+  const rows = useClipRows<HTMLUListElement>(true)
   // 좁은 화면 보통(4×3) · 넓게(4×2)는 대표 소식을 그림 옆에 글로 — 위에 그림을 깔 높이가 없다
   const beside = size === 'm' || size === 'w'
   const top = shown.at(0)
@@ -108,20 +108,21 @@ export function NewsPanel({ size, className = '' }: { size?: StackSize; classNam
         <LoadError error={error} />
       ) : top ? (
         // 한 화면 모드: 칸이 넓고 낮아 위에 그림을 깔면 띠처럼 잘린다. 그림을 왼쪽에 제 비율(16:10)로 두고
-        // (높이 = 남는 높이와 칸 폭 48% 에 맞는 높이(30cqw) 중 작은 쪽), 아주 낮으면 작은 그림으로 줄이고, 아주 좁으면 그림을 빼 제목에 폭을 준다
+        // (높이 = 남는 높이와 칸 폭 48% 에 맞는 높이(30cqw) 중 작은 쪽), 아주 낮으면 작은 그림으로 줄이고, 아주 좁으면 그림을 빼 제목에 폭을 준다.
+        // 아주 낮으면(130px 아래) 그림 · 요약을 빼고 제목은 한 줄 — 맨 위 소식이 제 높이를 지키고 목록이 줄을 덜 보인다
         <div className={`fit:flex fit:min-h-0 fit:flex-1 fit:flex-col fit:[container-type:size] ${size ? 'flex min-h-0 flex-1 flex-col' : ''}`}>
           <button
             type="button"
             onClick={() => setOpen(0)}
             aria-haspopup="dialog"
-            className={`group block w-full cursor-pointer text-left transition-[scale] duration-150 active:scale-[0.99] fit:flex fit:min-h-0 fit:flex-1 fit:items-center fit:gap-4 ${beside ? 'flex flex-none items-center gap-3' : ''}`}
+            className={`group block w-full cursor-pointer text-left transition-[scale] duration-150 active:scale-[0.99] fit:flex fit:min-h-0 fit:flex-1 fit:items-center fit:gap-4 [@container(max-height:130px)]:min-h-min! ${beside ? 'flex flex-none items-center gap-3' : ''}`}
           >
-            <span className={`block overflow-hidden rounded-2xl ring-1 ring-line dv:rounded-lg dv:[@container(max-height:220px)]:rounded-lg fit:aspect-[16/10] fit:h-full fit:max-h-[30cqw] fit:flex-none [@container(max-height:220px)]:h-auto [@container(max-height:220px)]:w-28 [@container(max-height:220px)]:rounded-xl fit:[@container(max-width:260px)]:hidden ${beside ? 'w-32 flex-none rounded-xl dv:rounded-lg' : ''}`}>
+            <span className={`block overflow-hidden rounded-2xl ring-1 ring-line dv:rounded-lg dv:[@container(max-height:220px)]:rounded-lg fit:aspect-[16/10] fit:h-full fit:max-h-[30cqw] fit:flex-none [@container(max-height:220px)]:h-auto [@container(max-height:220px)]:w-28 [@container(max-height:220px)]:rounded-xl fit:[@container(max-width:260px)]:hidden [@container(max-height:130px)]:hidden! ${beside ? 'w-32 flex-none rounded-xl dv:rounded-lg' : ''}`}>
               <NewsThumb item={top} className={`w-full fit:aspect-auto fit:h-full transition-transform duration-300 group-hover:scale-[1.03] ${beside ? 'aspect-[16/10]' : size === 'l' ? 'aspect-[16/7]' : 'aspect-[2/1]'}`} />
             </span>
             <span className={`block min-w-0 fit:mt-0 ${beside ? '' : 'mt-3'}`}>
-              <span className={`block font-bold group-hover:text-accent dv:text-base dv:font-semibold ${size ? 'line-clamp-2' : ''}`}>{title(top.title)}</span>
-              <span className={`mt-1 line-clamp-2 block text-sm/relaxed text-muted tall:line-clamp-3 [@container(max-height:220px)]:line-clamp-1 ${size ? 'max-sm:hidden' : ''}`}>
+              <span className={`block font-bold group-hover:text-accent dv:text-base dv:font-semibold [@container(max-height:130px)]:line-clamp-1 ${size ? 'line-clamp-2' : ''}`}>{title(top.title)}</span>
+              <span className={`mt-1 line-clamp-2 block text-sm/relaxed text-muted tall:line-clamp-3 [@container(max-height:220px)]:line-clamp-1 [@container(max-height:130px)]:hidden! ${size ? 'max-sm:hidden' : ''}`}>
                 {top.summary}
               </span>
               <span className="mt-1.5 block text-[13px] text-muted tabular-nums dv:text-xs">{formatDate(top.date, lang)}</span>
@@ -129,7 +130,7 @@ export function NewsPanel({ size, className = '' }: { size?: StackSize; classNam
           </button>
 
           {listed.length > 0 && (
-            <ul ref={rows} className={`mt-3 divide-y divide-line border-t border-line fit:mt-2 tall:mt-4 ${size ? 'min-h-0 flex-1 overflow-hidden' : 'flex-none'}`}>
+            <ul ref={rows} className={`mt-3 divide-y divide-line border-t border-line fit:mt-2 tall:mt-4 ${size ? 'min-h-0 flex-1 overflow-hidden' : 'flex-none fit:min-h-0 fit:shrink fit:overflow-hidden'}`}>
               {listed.map((n, i) => (
                 <li key={n.id}>
                   <button
