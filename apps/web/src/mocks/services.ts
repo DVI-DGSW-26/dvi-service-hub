@@ -1,6 +1,6 @@
 // pnpm dev:mock 의 서비스 목록 · 최근 사용 · 서비스 관리 · 플로우 공유방 글 (허브 서버의 기존 API)
 
-import { services } from '@/features/systems'
+import { services, type AdminService, type HubMe } from '@/features/systems'
 import type { FlowPostPage } from '@/features/flow'
 import { seedFlowPosts } from './data'
 import { HttpError, bad, blank, done, ok, requireText, type Params, type Result } from './respond'
@@ -8,11 +8,10 @@ import { HttpError, bad, blank, done, ok, requireText, type Params, type Result 
 // 새로 고침하면 처음 상태로 돌아간다
 const svc = {
   // 서비스 관리에서 고치는 목록 — 내장 목록에서 시작한다. 숨긴 것(enabled false)은 /services 에 안 나온다
-  services: services.map((s) => ({ ...s, enabled: true })),
+  services: services.map((s): AdminService => ({ ...s, enabled: true })),
   prefs: { recent: [] as string[] },
   flowPosts: seedFlowPosts(),
 }
-type AdminService = (typeof svc.services)[number]
 
 /** 점검 등록이 대상 시스템을 찾는 목록 — 숨긴 서비스는 없는 것 */
 export const findService = (id: string) => svc.services.find((s) => s.id === id && s.enabled)
@@ -54,7 +53,7 @@ export function servicesRoute(method: string, path: string, params: Params, inpu
   if (method === 'get' && path === '/services') return ok(svc.services.filter((s) => s.enabled).map((s) => ({ ...s, enabled: undefined })), '서비스 목록 조회 성공')
 
   // 최근 사용
-  if (method === 'get' && path === '/me') return ok({ admin: !scenarios.has('readonly'), permissions: scenarios.has('readonly') ? [] : ['notice:write', 'maintenance:write', 'calendar:write'], ...svc.prefs }, '내 정보 조회 성공')
+  if (method === 'get' && path === '/me') return ok({ admin: !scenarios.has('readonly'), permissions: scenarios.has('readonly') ? [] : ['notice:write', 'maintenance:write', 'calendar:write'], ...svc.prefs } satisfies HubMe, '내 정보 조회 성공')
   let m: RegExpExecArray | null = /^\/me\/recent\/([^/]+)$/.exec(path)
   if (m) {
     const id = decodeURIComponent(m[1])
@@ -66,7 +65,7 @@ export function servicesRoute(method: string, path: string, params: Params, inpu
 
   // 서비스 관리
   if (path.startsWith('/admin/') && scenarios.has('readonly')) throw new HttpError(403, 'ACCESS_DENIED', '접근 권한이 없습니다.')
-  if (method === 'get' && path === '/admin/services') return ok(svc.services, '서비스 관리 목록 조회 성공')
+  if (method === 'get' && path === '/admin/services') return ok(svc.services satisfies AdminService[], '서비스 관리 목록 조회 성공')
   if (method === 'post' && path === '/admin/services') {
     const s = adminService(input, true)
     svc.services.push(s)
@@ -103,7 +102,7 @@ export function servicesRoute(method: string, path: string, params: Params, inpu
     const all = empty ? [] : svc.flowPosts
     const page: FlowPostPage = { projectTitle: '대외업무 공유방', posts: all.slice(cursor, cursor + size), hasNext: cursor + size < all.length }
     if (page.hasNext) page.nextCursor = cursor + size
-    return ok(page, '플로우 글 조회 성공')
+    return ok(page satisfies FlowPostPage, '플로우 글 조회 성공')
   }
   return undefined
 }
