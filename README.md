@@ -60,11 +60,15 @@ TanStack Query 는 실제와 똑같이 돈다. 데이터는 오늘 날짜를 기
 | `slow` | 응답 2.5초 |
 | `readonly` | 쓰기 롤이 없는 사람 — 작성 버튼이 안 보인다 |
 
-운영 빌드에는 들어가지 않는다 (`main.tsx` 가 `--mode mock` 일 때만 불러온다).
+목업은 production 배포(운영)에는 들어가지 않는다. `vite.config.ts` 가 `--mode mock` 이거나 Vercel preview 배포일 때만
+`VITE_MOCK` 을 켜고, `main.tsx` 는 그때만 목업 코드를 불러온다. 그 밖의 빌드에서는 목업 코드가 번들에서 통째로 빠진다.
+
+Vercel preview 배포(dev 가 아닌 브랜치 · PR)는 목업으로 뜨고 로그인도 하지 않는다. 로그인 서버(OIDC) 설정 없이 화면을 미리 보려는 것이다.
+`middleware.ts` 가 preview 에서는 로그인을 검사하지 않으므로, 바깥 공개를 막는 일은 Vercel 의 Deployment Protection 이 맡는다.
+preview 화면의 데이터는 모두 목업이 만든 가짜다. 화면이 axios 로 부르는 허브 API 는 실제 서버로 가지 않는다.
 
 `vercel dev` 도 목업으로 뜬다 — `vercel.json` 의 `devCommand` 가 `pnpm dev:mock` 이고, `middleware.ts` 는
-주소가 `localhost` · `127.0.0.1`(로컬 vercel dev)이면 로그인을 검사하지 않는다. 배포(production · preview)는 그 주소로
-들어올 수 없어 해당하지 않는다.
+주소가 `localhost` · `127.0.0.1`(로컬 vercel dev)이면 로그인을 검사하지 않는다. production 배포는 그 주소로 들어올 수 없어 해당하지 않는다.
 
 ### 로컬에서 실제 데이터 보기
 
@@ -111,11 +115,19 @@ src/
 - 요청마다 `X-Request-Id` 를 붙이고 로그에 `#id` 로 남긴다.
 - 개발 서버에서는 화면 왼쪽 아래 TanStack Query Devtools 로 캐시 · 요청 상태를 볼 수 있다(운영 번들에는 없다).
 
-서비스 목록은 `src/features/systems/lib/services.ts` 를 쓴다.
-
 ## 서비스 추가·수정
 
-`src/features/systems/lib/services.ts`의 `services` 배열만 고치면 된다.
+화면에 보이는 서비스 목록의 원본은 허브 서버다(`GET /services`). 관리자는 업무시스템 화면의 '서비스 관리' 에서
+서비스를 등록 · 수정 · 숨김 · 순서 바꾸기를 하고, 고친 것은 배포 없이 바로 화면에 나온다. 버튼은 서버가 관리자로 알려 준 사람에게만 보이고,
+막는 일은 서버(`/admin/**`)가 한다.
+
+`src/features/systems/lib/services.ts` 는 대체 목록이다. 서버가 응답하지 않거나 모양이 틀린 목록을 주면 화면이 이 목록으로 연다.
+그런데 이 파일은 아래 두 곳의 원본이기도 해서, 서버에서 서비스를 더하거나 주소를 바꾸면 이 파일도 같이 고쳐야 한다.
+
+- 서비스 이동 버튼(switcher.js)의 목록과 자리(`switcher`). switcher 는 태그를 올릴 때 이 파일로 만든다. 고친 뒤에는 새 태그를 올린다(`docs/operations.md` 9절).
+- `/api/switcher/access` 가 응답을 열어 주는 주소(CORS). 여기에 없는 서비스에서는 버튼이 역할을 묻지 못하고 전체 목록을 보여 준다. 고친 뒤에는 허브를 배포한다.
+
+이 파일의 칸:
 
 - `links`: 첫 번째 링크가 카드 클릭 시 이동 대상. 링크가 2개 이상이면 카드 하단에 모두 표시.
 - `auth`: `separate`(개별 로그인) → SSO 전환 완료 시 `sso`로 변경.
