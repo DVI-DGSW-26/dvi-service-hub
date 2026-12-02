@@ -1,5 +1,6 @@
 import { ArrowUpRight, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useClipRows } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
 import { services } from '../lib/services'
 import { Badge, type BadgeTone } from '@/shared/ui'
@@ -35,9 +36,12 @@ export function ServiceWidget({ app, title, size, view }: { app: string; title: 
   const url = service.links[0].url
 
   return (
-    <section aria-label={title} className="glass flex h-full min-h-0 flex-col overflow-hidden rounded-3xl p-4 sm:p-5 dv:rounded-xl">
+    <section aria-label={title} className="glass @container flex h-full min-h-0 flex-col overflow-hidden rounded-3xl p-4 sm:p-5 dv:rounded-xl">
       <header className="mb-3 flex flex-none items-center gap-2.5">
-        <ServiceLogo service={service} size="sm" />
+        {/* 아주 좁은 칸(본문 8rem 아래)은 로고를 빼 제목 자리를 남긴다 — 로고 · 열기 버튼 사이에 제목이 0px 로 눌려 사라졌다 */}
+        <span className="contents @max-[8rem]:hidden">
+          <ServiceLogo service={service} size="sm" />
+        </span>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[15px] font-bold tracking-[-0.01em] dv:text-sm dv:font-semibold dv:tracking-normal">{title}</h2>
           <p className="truncate text-xs text-muted">{service.name}</p>
@@ -62,12 +66,14 @@ export function ServiceWidget({ app, title, size, view }: { app: string; title: 
 function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: string }) {
   const { t } = useI18n()
   const big = size === 'l' || size === 'xl'
+  // 목록 · 숫자 칸은 칸 높이에 다 들어가는 줄만 — 칸이 낮아지면(작은 화면 · 한 화면 모드) 마지막 줄이 반쯤 잘려 보였다
+  const clip = useClipRows<HTMLUListElement & HTMLDivElement>(true)
 
   switch (view.kind) {
     case 'list': {
       const rows = view.rows.slice(0, ROWS[size])
       return (
-        <ul className={`grid min-h-0 gap-x-4 ${size === 'xl' ? 'grid-cols-2' : ''}`}>
+        <ul ref={clip} className={`grid min-h-0 gap-x-4 overflow-hidden ${size === 'xl' ? 'grid-cols-2' : ''}`}>
           {rows.map((r, i) => (
             <li key={i} className="flex min-w-0 items-center gap-3 border-b border-line py-2 last:border-0">
               <div className="min-w-0 flex-1">
@@ -86,15 +92,16 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
       const tiles = view.tiles.slice(0, size === 's' ? 2 : 4)
       return (
         <>
-          <div className={`grid gap-2.5 ${size === 's' ? 'grid-cols-1' : size === 'xl' ? 'grid-cols-4' : 'grid-cols-2'}`}>
+          <div ref={clip} className={`grid min-h-0 gap-2.5 overflow-hidden ${size === 's' ? 'grid-cols-1' : size === 'xl' ? 'grid-cols-4' : 'grid-cols-2'}`}>
             {tiles.map((tile) => (
-              <div key={tile.label} className="min-w-0 rounded-2xl bg-subtle px-3.5 py-3 ring-1 ring-line dv:rounded-lg dv:px-3 dv:ring-0">
+              // 칸 하나가 컨테이너 — 좁으면(9rem 아래) 증감 배지를 빼고, 값 · 단위는 한 덩이씩 줄을 바꾼다(글자마다 꺾이지 않게)
+              <div key={tile.label} className="@container min-w-0 rounded-2xl bg-subtle px-3.5 py-3 ring-1 ring-line dv:rounded-lg dv:px-3 dv:ring-0">
                 <p className="truncate text-[13px] text-muted dv:text-xs">{tile.label}</p>
-                <p className="mt-0.5 flex items-baseline gap-1.5">
-                  <span className="text-2xl font-bold tracking-[-0.02em] tabular-nums dv:text-xl dv:font-semibold dv:tracking-normal">{tile.value}</span>
-                  {tile.unit && <span className="text-[13px] text-muted dv:text-xs">{tile.unit}</span>}
+                <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+                  <span className="text-2xl font-bold whitespace-nowrap tracking-[-0.02em] tabular-nums dv:text-xl dv:font-semibold dv:tracking-normal">{tile.value}</span>
+                  {tile.unit && <span className="text-[13px] whitespace-nowrap text-muted dv:text-xs">{tile.unit}</span>}
                   {tile.delta && size !== 's' && (
-                    <span className="ml-auto">
+                    <span className="ml-auto @max-[9rem]:hidden">
                       <Badge tone={tile.delta[0]}>{tile.delta[1]}</Badge>
                     </span>
                   )}
@@ -110,9 +117,10 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
     case 'chart':
       return (
         <>
-          <p className="text-[13px] text-muted dv:text-xs">{view.label}</p>
-          <p className="flex items-baseline gap-2">
-            <span className="text-[28px] font-bold tracking-[-0.02em] tabular-nums dv:text-xl dv:font-semibold dv:tracking-normal">{view.value}</span>
+          <p className="truncate text-[13px] text-muted dv:text-xs">{view.label}</p>
+          {/* 값은 한 덩이 — 칸이 좁으면(12rem 아래) 글자를 줄이고 배지는 다음 줄로 */}
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className="max-w-full truncate text-[28px] font-bold tracking-[-0.02em] tabular-nums dv:text-xl dv:font-semibold dv:tracking-normal @max-[12rem]:text-xl">{view.value}</span>
             {view.delta && <Badge tone={view.delta[0]}>{view.delta[1]}</Badge>}
           </p>
           <Chart series={view.series} bars={view.bars} className="mt-2 min-h-20 flex-1" />
@@ -128,17 +136,17 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
 
     case 'monitor': {
       if (size === 's') {
-        // 작은 칸은 상태별 대수만
+        // 작은 칸은 상태별 대수만. 아주 좁으면(12rem 아래) 한 줄에 하나씩 — 상태 이름 · 대수를 옆으로
         const count = (s: UnitState) => view.units.filter((u) => u.state === s).length
         return (
-          <div className="grid flex-1 grid-cols-2 gap-2">
+          <div className="grid flex-1 grid-cols-2 gap-2 @max-[12rem]:grid-cols-1 @max-[12rem]:gap-1.5">
             {(['run', 'idle', 'alarm', 'off'] as const).map((s) => (
-              <div key={s} className="flex flex-col justify-center rounded-2xl bg-subtle px-3 ring-1 ring-line dv:rounded-lg dv:ring-0">
-                <span className="flex items-center gap-1.5 text-[13px] text-muted dv:text-xs">
-                  <span className={`size-2 rounded-full ${STATE_DOT[s]}`} aria-hidden="true" />
-                  {t.widgets.state[s]}
+              <div key={s} className="flex min-w-0 flex-col justify-center rounded-2xl bg-subtle px-3 ring-1 ring-line dv:rounded-lg dv:ring-0 @max-[12rem]:flex-row @max-[12rem]:items-center @max-[12rem]:justify-between @max-[12rem]:gap-2 @max-[12rem]:px-2.5">
+                <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted dv:text-xs">
+                  <span className={`size-2 flex-none rounded-full ${STATE_DOT[s]}`} aria-hidden="true" />
+                  <span className="truncate">{t.widgets.state[s]}</span>
                 </span>
-                <span className="text-2xl font-bold tabular-nums dv:text-xl dv:font-semibold">{count(s)}</span>
+                <span className="text-2xl font-bold tabular-nums dv:text-xl dv:font-semibold @max-[12rem]:text-lg">{count(s)}</span>
               </div>
             ))}
           </div>
@@ -147,7 +155,8 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
       // 칸 높이(최소 크기 기준)에 들어가는 줄 수만큼만 — 넘치면 아래가 잘린다. 나머지는 서비스에서 본다
       const cols = size === 'xl' ? 4 : size === 'l' ? 2 : 3
       return (
-        <ul className={`grid min-h-0 gap-2 ${size === 'xl' ? 'grid-cols-4' : size === 'l' ? 'grid-cols-2' : 'grid-cols-3'}`}>
+        // 칸이 좁으면(24rem 아래) 한 줄에 하나 — 세 칸으로 나누면 상태 배지가 칸 밖으로 나간다
+        <ul ref={clip} className={`grid min-h-0 gap-2 overflow-hidden @max-[24rem]:grid-cols-1 ${size === 'xl' ? 'grid-cols-4' : size === 'l' ? 'grid-cols-2' : 'grid-cols-3'}`}>
           {view.units.slice(0, cols * (size === 'm' ? 1 : 4)).map((u) => (
             <li key={u.name} className="min-w-0 rounded-2xl bg-subtle px-3 py-2.5 ring-1 ring-line dv:rounded-lg dv:ring-0">
               <div className="flex items-center gap-2">
@@ -185,8 +194,8 @@ function Body({ view, size, url }: { view: WidgetView; size: WidgetSize; url: st
       return (
         <>
           <div className="hero flex flex-1 flex-col justify-center rounded-2xl px-4 py-3 dv:rounded-lg">
-            <p className="text-xl font-bold tracking-[-0.02em]">{view.name}</p>
-            <p className="text-[13px] font-semibold text-accent dv:text-xs">
+            <p className="truncate text-xl font-bold tracking-[-0.02em]">{view.name}</p>
+            <p className="truncate text-[13px] font-semibold text-accent dv:text-xs">
               {view.team} · {view.role}
             </p>
             {size !== 's' && (

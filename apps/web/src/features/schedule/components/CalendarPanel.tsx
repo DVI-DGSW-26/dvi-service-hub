@@ -184,7 +184,7 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
             <button type="button" onClick={composer.show} aria-haspopup="dialog" title={t.compose.calendar.open} className={composeButton}>
               <PenLine className="size-4" aria-hidden="true" />
               {/* 휴대폰 · 좁은 칸은 아이콘만 — 제목 줄이 두 줄로 밀리지 않게 */}
-              <span className="max-sm:sr-only">{t.compose.calendar.open}</span>
+              <span className="max-sm:sr-only @max-[26rem]:sr-only dv:@max-[32rem]:sr-only">{t.compose.calendar.open}</span>
             </button>
           )}
           <button type="button" onClick={() => openAt(today)} aria-haspopup="dialog" aria-label={t.calendar.expand} title={t.calendar.expand} className={iconButton}>
@@ -197,19 +197,23 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
       {error ? (
         <LoadError error={error} />
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <WeekdayRow className="mb-1" />
+        // 넓은 화면 칸 판은 본문 높이(@container)가 낮으면 달력 한 달 대신 이번 주 한 줄 — 여섯 주가 들어가지 않아 날짜가 겹친다
+        <div className={`flex min-h-0 flex-1 flex-col ${size ? '' : '[container-type:size]'}`}>
+          <WeekdayRow className="mb-1 [@container(max-width:240px)]:text-[11px]" />
           {loading ? (
             <Skeleton className={`h-56 fit:h-auto fit:flex-1 ${size ? 'h-auto flex-1' : ''}`} />
           ) : size === 'm' ? (
             <WeekStrip events={events} now={now} today={today} onSelect={openAt} />
           ) : (
-            <MonthGrid month={month} events={events} today={today} variant="compact" onSelect={openAt} className={`fit:min-h-0 fit:flex-1 ${size ? 'min-h-0 flex-1' : ''}`} />
+            <>
+              <MonthGrid month={month} events={events} today={today} variant="compact" onSelect={openAt} className={`fit:min-h-0 fit:flex-1 ${size ? 'min-h-0 flex-1' : SHORT_HIDE}`} />
+              {!size && <WeekStrip events={events} now={now} today={today} onSelect={openAt} className={`hidden ${SHORT_SHOW}`} />}
+            </>
           )}
           {size === 'm' ? (
             <div className="mt-2 flex min-h-0 flex-1 flex-col border-t border-line pt-2">{loading ? <Skeleton className="h-5 w-2/3" /> : upcoming}</div>
           ) : (
-            <div className="mt-3 flex min-w-0 items-center gap-2.5 border-t border-line pt-3 fit:mt-2 fit:pt-2">
+            <div className="mt-3 flex min-w-0 items-center gap-2.5 border-t border-line pt-3 fit:mt-2 fit:pt-2 [@container(max-height:185px)]:mt-1 [@container(max-height:185px)]:pt-1.5">
               {loading ? (
                 <Skeleton className="h-5 w-2/3" />
               ) : next ? (
@@ -218,12 +222,12 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
                   onClick={() => openAt(next.date < today ? today : next.date)}
                   className="-mx-1.5 flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1.5 py-0.5 text-left transition-colors hover:bg-subtle"
                 >
-                  <span className="flex-none text-[13px] font-semibold text-muted dv:text-xs dv:font-medium">{t.calendar.upNext}</span>
+                  <span className="flex-none text-[13px] font-semibold text-muted dv:text-xs dv:font-medium [@container(max-width:240px)]:hidden">{t.calendar.upNext}</span>
                   <EventDot event={next} className="size-2.5" />
                   <span className="min-w-0 truncate text-[15px] font-semibold dv:text-sm dv:font-medium">{title(next.title)}</span>
                   <span className="ml-auto flex-none text-[13px] text-muted dv:text-xs">{next.date <= today ? t.calendar.today : shortDate(next.date, lang)}</span>
                   {later.length > 0 && (
-                    <span className={`flex-none rounded-full bg-subtle px-2 py-0.5 text-xs font-semibold text-muted ring-1 ring-line ${DV_CHIP} ${DV_TONE.neutral}`}>
+                    <span className={`flex-none rounded-full bg-subtle px-2 py-0.5 text-xs font-semibold text-muted ring-1 ring-line [@container(max-width:240px)]:hidden ${DV_CHIP} ${DV_TONE.neutral}`}>
                       {f(t.calendar.later, { count: later.length })}
                     </span>
                   )}
@@ -247,8 +251,12 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
   )
 }
 
-/** 이번 주 한 줄 — 날짜와 일정 점. 누르면 크게 보기를 그날로 연다(좁은 화면 보통 4×3) */
-function WeekStrip({ events, now, today, onSelect }: { events: CalendarEvent[]; now: Date; today: string; onSelect: (iso: string) => void }) {
+/** 달력 본문이 이 높이 아래면 한 달 대신 이번 주 한 줄 */
+const SHORT_HIDE = '[@container(max-height:185px)]:hidden'
+const SHORT_SHOW = '[@container(max-height:185px)]:grid'
+
+/** 이번 주 한 줄 — 날짜와 일정 점. 누르면 크게 보기를 그날로 연다(좁은 화면 보통 4×3 · 넓은 화면의 낮은 칸) */
+function WeekStrip({ events, now, today, onSelect, className = '' }: { events: CalendarEvent[]; now: Date; today: string; onSelect: (iso: string) => void; className?: string }) {
   const { t, f, lang } = useI18n()
   const days = Array.from({ length: 7 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() + i))
   // 주가 달을 걸치면 이웃 달 일정도 — 두 달에 걸친 일정은 양쪽에 다 오니 id 로 한 번만
@@ -256,7 +264,7 @@ function WeekStrip({ events, now, today, onSelect }: { events: CalendarEvent[]; 
   const { data: edgeEvents } = useQuery({ ...calendarQueries.month(monthKey(monthOf(edge ?? now))), enabled: !!edge })
   const all = edge && edgeEvents ? [...new Map([...events, ...edgeEvents].map((e) => [e.id, e])).values()] : events
   return (
-    <div className="grid grid-cols-7">
+    <div className={`grid grid-cols-7 ${className}`}>
       {days.map((d) => {
         const iso = toIso(d)
         const items = eventsOn(all, iso)
@@ -268,7 +276,7 @@ function WeekStrip({ events, now, today, onSelect }: { events: CalendarEvent[]; 
             aria-label={[longToday(d, lang), items.length ? f(t.calendar.dayCount, { count: items.length }) : ''].filter(Boolean).join(', ')}
             className="flex cursor-pointer flex-col items-center gap-0.5 rounded-xl py-1 transition-colors hover:bg-subtle dv:rounded-lg"
           >
-            <span className={`grid size-8 place-items-center rounded-full text-sm font-semibold tabular-nums ${iso === today ? 'bg-accent-fill text-white dv:bg-brand dv:text-on-brand' : d.getDay() === 0 ? 'text-danger' : ''}`}>
+            <span className={`grid size-8 place-items-center rounded-full text-sm font-semibold tabular-nums [@container(max-width:240px)]:size-6 ${iso === today ? 'bg-accent-fill text-white dv:bg-brand dv:text-on-brand' : d.getDay() === 0 ? 'text-danger' : ''}`}>
               {d.getDate()}
             </span>
             <span className="flex h-1.5" aria-hidden="true">

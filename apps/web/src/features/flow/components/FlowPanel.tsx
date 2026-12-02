@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, MessagesSquare } from 'lucide-react'
 import { isApiError } from '@/shared/api'
+import { useClipRows } from '@/shared/hooks'
 import { useI18n, type Lang } from '@/shared/i18n'
 import { clockTime, formatDate, monthDay } from '@/shared/format'
 import { toIso } from '@/shared/lib'
@@ -30,6 +31,8 @@ export function FlowPanel({ size, className = '' }: { size?: StackSize; classNam
   const c = t.home.flow
   const { data, isPending: loading, error } = useQuery(flowQueries.posts())
   const posts = data?.posts ?? []
+  // 반쯤 잘린 줄이 보이지 않게 들어가는 줄만
+  const rows = useClipRows<HTMLUListElement>(true)
   const title = data?.projectTitle ?? c.title
   const unread = posts.filter((p) => p.read === false).length
   const code = isApiError(error) ? error.code : undefined
@@ -86,7 +89,7 @@ export function FlowPanel({ size, className = '' }: { size?: StackSize; classNam
         (posts.length === 0 ? (
           <p className="py-4 text-sm text-muted">{c.empty}</p>
         ) : (
-          <ul className="min-h-0 flex-1 divide-y divide-line overflow-hidden">
+          <ul ref={rows} className="min-h-0 flex-1 divide-y divide-line overflow-hidden">
             {posts.map((p) => (
               <li key={p.id}>
                 {/* 글마다 같은 주소다 — 플로우가 글 단위 링크를 주지 않아 방이 열린다 */}

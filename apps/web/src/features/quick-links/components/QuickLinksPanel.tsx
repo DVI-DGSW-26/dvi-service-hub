@@ -142,6 +142,8 @@ export function QuickLinksPanel({ size, className = '' }: { size?: StackSize; cl
   const wide = size === 'l'
   /** 디비전 — 380px 아래에서도 이름을 아이콘 아래로 보여 준다(위 주석) */
   const DV_NARROW = 'dv:@max-[380px]:flex-col dv:@max-[380px]:items-start dv:@max-[380px]:justify-center dv:@max-[380px]:gap-2 dv:@max-[240px]:items-center'
+  // 한 화면 모드의 좁고 낮은 칸은 이름을 아래 둘 높이가 없다 — 아이콘 옆에 이름만
+  const DV_LOW = 'dv:[@container(max-width:380px)_and_(max-height:200px)]:flex-row! dv:[@container(max-width:380px)_and_(max-height:200px)]:items-center! dv:[@container(max-width:380px)_and_(max-height:200px)]:py-2!'
   // 좁은 화면 고정 칸(size)은 높이가 정해져 있어 이름을 붙인 두 줄이 다 들어가게 줄인다 — 설명은 빼고, 아이콘 28px · 안쪽 10px.
   // 줄은 칸 높이를 나눠 채운다(auto-rows-fr) — 줄이 숨겨지거나 아래가 비지 않게
   const dvFixed = size && !wide
@@ -151,20 +153,20 @@ export function QuickLinksPanel({ size, className = '' }: { size?: StackSize; cl
   const DV_FIXED_ICON = dvFixed ? 'dv:@max-[380px]:size-7 dv:@max-[380px]:[&>svg]:size-4' : ''
   return (
     <Panel title={t.home.quickLinks.title} icon={Zap} className={className}>
-      <ul ref={rows} className={`@container grid fit:flex-1 fit:auto-rows-fr ${wide ? 'grid-cols-1 gap-1.5' : 'grid-cols-2 gap-2.5'} ${size ? 'min-h-0 flex-1 overflow-hidden' : ''} ${DV_FIXED_LIST}`}>
+      <ul ref={rows} className={`@container grid fit:flex-1 fit:auto-rows-fr dv:fit:[container-type:size] ${wide ? 'grid-cols-1 gap-1.5' : 'grid-cols-2 gap-2.5'} ${size ? 'min-h-0 flex-1 overflow-hidden' : ''} ${DV_FIXED_LIST}`}>
         {quickLinks.map((q) => (
           <li key={q.id}>
             <a
               {...linkProps(q)}
               title={q.title}
-              className={`group flex h-full items-center gap-3 rounded-2xl bg-subtle p-3 ${wide ? 'py-2.5' : `@max-[380px]:justify-center ${size ? '' : 'max-sm:flex-col max-sm:items-start max-sm:gap-2.5'} ${DV_NARROW}`} tall:flex-col tall:items-start tall:justify-between tall:p-4 ring-1 ring-line transition-[background-color,box-shadow,scale] duration-200 hover:bg-raised hover:ring-fg/15 active:scale-[0.97] ${DV_TILE} dv:tall:p-4 ${DV_FIXED_TILE}`}
+              className={`group flex h-full items-center gap-3 rounded-2xl bg-subtle p-3 ${wide ? 'py-2.5' : `@max-[380px]:justify-center ${size ? '' : 'max-sm:flex-col max-sm:items-start max-sm:gap-2.5'} ${DV_NARROW}`} tall:flex-col tall:items-start tall:justify-between tall:p-4 ring-1 ring-line transition-[background-color,box-shadow,scale] duration-200 hover:bg-raised hover:ring-fg/15 active:scale-[0.97] ${DV_TILE} dv:tall:p-4 ${DV_LOW} ${DV_FIXED_TILE}`}
             >
               <span className={`grid size-10 flex-none place-items-center rounded-xl tall:size-12 bg-accent-soft text-accent transition-colors group-hover:bg-accent-fill group-hover:text-white ${DV_TILE_ICON} dv:tall:size-10 ${DV_FIXED_ICON}`}>
                 {icon(q, 'size-5')}
               </span>
               <span className={`min-w-0 max-w-full ${wide ? '' : '@max-[380px]:sr-only dv:@max-[380px]:not-sr-only dv:@max-[240px]:sr-only'}`}>
                 <span className="block truncate text-[15px] font-bold tall:text-base dv:text-sm dv:font-semibold dv:tall:text-sm">{q.title}</span>
-                <span className={`mt-1 block truncate text-[13px] text-muted dv:mt-0.5 dv:text-xs ${dvFixed ? 'dv:@max-[380px]:hidden' : ''}`}>{q.description}</span>
+                <span className={`mt-1 block truncate text-[13px] text-muted dv:mt-0.5 dv:text-xs dv:[@container(max-width:380px)_and_(max-height:200px)]:hidden ${dvFixed ? 'dv:@max-[380px]:hidden' : ''}`}>{q.description}</span>
               </span>
               {wide && <ChevronRight className="ml-auto size-5 flex-none text-muted dv:size-4 dv:text-fg-subtle" aria-hidden="true" />}
             </a>
