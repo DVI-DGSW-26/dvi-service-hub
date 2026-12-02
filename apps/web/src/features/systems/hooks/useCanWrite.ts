@@ -9,5 +9,5 @@ export type HubPermission = 'notice:write' | 'maintenance:write' | 'calendar:wri
  * (service-hub 롤 · admin · 임시 관리자 HUB_ADMIN_EMAILS). 받기 전이나 못 받았으면 숨긴다. 막는 건 서버가 한다
  */
 export function useCanWrite(permission: HubPermission) {
-  return useQuery(preferenceQueries.me()).data?.permissions.includes(permission) ?? false
+  return useQuery(preferenceQueries.me()).data?.permissions?.includes(permission) ?? false
 }

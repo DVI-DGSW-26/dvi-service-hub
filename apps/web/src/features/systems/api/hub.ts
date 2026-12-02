@@ -64,8 +64,8 @@ export async function fetchServices({ signal }: Opts = {}): Promise<Service[]> {
 export interface HubMe {
   /** "서비스 관리" 버튼을 보여줄지. 실제 차단은 서버가 한다 */
   admin: boolean
-  /** 쓰기 권한 — notice:write · maintenance:write · calendar:write. 모르는 값은 무시한다 */
-  permissions: string[]
+  /** 쓰기 권한 — notice:write · maintenance:write · calendar:write. 모르는 값은 무시한다. 이 칸이 없는 서버(배포 전 · 되돌린 판)도 있다 */
+  permissions?: string[]
   recent: string[]
 }
 
