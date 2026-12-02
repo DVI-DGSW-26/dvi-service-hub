@@ -8,6 +8,8 @@ export const ROWS = 12
 export const GAP = 20
 /** 화면에 맞추지 않는 크기(넓지만 낮은 화면)의 행 높이(px). 페이지가 화면보다 길면 스크롤된다 */
 export const ROW_H = 70
+/** 넓은 화면 칸이 이보다(px) 좁으면 위젯을 좁은 화면의 '작게' 모양으로 그린다 — 보통 모양은 제목 줄 · 달력이 이 폭 아래에서 무너진다 */
+export const NARROW = 300
 /** 한 페이지에 둘 수 있는 위젯 수 — 화면이 넓어도 이보다 많으면 한눈에 안 들어온다 */
 export const MAX_PER_PAGE = 12
 

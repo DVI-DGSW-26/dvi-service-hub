@@ -21,6 +21,8 @@ interface WidgetCellProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onKeyDow
   list: Item[]
   /** 좁은 화면에서 고른 크기 — 넓은 화면 칸 판에서는 없다 */
   stack?: StackSize
+  /** 넓은 화면에서 칸이 아주 좁을 때 그릴 좁은 화면 모양 — 칸 자리 · 끌기는 넓은 판 그대로 */
+  look?: StackSize
   /** 편집 중 위에 얹을 크기 손잡이(StackBoard) */
   overlay?: ReactNode
   def: WidgetDef
@@ -38,7 +40,7 @@ interface WidgetCellProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onKeyDow
  * 위젯 하나 — 좁은 화면은 고른 크기(stack)의 칸 수만큼 차지한다(styles/widgets/stack.css 의 .stack-wrap).
  * 좁은 화면의 옮기기 · 키보드는 StackBoard 가 하고, 넓은 화면의 옮기기는 react-grid-layout 이 한다
  */
-export function WidgetCell({ c, index, list, stack, overlay, def, size, editing, ctx, decor, longPress, onKeyDown, onRemove, className = '', style, children, ref, ...grid }: WidgetCellProps) {
+export function WidgetCell({ c, index, list, stack, look, overlay, def, size, editing, ctx, decor, longPress, onKeyDown, onRemove, className = '', style, children, ref, ...grid }: WidgetCellProps) {
   const { t, f } = useI18n()
   const name = text(def.title, t)
   return (
@@ -81,7 +83,7 @@ export function WidgetCell({ c, index, list, stack, overlay, def, size, editing,
     >
       <div className="widget-body relative h-full">
         <div inert={editing} className="h-full">
-          <WidgetBoundary name={name}>{def.render({ ...ctx, size, stack })}</WidgetBoundary>
+          <WidgetBoundary name={name}>{def.render({ ...ctx, size, stack: stack ?? look })}</WidgetBoundary>
         </div>
         {/* 빼기는 다시 넣을 갤러리가 있을 때만(GALLERY) */}
         {editing && GALLERY && (
