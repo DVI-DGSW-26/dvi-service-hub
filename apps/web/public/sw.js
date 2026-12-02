@@ -34,6 +34,13 @@ self.addEventListener('fetch', (e) => {
   else if (url.pathname.startsWith('/assets/')) e.respondWith(asset(req))
 })
 
+// 화면이 세션을 받거나 늘린 뒤 보낸다(src/shared/api/session.ts) — 그때는 서버가 302 대신 index.html 을 준다.
+// 페이지 이동이 아니라 fetch 라 세션이 없으면 middleware 가 401 을 주고, store 가 받아 두지 않는다
+self.addEventListener('message', (e) => {
+  if (e.data !== 'revalidate') return
+  e.waitUntil(serial(() => fetch('/', { headers: { Accept: 'text/html' } }).then(store)).catch(() => undefined))
+})
+
 // 열린 화면은 다시 열지 않는다 — 쓰던 글이 사라진다. 옛 판으로 떠 있는 화면은 지연 로딩이 서버에 없으면 main.tsx 가 새로 고친다
 async function activate() {
   await self.clients.claim()

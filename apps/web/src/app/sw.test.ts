@@ -79,8 +79,11 @@ function fakeFetch(server: Server) {
   return (input: string | { url: string; mode?: string }) => {
     if (!server.online) return Promise.reject(new TypeError('Failed to fetch'))
     const path = new URL(typeof input === 'string' ? input : input.url, ORIGIN).pathname
+    const navigate = typeof input !== 'string' && input.mode === 'navigate'
     if (path === '/') {
-      if (!server.session) return Promise.resolve(typed(new Response(null, { status: 200 }), 'opaqueredirect'))
+      // 세션이 없으면 페이지 이동은 302(갱신으로), fetch 는 401
+      if (!server.session && navigate) return Promise.resolve(typed(new Response(null, { status: 200 }), 'opaqueredirect'))
+      if (!server.session) return Promise.resolve(typed(new Response('{}', { status: 401 }), 'basic'))
       const body = server.captive ? '<html>와이파이 로그인</html>' : htmlOf(server.deploy)
       return Promise.resolve(typed(new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8' } }), 'basic'))
     }
@@ -122,7 +125,10 @@ async function start(server: Server, caches = fakeCaches()) {
     return { shown: got.every(Boolean), why: got.every(Boolean) ? '' : 'white', deploy: /index-(\w+)\.js/.exec(html)?.[1] }
   }
 
-  return { caches, request, open }
+  /** 화면이 보내는 알림(postMessage) */
+  const message = (data: unknown) => dispatch(on, 'message', { data })
+
+  return { caches, request, open, message }
 }
 
 /** 이벤트 하나를 부르고 waitUntil 로 넘긴 일이 모두 끝날 때까지 기다린다(일 안에서 또 넘길 수 있다) */
@@ -215,4 +221,21 @@ test('예전 이름의 캐시는 새 서비스 워커가 켜질 때 지운다', 
   await (await caches.open('assets')).put('/assets/index-old.js', new Response('x'))
   await start({ deploy: 'a', session: true, online: true }, caches)
   assert.deepEqual([...caches.stores.keys()], [])
+})
+
+test('세션이 늘 끝난 채 열어도, 화면이 세션을 받은 뒤 알리면 새 배포를 받아 둔다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  await sw.open()
+  server.deploy = 'b'
+  server.session = false
+  assert.equal((await sw.open()).deploy, 'a') // 302 라 받지 못한다
+  await sw.message('revalidate') // 세션이 없을 때 알려도(401) 받아 두지 않는다
+  server.online = false
+  assert.equal((await sw.open()).deploy, 'a')
+  server.online = true
+  server.session = true // 화면이 세션을 늘렸다
+  await sw.message('revalidate')
+  server.online = false
+  assert.deepEqual(await sw.open(), { shown: true, why: '', deploy: 'b' })
 })
