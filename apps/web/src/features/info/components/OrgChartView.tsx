@@ -14,14 +14,14 @@ interface Focus {
 
 /**
  * 조직도. 대표 → 총괄 → (옆 가지) 자문 → 팀 → 담당 순으로 내려간다.
- * 넓은 칸(md 이상)은 나무 모양으로 그리고, 칸이 좁으면 가로로 넘겨 본다. 휴대폰은 팀 카드 목록으로 바꾼다.
+ * 칸이 나무가 다 들어가는 폭(860px) 이상이면 나무 모양, 그보다 좁으면(휴대폰 · 좁은 창) 팀 카드 목록으로 그린다.
  * 팀 칸에는 data-team 을 달아 두어 바깥에서 그 팀으로 스크롤할 수 있다.
  */
 export function OrgChartView({ query = '', active }: Partial<Focus>) {
   const { t } = useI18n()
 
   return (
-    <div className="mt-2">
+    <div className="@container mt-2">
       <div className="text-center">
         <p className="text-sm font-semibold text-accent">{t.info.org.eyebrow}</p>
       </div>
@@ -63,8 +63,8 @@ function Tree({ chart, focus }: { chart: OrgChart; focus: Focus }) {
   const n = chart.teams.length
   const edge = `calc(100% / ${n * 2})`
   return (
-    <div className="hidden overflow-x-auto pb-2 md:block">
-      <div className="mx-auto max-w-[1100px] min-w-[860px] pt-6">
+    <div className="hidden pb-2 @min-[860px]:block">
+      <div className="mx-auto max-w-[1100px] pt-6">
         <div className="flex justify-center">
           <Head name={chart.head} className="size-44" />
         </div>
@@ -117,10 +117,10 @@ function Tree({ chart, focus }: { chart: OrgChart; focus: Focus }) {
   )
 }
 
-/** 휴대폰 — 대표 · 자문을 위에 두고 팀마다 카드 한 장 */
+/** 좁은 칸 — 대표 · 자문을 위에 두고 팀마다 카드 한 장 */
 function Stacked({ chart, focus }: { chart: OrgChart; focus: Focus }) {
   return (
-    <div className="mt-5 md:hidden">
+    <div className="mt-5 @min-[860px]:hidden">
       <div className="flex flex-col items-center gap-3">
         <Head name={chart.head} className="size-36" />
         {chart.chief && <div className={`${chiefBox} w-40`}>{chart.chief}</div>}
