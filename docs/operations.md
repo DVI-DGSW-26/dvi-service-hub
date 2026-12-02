@@ -247,6 +247,7 @@ Vercel 대시보드에서 허브 프로젝트를 열고 **Logs** 탭으로 갑�
 | `login.app_ticket_invalid` | 앱 로그인 티켓이 깨졌거나 60초가 지났을 때 |
 | `login.app_link_page` | 로그인(또는 `logout` 이 true 면 앱의 로그아웃)을 마친 App Link 가 앱을 열지 못해 브라우저에 떠서, 앱으로 돌아가는 버튼을 보였을 때입니다. 가끔은 정상이지만 잦으면 `assetlinks.json` 과 앱 서명을 확인합니다 |
 | `logout` | 로그아웃해서 통합 로그아웃으로 보냈을 때(302) |
+| `session.too_large` | 한 사람의 역할이 너무 많아 로그인 정보(쿠키)가 브라우저 한도 4096 바이트를 넘었을 때입니다. 그 사람은 로그인하지 못하고 "관리자에게 알려 주세요" 안내를 봅니다. `roles` 수를 보고 Keycloak 에서 쓰지 않는 역할을 정리합니다 |
 | `session.invalid` | 로그인 정보의 서명이 맞지 않을 때. 한 사람이면 쿠키가 깨진 것이고, **모든 사람에게 한꺼번에 나오면 `SESSION_SECRET` 이 바뀐 것**입니다 |
 | `session.no_secret` | Vercel 에 `SESSION_SECRET` 이 설정돼 있지 않을 때 |
 | `refresh.missing` | 갱신용 열쇠가 없을 때. 통합 로그인에 한 번 다녀오면 해결됩니다 |

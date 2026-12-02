@@ -16,7 +16,7 @@
 import { APP_LINK, APP_RETURN, AUTH_COOKIE, authCookie, buildCookie, readCookie, sealTicket, verifySession } from '../../lib/session.js';
 import { configError, decodeJwt, discover, htmlError, redirect, safePath,
   type JwtClaims, type OidcMetadata, type PendingLogin } from '../../lib/oidc.js';
-import { sessionCookies, type TokenResponse } from '../../lib/keycloak.js';
+import { sessionCookies, tooLarge, type TokenResponse } from '../../lib/keycloak.js';
 import { errorCode, log } from '../../lib/log.js';
 
 export const config = { runtime: 'edge' };
@@ -159,6 +159,7 @@ export default async function handler(req: Request): Promise<Response> {
   if (!claims.sub) return htmlError('로그인하지 못했어요', '계정 정보에 식별자가 없어요.\n관리자에게 알려 주세요.', 502, { code: 'sub' });
 
   // 세션은 짧게 만들고 refresh token 으로 늘린다 (lib/keycloak.ts)
-  const { cookies } = await sessionCookies(token, claims, access, secret);
-  return finish(pending, withActionResult(pending, url.searchParams.get('kc_action_status'), url.origin), cookies, secret);
+  const made = await sessionCookies(token, claims, access, secret);
+  if (made === 'too_large') return tooLarge();
+  return finish(pending, withActionResult(pending, url.searchParams.get('kc_action_status'), url.origin), made.cookies, secret);
 }

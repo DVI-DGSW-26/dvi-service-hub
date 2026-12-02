@@ -22,6 +22,7 @@ export type Who = 'user' | 'keycloak' | 'hub-server' | 'config' | 'request';
  */
 const HINTS = {
   'session.renew': '허브 세션(10분)이 없거나 끝나 페이지 이동을 세션 갱신(/api/auth/refresh)으로 보냈다(302) — 정상 흐름',
+  'session.too_large': '세션 쿠키가 브라우저 한도(4096 바이트)를 넘어 심지 않고 안내했다 — 그 사람의 역할(realm · client role) 수를 본다(bytes · roles)',
   'session.invalid': '로그인 쿠키의 서명이 맞지 않는다 — 깨지거나 조작된 쿠키, 또는 SESSION_SECRET 이 바뀌었다',
   'session.no_secret': 'SESSION_SECRET 환경변수가 없다 — 아무도 로그인할 수 없다',
   'refresh.ok': '세션을 늘리고 원래 페이지로 돌려보냈다(302)',

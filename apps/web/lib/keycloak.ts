@@ -16,8 +16,14 @@
  */
 import { ACCESS_COOKIE, IDTOKEN_COOKIE, REFRESH_COOKIE, SESSION_COOKIE, SESSION_SECONDS, buildAccessCookie, buildCookie,
   signSession, type Session } from './session.js';
-import { decodeJwt, type JwtClaims, type OidcMetadata } from './oidc.js';
+import { decodeJwt, htmlError, type JwtClaims, type OidcMetadata } from './oidc.js';
 import { clip, errorCode, log } from './log.js';
+
+/**
+ * 브라우저가 받아 주는 쿠키 하나(이름 + 값)의 한도. 넘으면 오류 없이 버린다(RFC 6265 의 최소 한도 — Chrome · Safari · Firefox 가 이만큼만 받는다).
+ * hub_session 이 버려지면 middleware → /api/auth/refresh → 다시 심기 → 또 버려짐을 끝없이 돈다
+ */
+export const COOKIE_MAX = 4096;
 
 /** 토큰 엔드포인트 응답 중 이 허브가 쓰는 항목 */
 export interface TokenResponse {
@@ -64,7 +70,7 @@ export async function sessionCookies(
   claims: JwtClaims,
   access: JwtClaims | null,
   secret: string,
-): Promise<{ cookies: string[]; exp: number }> {
+): Promise<{ cookies: string[]; exp: number } | 'too_large'> {
   const now = Math.floor(Date.now() / 1000);
   const keep = Number(token.refresh_expires_in) || FALLBACK_REFRESH_SECONDS;
   const roles = collectRoles([claims, access]);
@@ -82,7 +88,15 @@ export async function sessionCookies(
     exp: now + SESSION_SECONDS,
   };
 
-  const cookies = [buildCookie(SESSION_COOKIE, await signSession(session, secret), SESSION_SECONDS)];
+  const sessionCookie = buildCookie(SESSION_COOKIE, await signSession(session, secret), SESSION_SECONDS);
+  // 역할이 아주 많으면(서비스 · 역할 수백 개) hub_session 이 한도를 넘는다 — 심지 않고 부르는 쪽이 안내해 끝없이 돌지 않게 한다.
+  // shortcut: 한도를 넘는 사람은 로그인하지 못한다, 실제로 나오면 역할을 줄이거나 쿠키를 나눈다(service-hub-server 도 같이)
+  const bytes = sessionCookie.split(';')[0].length;
+  if (bytes > COOKIE_MAX) {
+    log('error', 'session.too_large', 'user', { bytes, roles: session.realm.length + Object.values(session.svc).flat().length });
+    return 'too_large';
+  }
+  const cookies = [sessionCookie];
   // 화면 스크립트는 읽지 못한다(HttpOnly). refresh token 을 못 받았으면 세션이 끝날 때 다시 로그인한다
   if (token.refresh_token) cookies.push(buildCookie(REFRESH_COOKIE, token.refresh_token, keep));
   // 전체 로그아웃 때 id_token_hint 로 쓴다
@@ -91,6 +105,10 @@ export async function sessionCookies(
   cookies.push(await buildAccessCookie({ realm: session.realm, svc: session.svc, exp: now + keep }, secret));
   return { cookies, exp: session.exp };
 }
+
+/** 세션 쿠키가 한도를 넘어 로그인을 마칠 수 없다는 안내 — 다시 시도해도 같아 관리자에게 보낸다 */
+export const tooLarge = () =>
+  htmlError('로그인하지 못했어요', '계정에 권한이 너무 많아 로그인 정보를 저장하지 못했어요.\n관리자에게 알려 주세요.', 500, { who: 'user', code: 'cookie' });
 
 /** 로그인 쿠키를 모두 지운다 — 로그아웃 */
 export const clearSessionCookies = () =>
