@@ -5,9 +5,9 @@ import { KEYS, applyDesign, readPref, savedDesign } from '@/shared/lib'
 export type ThemeMode = 'light' | 'dark' | 'system'
 
 /** 이름은 사전(t.theme.accents[id])에 있다 */
-export type AccentId = 'blue' | 'indigo' | 'violet' | 'pink' | 'orange' | 'green' | 'teal'
+type AccentId = 'blue' | 'indigo' | 'violet' | 'pink' | 'orange' | 'green' | 'teal'
 
-export interface AccentPreset {
+interface AccentPreset {
   id: AccentId
   /** OKLCH 색상각 */
   h: number

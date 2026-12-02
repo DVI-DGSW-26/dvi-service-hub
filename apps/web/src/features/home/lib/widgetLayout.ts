@@ -17,6 +17,7 @@
 // React 없이 값만 다룬다.
 
 import { bottom, collides } from 'react-grid-layout/core'
+import type { WidgetSize } from '../../../shared/widget/index.ts' // Node 테스트도 읽어 상대 경로
 import { COLS, GAP, MAX_PER_PAGE, ROWS } from './constants.ts'
 
 /** 위젯 하나의 자리 — i 는 위젯 type */
@@ -29,9 +30,8 @@ export interface Item {
 }
 export type Page = Item[]
 
-/** 그려진 크기 — 위젯이 내용을 얼마나 보여줄지 정한다. 칸이 이 크기(PX) 이상이면 그 크기로 그린다 */
-export type WidgetSize = 's' | 'm' | 'l' | 'xl'
-export const SIZES: WidgetSize[] = ['s', 'm', 'l', 'xl']
+/** 그려진 크기(WidgetSize) — 칸이 이 크기(PX) 이상이면 그 크기로 그린다 */
+const SIZES: WidgetSize[] = ['s', 'm', 'l', 'xl']
 export const PX: Record<WidgetSize, { w: number; h: number }> = {
   s: { w: 320, h: 220 },
   m: { w: 560, h: 220 },

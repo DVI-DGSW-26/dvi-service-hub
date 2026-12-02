@@ -5,7 +5,7 @@ import type { PortalTheme } from '@/features/theme'
 import { PHONE } from '@/shared/constants'
 import { useMedia } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
-import { KEYS, readPref, useDesign, writePref } from '@/shared/lib'
+import { KEYS, readPrefJson, useDesign, writePref } from '@/shared/lib'
 import type { Me } from '@/shared/types'
 import { ICON_BUTTON, Skeleton, SearchBox } from '@/shared/ui'
 import { Brand } from './Sidebar'
@@ -37,15 +37,11 @@ interface HeaderPrefs {
 
 /** 저장된 상단 바 설정 — 모르는 항목은 버리고 빠진 항목은 끝에 붙인다(항목이 늘어도 사라지지 않게) */
 function loadPrefs(): HeaderPrefs {
-  try {
-    const saved = JSON.parse(readPref(KEYS.header) ?? 'null') as Partial<HeaderPrefs> | null
-    const known = (v: unknown): v is Item => ITEMS.includes(v as Item)
-    const order = Array.isArray(saved?.order) ? saved.order.filter(known) : []
-    const hidden = Array.isArray(saved?.hidden) ? saved.hidden.filter((i) => known(i) && i !== 'user') : []
-    return { order: [...new Set([...order, ...ITEMS])], hidden }
-  } catch {
-    return { order: [...ITEMS], hidden: [] }
-  }
+  const saved = readPrefJson(KEYS.header) as Partial<HeaderPrefs> | null
+  const known = (v: unknown): v is Item => ITEMS.includes(v as Item)
+  const order = Array.isArray(saved?.order) ? saved.order.filter(known) : []
+  const hidden = Array.isArray(saved?.hidden) ? saved.hidden.filter((i) => known(i) && i !== 'user') : []
+  return { order: [...new Set([...order, ...ITEMS])], hidden }
 }
 
 /** 문서를 px 보다 더 내렸는지 — 넘나들 때만 다시 그린다 */

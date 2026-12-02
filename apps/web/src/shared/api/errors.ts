@@ -7,7 +7,7 @@
 import { isAxiosError } from 'axios'
 
 /** 명세에 적힌 오류 코드. 서버가 새 코드를 보낼 수 있어 string 도 받는다 */
-export type ApiErrorCode =
+type ApiErrorCode =
   | 'UNAUTHORIZED'
   | 'ACCESS_DENIED'
   | 'METHOD_ARGUMENT_NOT_VALID'

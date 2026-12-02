@@ -1,13 +1,11 @@
 import { useEffect, type RefObject } from 'react'
-import { VELOCITY_WINDOW } from '@/shared/constants'
+import { FLING_SPEED, VELOCITY_WINDOW } from '@/shared/constants'
 import { releaseSpeed, type Trail } from '@/shared/lib'
 
 // 넘길 페이지 고르기 — Android ViewPager(determineTargetPage)와 같다: 25dp 넘게 끌고 400dp/s 넘게 던졌으면 던진 쪽으로,
 // 아니면 절반 넘게 끌었을 때만. 그리고 Compose Pager 의 기본(PagerSnapDistance.atMost(1))처럼 한 번에 한 페이지까지
 /** 이만큼(px) 넘게 끌어야 던지기로 본다 */
 const FLING_PX = 25
-/** 이 빠르기(px/ms = 1000px/s)를 넘게 던지면 절반을 안 끌어도 넘긴다 */
-const FLING_SPEED = 0.4
 /** 넘긴 뒤 이만큼(ms)은 쓸어도 넘기지 않는다 — 연달아 크게 써도 한 페이지씩 */
 const FLIP_REST = 300
 /** 손을 대고 이만큼(ms) 넘게 옆으로 끌다 놓으면 여러 페이지 — 손을 뗀 자리에서 가장 가까운 페이지로. 그보다 짧으면 한 페이지만 */

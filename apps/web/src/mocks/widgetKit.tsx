@@ -2,7 +2,8 @@
 
 import type { Access, WidgetView } from '@/features/systems'
 import { ServiceWidget } from '@/features/systems'
-import type { WidgetDef, WidgetSize } from '@/features/home'
+import type { WidgetDef } from '@/features/home'
+import type { WidgetSize } from '@/shared/widget'
 
 /** sizes — 그릴 수 있는 크기. 가장 작은 것이 최소 크기 */
 export const w = (app: string, key: string, title: string, description: string, sizes: WidgetSize[], view: WidgetView, access?: Access): WidgetDef => ({

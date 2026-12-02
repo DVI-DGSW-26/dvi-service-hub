@@ -4,8 +4,7 @@ import type { DecorKind, DecorPos } from '@/features/decor'
 import type { Access, Service } from '@/features/systems'
 import type { Messages } from '@/shared/i18n'
 import type { Me } from '@/shared/types'
-import type { StackSize } from '@/shared/widget'
-import type { WidgetSize } from './widgetLayout'
+import type { StackSize, WidgetSize } from '@/shared/widget'
 
 /** 위젯이 그릴 때 받는 것 — 홈 화면이 가진 것을 그대로 넘긴다 */
 export interface WidgetContext {

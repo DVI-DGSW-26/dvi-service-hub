@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fitImage, KEYS, readPref, writePref } from '@/shared/lib'
+import { fitImage, KEYS, readPref, readPrefJson, writePref } from '@/shared/lib'
 import { CENTER, MAX_ZOOM, type DecorPos } from '../lib/wallpaper'
 
 export type DecorKind = 'wallpaper' | 'hero'
@@ -13,12 +13,9 @@ const POS_KEY: Record<DecorKind, string> = { wallpaper: KEYS.wallpaperPos, hero:
 const clamp = (v: unknown, lo: number, hi: number, fallback: number) => (typeof v === 'number' && v >= lo && v <= hi ? v : fallback)
 
 function loadPos(kind: DecorKind): DecorPos {
-  try {
-    const p = JSON.parse(readPref(POS_KEY[kind]) ?? 'null') as Partial<DecorPos> | null
-    return { x: clamp(p?.x, 0, 100, 50), y: clamp(p?.y, 0, 100, 50), zoom: clamp(p?.zoom, 1, MAX_ZOOM, 1) }
-  } catch {
-    return CENTER
-  }
+  // 없거나 깨졌으면 null — 칸마다 기본값(가운데 · 확대 없음)으로
+  const p = readPrefJson(POS_KEY[kind]) as Partial<DecorPos> | null
+  return { x: clamp(p?.x, 0, 100, CENTER.x), y: clamp(p?.y, 0, 100, CENTER.y), zoom: clamp(p?.zoom, 1, MAX_ZOOM, CENTER.zoom) }
 }
 
 /**

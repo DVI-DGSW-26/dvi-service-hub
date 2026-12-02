@@ -4,7 +4,7 @@ import type { CalendarEntry, CalendarEntryKind, CalendarEvent } from '../../../s
 const KIND_COLOR: Partial<Record<CalendarEntryKind, string>> = { CONGRATS: '#E5578A', CONDOLENCE: '#7A7F87' }
 
 /** 서버 한도 — 기간은 양 끝을 포함해 31일 이하 */
-export const MAX_ENTRY_DAYS = 31
+const MAX_ENTRY_DAYS = 31
 
 /** 플로우 일정과 허브 경조사 · 행사를 한 목록으로 — 첫날 순, 같은 날이면 원래 순서(플로우 먼저) */
 export function mergeCalendar(flow: CalendarEvent[], entries: CalendarEntry[]): CalendarEvent[] {

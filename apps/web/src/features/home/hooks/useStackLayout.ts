@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { KEYS, writePref } from '@/shared/lib'
+import { KEYS, readPrefJson, writePref } from '@/shared/lib'
 import { type StackSize } from '@/shared/widget'
-import { readJson } from '../lib/readJson'
 import { parseStack, stack, type Stack } from '../lib/stackLayout'
 import type { Page } from '../lib/widgetLayout'
 
@@ -10,7 +9,7 @@ import type { Page } from '../lib/widgetLayout'
  * 되돌리기에는 넣지 않는다(다시 드래그하거나 고르면 된다). 어떤 위젯이 있는지는 넓은 화면 페이지(pages)에서 받는다
  */
 export function useStackLayout(pages: Page[]) {
-  const [narrow, setNarrow] = useState(() => parseStack(readJson(KEYS.widgetsStack)))
+  const [narrow, setNarrow] = useState(() => parseStack(readPrefJson(KEYS.widgetsStack)))
   const items = stack(pages, narrow.order)
   const save = (next: Stack) => {
     setNarrow(next)

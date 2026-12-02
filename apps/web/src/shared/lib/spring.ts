@@ -2,7 +2,7 @@
  * 애플식 스프링 — 감쇠비(1 = 튕김 없음)와 응답 시간(초)으로 고른다.
  * 정해진 길이가 없어서 언제든 목표를 바꿔도 지금 위치 · 속도에서 끊김 없이 이어 간다.
  */
-export interface Spring {
+interface Spring {
   x: number
   v: number
   to: number

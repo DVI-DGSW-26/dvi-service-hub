@@ -4,10 +4,10 @@ import { useI18n } from '@/shared/i18n'
 import { services } from '../lib/services'
 import { Badge, type BadgeTone } from '@/shared/ui'
 import { ServiceLogo } from './ServiceCard'
-import type { WidgetSize } from '@/features/home'
+import type { WidgetSize } from '@/shared/widget'
 
 /** 설비 · 라인 상태 — 글자는 사전(widgets.state)에서 */
-export type UnitState = 'run' | 'idle' | 'alarm' | 'off'
+type UnitState = 'run' | 'idle' | 'alarm' | 'off'
 
 /**
  * 서비스 위젯이 보여주는 모양. 서비스마다 화면을 따로 만들지 않고 이 몇 가지에 데이터만 바꿔 넣는다.

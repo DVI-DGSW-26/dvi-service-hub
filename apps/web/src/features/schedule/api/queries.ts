@@ -9,7 +9,7 @@ import { alreadyGone, useWrite } from '@/shared/api'
 import type { CalendarEntryInput } from '@/shared/types'
 
 /** 오늘의 일정 창에서 넘겨 보는 지난 날 수 (오늘 포함 15일 — 서버 한도 31일) */
-export const SCHEDULE_PAST_DAYS = 14
+const SCHEDULE_PAST_DAYS = 14
 
 const scheduleKeys = {
   range: (from: string, to: string) => ['schedule', from, to] as const,
