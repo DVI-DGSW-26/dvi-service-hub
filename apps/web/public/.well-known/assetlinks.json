@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.dviind.servicehub",
+      "sha256_cert_fingerprints": ["67:D4:F0:19:FF:EC:43:69:E2:5E:E4:87:BB:F8:A6:7E:9C:B9:42:B4:DB:D6:20:C8:28:51:92:68:67:B5:5B:AB"]
+    }
+  }
+]

@@ -22,6 +22,8 @@ export interface PendingLogin extends Signed {
   retried?: boolean;
   /** 휴대폰 앱이 시작한 로그인의 challenge. 있으면 callback 이 쿠키 대신 앱에 넘길 티켓을 만든다 (lib/session.ts) */
   app?: string;
+  /** 앱이 App Link(lib/session.ts 의 APP_LINK)로 티켓을 받는다. 없으면 옛 앱 — 앱 주소(APP_RETURN)로 */
+  link?: boolean;
 }
 
 /** discovery 문서 중 이 허브가 쓰는 항목 */
@@ -159,13 +161,19 @@ export function htmlError(
 ): Response {
   log(status >= 500 ? 'error' : 'warn', 'auth.error_page', opts.who ?? (status === 500 ? 'config' : status >= 500 ? 'keycloak' : 'request'),
     { status, title, ...(opts.fields ?? { detail: clip(msg), code: clip(opts.code) }) });
+  return htmlPage(title, msg, { href: '/api/auth/login', label: '다시 로그인' }, opts.code);
+}
+
+/** 오류 화면과 같은 모양의 안내 화면 — 버튼 하나. 로그는 부르는 쪽이 남긴다. 값은 모두 이스케이프한다 */
+export function htmlPage(title: string, msg: string, button: { href: string; label: string }, code?: string): Response {
   title = esc(title);
   msg = esc(msg).replace(/\n/g, '<br>');
-  const code = opts.code ? `<p class="code">${esc(opts.code)}</p>` : '';
+  const small = code ? `<p class="code">${esc(code)}</p>` : '';
   return new Response(
     `<!doctype html><html lang="ko"><meta charset="utf-8"><title>${title}</title>${PAGE_HEAD}` +
-    `<main><span class="logo">${LOGO}</span><h1>${title}</h1><p>${msg}</p>${code}` +
-    '<a class="btn" href="/api/auth/login">다시 로그인</a></main></html>',
-    { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } },
+    `<main><span class="logo">${LOGO}</span><h1>${title}</h1><p>${msg}</p>${small}` +
+    `<a class="btn" href="${esc(button.href)}">${esc(button.label)}</a></main></html>`,
+    // 주소에 티켓이 실릴 수 있다(api/auth/return.ts) — 이 화면에서 나가는 요청(글꼴 CSS 등)에 주소를 싣지 않는다
+    { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } },
   );
 }

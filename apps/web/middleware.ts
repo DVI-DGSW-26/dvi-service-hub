@@ -10,7 +10,7 @@
  * 여기서 직접 갱신하지 않는다. 갱신은 그 경로 하나에서만 한다 (lib/keycloak.ts, docs/operations.md 4절).
  */
 import { next } from '@vercel/edge';
-import { SESSION_COOKIE, readCookie, sessionProblem, verifySession } from './lib/session.js';
+import { APP_LINK, APP_LOGOUT_STATE, SESSION_COOKIE, readCookie, sessionProblem, verifySession } from './lib/session.js';
 import { redirect } from './lib/oidc.js';
 import { log, requestId } from './lib/log.js';
 
@@ -20,7 +20,8 @@ export const config = {
   // api/switcher 는 그 버튼이 역할을 묻는 곳으로, 역할 쿠키와 출처(CORS)를 스스로 검사한다. api/health 는 가동 감시가 로그인 없이 부른다
   // assets/ 는 sw.js 가 받아 둔 index.html 이 middleware 없이 뜬 뒤 불러간다 — 세션(10분)이 끝났다고 막으면 JS 가 안 떠 갱신도 못 하고 흰 화면이 된다.
   // 이름이 해시라 index.html(로그인 필요) 없이는 주소를 알 수 없다
-  matcher: ['/((?!api/auth|api/switcher|api/health|_vercel|assets/|favicon\\.svg|manifest\\.webmanifest|icons/|sw\\.js|switcher\\.js|logos/).*)'],
+  // .well-known/assetlinks.json 은 Android 가 로그인 없이 읽어 앱(App Link)을 확인한다 — 막으면 로그인 티켓이 앱으로 가지 못한다(api/auth/return.ts)
+  matcher: ['/((?!api/auth|api/switcher|api/health|_vercel|assets/|favicon\\.svg|manifest\\.webmanifest|icons/|sw\\.js|switcher\\.js|logos/|\\.well-known/).*)'],
 };
 
 /** 로컬에서 띄운 것(vercel dev). 배포는 *.vercel.app · 회사 도메인으로만 들어와 이 이름이 될 수 없다 */
@@ -40,6 +41,11 @@ export default async function middleware(req: Request): Promise<Response> {
   if (url.hostname === OLD_HOST) {
     url.hostname = HOST;
     return Response.redirect(url.toString(), 308);
+  }
+
+  // 앱의 로그아웃을 마친 Custom Tab(lib/session.ts 의 APP_LOGOUT_STATE) — 세션 검사로 가면 통합 로그인으로 다시 들어간다
+  if (url.pathname === '/' && url.searchParams.get('state') === APP_LOGOUT_STATE) {
+    return redirect(`${url.origin}${APP_LINK}?logout=1`);
   }
 
   // 목업으로 띄운 화면 — 로그인할 것이 없으니 막지 않는다. production 은 그대로 막는다.

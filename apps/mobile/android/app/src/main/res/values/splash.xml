@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시스템 스플래시(Android 12+) 배경 — 허브가 그리기 전의 로고 화면(apps/web/index.html 의 #boot)과 같은 색이라 이어져 보인다 -->
+<resources>
+    <color name="splash_background">#F3F4F7</color>
+</resources>

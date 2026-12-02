@@ -35,7 +35,7 @@ verifier 를 함께 내야 열리게 했다(PKCE 와 같은 방식).
 함께 정한 것:
 
 - 계정 콘솔(`api.dvi-ind.com/.../account`, 설정의 로그인 수단)도 Custom Tab 으로 연다. 통합 로그인 세션이 Chrome 에 있기 때문이다.
-- 로그아웃(end_session)은 WebView 안에서 마친다. 그래서 `allowNavigation` 에 `api.dvi-ind.com` 을 둔다(ADR 0007).
+- 로그아웃(end_session)은 WebView 안에서 마친다. 그래서 `allowNavigation` 에 `api.dvi-ind.com` 을 둔다(ADR 0007). 2026-12-02 에 바꿨다(아래 고침 2).
 - 로그인 창을 닫고 돌아왔는데 허브 화면이 없으면 앱의 `www/index.html#login`(로그인 안내)을 띄운다.
 - 기본 브라우저가 Custom Tab 을 지원하지 않으면 그 브라우저 전체 화면으로 열린다. 시스템 브라우저도 Google 정책이 허용하는 곳이라 로그인은 된다.
   브라우저가 아예 없으면 로그인할 수 없어 안내 화면만 띄운다.
@@ -64,3 +64,36 @@ verifier 를 함께 내야 열리게 했다(PKCE 와 같은 방식).
 - Google OAuth 2.0 Policies, Use secure browsers: https://developers.google.com/identity/protocols/oauth2/policies
 - Google OAuth 2.0 for Mobile & Desktop Apps, `disallowed_useragent`: https://developers.google.com/identity/protocols/oauth2/native-app
 - Android, Build web apps (WebView · Custom Tabs): https://developer.android.com/develop/ui/views/layout/webapps
+
+## 고침 (2026-12-02): 티켓은 App Link 로 돌려보낸다
+
+'verifier 가 있어 앱 주소로 충분하다'는 판단은 틀렸다. verifier 는 남의 티켓을 가로챈 앱을 막지만, 다른 앱이 스스로 로그인을 시작하는 경우는 막지 못한다.
+`com.dviind.servicehub://auth` 를 건 다른 앱이 자기 challenge 로 `/api/auth/login?app=` 을 Custom Tab 에서 열면, Chrome 에 통합 로그인 세션이 있는
+사람은 화면 없이 로그인이 끝나고 티켓이 그 앱으로 간다. 그 앱은 자기 verifier 를 알아 티켓을 열 수 있다.
+
+그래서 새 앱은 `?link=1` 을 붙여 로그인을 시작하고, callback 은 티켓을 `https://service-hub.dvi-ind.com/api/auth/return?ticket=`(App Link)으로 보낸다.
+
+- 앱의 이 주소 intent-filter 는 `autoVerify` 다. Android 는 `/.well-known/assetlinks.json` 에 적힌 서명(배포 키 `~/.dvi-keys/dvi-service-hub.jks` 의
+  SHA-256)과 앱의 서명이 같을 때만 이 주소를 앱에 넘긴다. 다른 앱은 이 주소를 받을 수 없다. middleware 는 이 파일을 로그인 없이 내준다.
+- Chrome 이 앱을 열지 않으면(화면 없이 이어진 리다이렉트, 앱이 아직 확인 전) 그 주소가 Custom Tab 에 뜬다. `api/auth/return.ts` 가 '앱으로 돌아가기'
+  버튼을 보이고, 버튼은 `intent:` 주소라 이 패키지에만 간다. 앱이 없으면 앱 받기(`/app/`)로 간다.
+- 디버그 서명 앱은 확인을 통과하지 못해 늘 이 버튼 화면을 거친다.
+
+### 남은 일: 옛 길(앱 주소)을 막는 시점
+
+이미 깔린 옛 앱은 `link` 를 붙이지 않아 서버가 여전히 앱 주소로 티켓을 보낸다. 이 길이 열려 있는 동안 위의 가로채기는 여전히 가능하다.
+모든 기기가 새 앱으로 바뀐 뒤 `api/auth/callback.ts` 의 `APP_RETURN` 분기를 지우고(`link` 없는 앱 로그인은 오류), 앱의 옛 intent-filter 도 지운다.
+언제 막을지는 아직 정하지 않았다(사용자 결정).
+
+## 고침 2 (2026-12-02): 로그아웃도 Custom Tab 에서 한다
+
+로그아웃을 WebView 안에서 마치면 허브 쿠키만 지워진다. 통합 로그인 세션(Keycloak 쿠키)은 로그인을 한 Chrome(Custom Tab)에 남아,
+다음 로그인 버튼에서 화면 없이 다시 로그인된다. 같은 휴대폰을 다른 사람에게 넘기면 그 사람이 앞사람으로 들어간다.
+
+- 앱(AppLogin)은 `/api/auth/logout` 이 보낸 end_session 이동을 가로채 WebView 쿠키를 모두 지우고 로그인 안내를 띄운 뒤,
+  같은 주소에 `state=app-logout` 을 붙여 Custom Tab 에서 연다. id_token_hint 가 실려 있어 Keycloak 은 묻지 않고 Chrome 의 세션을 끝낸다.
+- Keycloak 은 등록된 돌아갈 주소(허브의 `/`, 정확히 같아야 해서 쿼리를 붙일 수 없다)에 state 만 붙여 보낸다.
+  middleware 는 `/?state=app-logout` 을 로그인 검사 전에 `/api/auth/return?logout=1`(App Link)로 보낸다. 로그인 검사로 가면 다시 로그인되기 때문이다.
+- App Link 가 앱을 열지 못하면 `api/auth/return.ts` 가 '로그아웃했어요' 와 '앱으로 돌아가기' 버튼을 보인다. 닫아도 앱은 이미 로그인 안내 화면이다.
+- 웹 브라우저의 로그아웃은 그대로다. 웹은 state 를 붙이지 않는다.
+- `allowNavigation` 의 `api.dvi-ind.com` 은 이번에는 남긴다. 로그인 · 로그아웃 · 계정 콘솔은 AppLogin 이 먼저 가로채 쓰이지 않지만, 지우는 것은 다른 이동을 따로 확인한 뒤에 한다.

@@ -20,6 +20,8 @@
  */
 const SHELL = 'shell-v2'
 const ASSETS = 'assets-v2:'
+/** 받아 둔 index.html 이 아직 없을 때(설치 뒤 처음 열 때) 화면이 불러간 파일 자리 — store 가 판 자리로 옮긴다 */
+const PENDING = ASSETS + 'pending'
 /** 2026-12 까지 쓰던 이름 — index.html 과 파일이 따로 놀아 흰 화면이 났다. 새 판이 켜질 때 지운다 */
 const LEGACY = ['shell', 'assets']
 
@@ -151,6 +153,14 @@ async function store(res) {
     }),
   )
   await (await caches.open(SHELL)).put('/', res)
+  // 처음 열 때 화면이 불러 둔 파일(지연 로딩 화면까지)도 이 판 것이다. pending 에 두면 다음 실행의 sweep 이 지워,
+  // 설치 뒤 세 번째 실행이 오프라인이면 그 화면을 못 열었다. index.html 을 넣은 뒤에 옮긴다 — 그 뒤로는 asset 이 판 자리에 넣는다
+  if (!(await caches.has(PENDING))) return
+  const pending = await caches.open(PENDING)
+  for (const req of await pending.keys()) {
+    if (!(await cache.match(req))) await cache.put(req, await pending.match(req))
+  }
+  await caches.delete(PENDING)
 }
 
 /** 지금 내주는 판 말고는 비운다 */
@@ -179,7 +189,7 @@ async function asset(req) {
   if (res.ok) {
     // 처음 열 때는 아직 받아 둔 index.html 이 없다 — store 가 자기 판 자리로 옮겨 간다
     const shell = await saved()
-    await (await caches.open(ASSETS + (shell?.version ?? 'pending'))).put(req.url, res.clone())
+    await (await caches.open(shell ? ASSETS + shell.version : PENDING)).put(req.url, res.clone())
   }
   return res
 }

@@ -13,7 +13,7 @@
  * 입사자도 허브에는 들어와서 "부서가 지정되지 않았다"는 안내를 봐야 한다.
  * 빈 화면이나 403 은 본인에게 고장으로 보인다.
  */
-import { APP_RETURN, AUTH_COOKIE, authCookie, buildCookie, readCookie, sealTicket, verifySession } from '../../lib/session.js';
+import { APP_LINK, APP_RETURN, AUTH_COOKIE, authCookie, buildCookie, readCookie, sealTicket, verifySession } from '../../lib/session.js';
 import { configError, decodeJwt, discover, htmlError, redirect, safePath,
   type JwtClaims, type OidcMetadata, type PendingLogin } from '../../lib/oidc.js';
 import { sessionCookies, type TokenResponse } from '../../lib/keycloak.js';
@@ -33,6 +33,7 @@ function retryExpiredLogin(url: URL, pending: PendingLogin | null, clearPending:
   login.searchParams.set('next', safePath(pending?.next));
   if (pending?.action) login.searchParams.set('action', pending.action);
   if (pending?.app) login.searchParams.set('app', pending.app);
+  if (pending?.link) login.searchParams.set('link', '1');
   login.searchParams.set('retried', '1');
   return redirect(login.toString(), clearPending);
 }
@@ -56,10 +57,11 @@ function withActionResult(pending: PendingLogin, status: string | null, origin: 
  */
 async function finish(pending: PendingLogin, dest: string, cookies: string[], secret: string): Promise<Response> {
   const clearPending = buildCookie(authCookie(pending.state), '', 0);
-  log('info', 'login.ok', 'user', { app: !!pending.app, action: pending.action });
+  log('info', 'login.ok', 'user', { app: !!pending.app, link: pending.link, action: pending.action });
   if (!pending.app) return redirect(dest, ...cookies, clearPending);
-  const { pathname, search, hash } = new URL(dest);
-  return redirect(`${APP_RETURN}?ticket=${await sealTicket(cookies, pathname + search + hash, pending.app, secret)}`, clearPending);
+  const { origin, pathname, search, hash } = new URL(dest);
+  const back = pending.link ? origin + APP_LINK : APP_RETURN;
+  return redirect(`${back}?ticket=${await sealTicket(cookies, pathname + search + hash, pending.app, secret)}`, clearPending);
 }
 
 export default async function handler(req: Request): Promise<Response> {

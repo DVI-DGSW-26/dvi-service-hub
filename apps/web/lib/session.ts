@@ -159,11 +159,24 @@ export async function buildAccessCookie(session: Signed & Partial<Pick<Session, 
  *
  * Google 은 앱 WebView 의 Google 로그인을 막는다(400 invalid_request). 그래서 앱은 /api/auth/login 을 Custom Tab(Chrome)에서 열고,
  * callback 은 Chrome 에 쿠키를 심는 대신 그 쿠키를 암호화한 티켓을 앱 주소(APP_RETURN)로 넘긴다. 앱은 티켓을 /api/auth/app 에 내고
- * WebView 가 쿠키를 받는다. 앱 주소는 다른 앱도 가로챌 수 있어, 로그인을 시작할 때 앱이 낸 challenge 의 verifier(앱만 안다)가 있어야 열린다(PKCE 와 같다).
+ * WebView 가 쿠키를 받는다. 티켓은 로그인을 시작할 때 앱이 낸 challenge 의 verifier(그 앱만 안다)가 있어야 열린다(PKCE 와 같다).
+ *
+ * 돌아가는 주소는 둘이다.
+ *   APP_LINK    https 주소(App Link). Android 가 public/.well-known/assetlinks.json 으로 이 도메인의 앱임을 확인한 앱만 받는다.
+ *               앱이 ?link=1 로 시작한 로그인(2026-12 판부터)
+ *   APP_RETURN  앱 주소(custom scheme). 다른 앱도 같은 이름을 걸 수 있다 — 그 앱이 자기 challenge 로 로그인을 시작하면 Custom Tab 의 SSO 로
+ *               화면 없이 티켓이 그 앱에 가서 열린다. 이미 깔린 옛 앱이 이 주소만 알아 당분간 둔다(막는 시점은 docs/adr/0008)
  */
 
-/** 앱의 AndroidManifest intent-filter 와 같은 주소 */
+/** 옛 앱의 AndroidManifest intent-filter 와 같은 주소 */
 export const APP_RETURN = 'com.dviind.servicehub://auth';
+/** 새 앱의 autoVerify intent-filter 와 같은 경로 — 앱이 열리지 않아 브라우저에 뜨면 api/auth/return.ts 가 앱으로 넘기는 버튼을 보인다 */
+export const APP_LINK = '/api/auth/return';
+/**
+ * 앱의 로그아웃 — 앱은 통합 로그아웃(end_session)을 Custom Tab 에서 이 state 로 연다(AppLogin). 로그인 세션이 Chrome 에 있어서다.
+ * Keycloak 은 등록된 주소(허브의 /)에 state 만 붙여 돌려보내고, middleware 가 그것을 APP_LINK?logout=1 로 보내 앱으로 돌아가게 한다
+ */
+export const APP_LOGOUT_STATE = 'app-logout';
 /** 티켓 수명(초) — 리다이렉트 한 번이면 앱에 닿는다 */
 const TICKET_SECONDS = 60;
 /** S256 challenge 모양(base64url SHA-256) */
