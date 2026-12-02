@@ -5,7 +5,7 @@
  * 2. code + code_verifier 를 토큰 엔드포인트에 보내 토큰을 받는다
  * 3. iss · aud · nonce · exp 를 확인한다
  * 4. 토큰에 실려온 역할(realm + 서비스별)을 세션에 담는다
- *    — 허브는 이 역할로 "쓸 수 있는 서비스"만 보여준다 (docs/service-hub.md)
+ *    — 허브는 이 역할로 "쓸 수 있는 서비스"만 보여준다 (규칙은 src/features/systems/lib/services.ts 의 Access)
  * 5. 서명한 세션 쿠키와 refresh token 쿠키를 심고 원래 보려던 주소로 돌려보낸다
  *    — 세션은 짧고, 끝나기 전에 /api/auth/refresh 가 늘린다 (lib/keycloak.ts)
  *
