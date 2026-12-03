@@ -33,8 +33,11 @@ const SMALL = {
 const TILE_GRID = 'grid-cols-4 gap-x-2 gap-y-1'
 /** 넓은 화면의 반쪽 카드(dense) grid — 칸이 낮은 노트북에서도 한 페이지에 다 들어가게 */
 const DENSE_GRID = 'grid-cols-[repeat(auto-fill,minmax(min(170px,100%),1fr))] gap-2'
-/** 크게(4×4) — 한 줄 카드 넷. 카드 높이로 재면 폭 360px 휴대폰(S26)에서 두 장만 들어갔다 */
-const LARGE = [4, 'grid-rows-4 gap-1.5 [&>li]:min-h-0'] as const
+/**
+ * 크게(4×4) — 한 페이지 열 장(두 열 × 다섯 줄, 넓은 화면 홈과 같은 작은 카드). 넘치면 다음 페이지로.
+ * 한 줄 카드 넷은 카드가 칸 폭 · 높이를 다 차지해 휑했다. 줄 수를 고정한다 — 카드 높이로 재면 폭 360px 휴대폰(S26)에서 두 장만 들어갔다
+ */
+const LARGE = [10, 'grid-cols-2 grid-rows-5 gap-1.5 [&>li]:min-h-0'] as const
 
 /**
  * 로고 한 칸 — named 면 이름까지.
@@ -148,8 +151,7 @@ export function SystemsPanel({ loading = false, services, stack, className = '' 
                 <ServiceCard
                   key={s.id}
                   service={s}
-                  variant={stack && stack !== 'l' ? 'compact' : 'dense'}
-                />
+                  variant={stack && stack !== 'l' ? 'compact' : 'dense'}                />
               ),
             )
           }
