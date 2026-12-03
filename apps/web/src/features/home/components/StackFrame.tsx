@@ -20,7 +20,8 @@ interface StackFrameProps {
   current: StackSize
   /** 한 칸(+ 간격) 폭(px) */
   cell: () => number
-  onResize: (size: StackSize) => void
+  /** top 은 위 손잡이로 바꿨는지 — 위젯은 위에서부터 쌓여 늘면 아래로 자라므로, 판이 아래 가장자리를 제자리에 둔다 */
+  onResize: (size: StackSize, top: boolean) => void
 }
 
 /** 고른 위젯 위 — 테두리 · 그릴 수 있는 크기 쪽 변 손잡이. 테두리는 위젯에 붙어 있어 크기와 함께 바뀐다(styles/widgets/stack.css 의 stack-frame) */
@@ -56,13 +57,13 @@ export function StackFrame({ name, sizes, current, cell, onResize }: StackFrameP
             const next = by(side, Math.round(o / cell()), r.from)
             if (next !== r.to) {
               r.to = next
-              onResize(next)
+              onResize(next, side === 't')
             }
           }}
           onPointerUp={() => (resizing.current = null)}
           onPointerCancel={() => (resizing.current = null)}
           // 키보드(Enter · Space)로 누르면 한 단계 — 오른쪽 · 아래는 늘리고 왼쪽 · 위는 줄인다. 손으로 누르기만 한 것(detail > 0)은 끄기의 일부라 그냥 둔다
-          onClick={(e) => e.detail === 0 && onResize(by(side, side === 'r' || side === 'b' ? 1 : -1, current))}
+          onClick={(e) => e.detail === 0 && onResize(by(side, side === 'r' || side === 'b' ? 1 : -1, current), side === 't')}
           className={`absolute grid size-11 touch-none place-items-center ${HANDLE[side]}`}
         >
           <span className="size-3.5 rounded-full border-2 border-accent bg-bg shadow-[0_1px_4px_oklch(0_0_0/0.3)]" />
