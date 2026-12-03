@@ -146,7 +146,7 @@ function showLoginStuck() {
   box.id = 'login-stuck'
   box.setAttribute('role', 'alert')
   box.className =
-    'glass-strong animate-materialize fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 flex items-center gap-3 rounded-2xl py-2.5 pr-1.5 pl-3 text-fg ' +
+    'glass-strong animate-materialize fixed inset-x-3 bottom-[calc(5.25rem+var(--safe-bottom))] z-50 flex items-center gap-3 rounded-2xl py-2.5 pr-1.5 pl-3 text-fg ' +
     'lg:inset-x-auto lg:right-6 lg:bottom-6 lg:w-[22rem]'
   box.innerHTML =
     '<span class="grid size-8 flex-none place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">' +

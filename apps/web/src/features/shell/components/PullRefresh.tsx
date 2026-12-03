@@ -101,7 +101,7 @@ export function PullRefresh({ enabled }: { enabled: boolean }) {
     <div
       ref={ref}
       aria-hidden="true"
-      className="pointer-events-none fixed top-[calc(4.5rem+env(safe-area-inset-top))] left-1/2 z-50 grid size-10 -translate-x-1/2 place-items-center rounded-full bg-accent-fill text-white opacity-0 shadow-[0_4px_14px_oklch(0_0_0/0.35)] ring-1 ring-white/20 lg:hidden"
+      className="pointer-events-none fixed top-[calc(4.5rem+var(--safe-top))] left-1/2 z-50 grid size-10 -translate-x-1/2 place-items-center rounded-full bg-accent-fill text-white opacity-0 shadow-[0_4px_14px_oklch(0_0_0/0.35)] ring-1 ring-white/20 lg:hidden"
     >
       <RotateCw ref={iconRef} className="size-5" strokeWidth={2.4} />
     </div>

@@ -60,7 +60,7 @@ export function WidgetEditBar({ layout, defs, picking = false }: GalleryProps) {
       </aside>
 
       {/* 좁은 화면 — 탭 바 자리는 편집 탭 바(EditTabBar)가 쓰니 그 위에 */}
-      <div className={`glass-chrome fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-[22px] p-2 lg:hidden dv:rounded-xl dv:shadow-lg ${picking ? 'hidden' : ''}`}>
+      <div className={`glass-chrome fixed inset-x-3 bottom-[calc(5.25rem+var(--safe-bottom))] z-30 flex items-center gap-2 rounded-[22px] p-2 lg:hidden dv:rounded-xl dv:shadow-lg ${picking ? 'hidden' : ''}`}>
         <button
           type="button"
           onClick={() => setSheet(true)}

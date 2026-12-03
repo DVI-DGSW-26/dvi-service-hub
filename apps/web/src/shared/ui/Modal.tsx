@@ -98,7 +98,7 @@ export function Modal({ open, onClose, labelledBy, wide = false, full = false, c
     >
       <div
         ref={panelRef}
-        className={`glass-strong @container relative flex max-h-[calc(100dvh-32px)] flex-col overflow-hidden rounded-3xl ${compact ? '' : 'max-sm:h-[85dvh] max-sm:max-h-none'} max-sm:w-full max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)] dv:rounded-2xl dv:shadow-xl dv:max-sm:rounded-b-none ${SIZE[full ? 'full' : wide ? 'wide' : compact ? 'compact' : 'normal']} ${className}`}
+        className={`glass-strong @container relative flex max-h-[calc(100dvh-32px)] flex-col overflow-hidden rounded-3xl ${compact ? '' : 'max-sm:h-[85dvh] max-sm:max-h-none'} max-sm:w-full max-sm:rounded-b-none max-sm:pb-[var(--safe-bottom)] dv:rounded-2xl dv:shadow-xl dv:max-sm:rounded-b-none ${SIZE[full ? 'full' : wide ? 'wide' : compact ? 'compact' : 'normal']} ${className}`}
       >
         {/*
           휴대폰 시트는 내용과 상관없이 늘 화면의 85% 높이다 — 손잡이 · 닫기 단추 · 아래 버튼 줄이 매번 같은 자리에 있고,

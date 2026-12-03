@@ -37,9 +37,9 @@
 @variant max-sm {
   .app-bar {
     top: 0;
-    margin: -0.75rem -0.75rem 0;
-    height: calc(4rem + env(safe-area-inset-top));
-    padding-top: env(safe-area-inset-top);
+    margin: calc(-0.75rem - var(--safe-top)) -0.75rem 0;
+    height: calc(4rem + var(--safe-top));
+    padding-top: var(--safe-top);
     border-radius: 0;
     border-width: 0 0 1px;
     transition:

@@ -22,7 +22,7 @@ import { useAppStart, usePageIn } from './useAppStart'
  * 문서 스크롤을 그대로 두고 헤더를 sticky 로 붙인다(PDF 9장 B)
  */
 const dvShell = (gallery: boolean, collapsed: boolean) =>
-  `flex min-h-dvh flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0 ${gallery ? 'lg:pl-[408px]' : collapsed ? 'lg:pl-18' : 'lg:pl-64'}`
+  `flex min-h-dvh flex-col pb-[calc(5rem+var(--safe-bottom))] lg:pb-0 ${gallery ? 'lg:pl-[408px]' : collapsed ? 'lg:pl-18' : 'lg:pl-64'}`
 /** 편집 독을 본문 가운데에 두는 사이드바 폭(px). 디비전 폭은 rem 이라(넓은 화면 루트 17px) 그때의 루트 글자 크기로 바꾼다 */
 const dvSide = (collapsed: boolean) => (collapsed ? 4.5 : 16) * parseFloat(getComputedStyle(document.documentElement).fontSize)
 /** 앱 새 버전 알림 띠. 디비전은 헤더가 열 끝까지 붙어 있어 띠만 본문 여백 안으로 넣는다 */
@@ -162,7 +162,7 @@ export default function App() {
         ref={shellRef}
         // 홈은 넓고 높은 화면에서 화면 높이에 딱 맞춘다 — 위젯 한 페이지가 스크롤 없이 한 장
         // 아래 여백은 탭 바(0.75rem + inset 위, 높이 4.5rem)를 비운다 — 앱은 내비 바 뒤까지 그려 inset 이 있다(S26 3버튼 48px)
-        className={`${dv ? dvShell(gallery, collapsed) : `flex min-h-dvh flex-col px-3 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-4 lg:pr-4 lg:pb-4 ${gallery ? 'lg:pl-[408px]' : collapsed ? 'lg:pl-[104px]' : 'lg:pl-[276px]'}`} ${home ? 'board-fit:h-dvh' : ''}`}
+        className={`${dv ? dvShell(gallery, collapsed) : `flex min-h-dvh flex-col px-3 pt-[calc(0.75rem+var(--safe-top))] pb-[calc(6rem+var(--safe-bottom))] sm:px-4 lg:pr-4 lg:pb-4 ${gallery ? 'lg:pl-[408px]' : collapsed ? 'lg:pl-[104px]' : 'lg:pl-[276px]'}`} ${home ? 'board-fit:h-dvh' : ''}`}
       >
         {/* 편집 중에는 상단 바도 고칠 수 있고, 끝에 '완료'가 들어온다 */}
         <TopBar

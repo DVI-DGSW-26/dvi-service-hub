@@ -16,6 +16,16 @@
     overscroll-behavior: none;
   }
 
+  /* 화면 가장자리에서 비워 둘 너비 — 상태 표시줄 · 카메라 구멍 · 아래 내비 바. 앱(apps/mobile)은 바 높이를 --safe-area-inset-* 로 넣어 준다:
+     바 뒤까지 그리면 실제 높이, 창이 바를 비워 두면 0. 앱의 WebView 140 아래 env() 는 믿을 수 없어(새로 고침 뒤 카메라 구멍 높이 51px 가
+     잡혀 상단 바 위에 빈 띠) 앱 값을 먼저 쓰고, 웹 브라우저처럼 없을 때만 env() 다(ADR 0007) */
+  :root {
+    --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top));
+    --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right));
+    --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom));
+    --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left));
+  }
+
   /* body 의 overflow 는 화면(viewport)으로 넘어가 body 자신은 자르지 않는다 — 모바일은 넘친 만큼 화면 폭을 늘려
      100vw 로 잡은 팝오버 · 헤더까지 같이 넓어진다. 그래서 바로 안쪽에서 한 번 더 자른다 */
   #root {
