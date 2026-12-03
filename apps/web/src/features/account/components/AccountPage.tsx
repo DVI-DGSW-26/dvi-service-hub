@@ -41,7 +41,7 @@ export function AccountPage({ me, loading, services, theme, onCustomize }: Accou
       <PageTitle title={t.account.title} description={t.account.description} />
 
       {/* 휴대폰은 한 줄로 — 두 칸을 풀어(contents) 자주 쓰는 순서로: 내 정보 · 화면 · 로그인 수단 · 내 서비스 · 기기 · 로그아웃 */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px] dv:gap-4">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px] dv:gap-4">
         <div className="min-w-0 max-lg:contents lg:space-y-5 dv:lg:space-y-4">
           <ProfileCard me={me} loading={loading} />
 
@@ -195,7 +195,7 @@ function ProfileCard({ me, loading }: { me: Me | null; loading: boolean }) {
             {f(t.account.profile.greeting, { name: me.name })}
           </h2>
           <p className="mt-1 truncate text-[15px] text-muted dv:text-sm">{me.email}</p>
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
+          <div className="mt-2.5 flex flex-wrap gap-1.5 [&>span]:shrink [&>span]:whitespace-normal dv:[&>span]:h-auto dv:[&>span]:min-h-6">
             {badge}
             <Badge tone="ok">{t.account.profile.signedIn}</Badge>
           </div>
