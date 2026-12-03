@@ -37,11 +37,11 @@ export function ServiceRow({ service: s }: ServiceRowProps) {
           </h3>
           <span className="flex-none rounded-md bg-subtle px-1.5 py-px text-xs text-muted ring-1 ring-line dv:rounded-full dv:px-2">{t.systems.category[s.category]}</span>
         </div>
-        <p className="mt-0.5 truncate text-sm text-muted md:hidden">{s.description}</p>
+        {s.description && <p className="mt-0.5 truncate text-sm text-muted md:hidden">{s.description}</p>}
       </div>
 
       <div className="hidden min-w-0 flex-1 md:block">
-        <p className="truncate text-sm">{s.description}</p>
+        {s.description && <p className="truncate text-sm">{s.description}</p>}
         <p className="mt-0.5 truncate text-xs text-muted">{new URL(primary.url).host}</p>
       </div>
 

@@ -16,7 +16,7 @@ export function ServiceTile({ service: s }: { service: Service }) {
         onClick={() => markUsed(s.id)}
         target="_blank"
         rel="noreferrer"
-        title={s.description}
+        title={s.description || undefined}
         className="flex flex-col items-center gap-2 rounded-2xl px-1 py-2 dv:rounded-lg text-center transition-[background-color,scale] duration-150 hover:bg-subtle active:scale-95"
       >
         <ServiceLogo service={s} size="xl" />
