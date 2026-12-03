@@ -10,7 +10,7 @@
   "urlInvalid": "http:// 나 https:// 로 시작하는 주소를 적어 주세요.",
   "delete": "삭제",
   "deleteNamed": "‘{title}’ 삭제",
-  "confirmDelete": "삭제하시겠습니까?",
+  "confirmDelete": "삭제할까요?",
   "deleteError": "삭제하지 못했어요.",
   "maintenance": {
     "open": "점검 · 안내 작성",
