@@ -3,7 +3,7 @@ import { useId } from 'react'
 import type { PortalTheme } from '../hooks/usePortalTheme'
 import { LANGS, useI18n } from '@/shared/i18n'
 import { ACCENTS, MOTIONS, type ThemeMode } from '../lib/theme'
-import { DESIGNS } from '@/shared/lib'
+import { DESIGNS, inApp } from '@/shared/lib'
 import { Segmented } from '@/shared/ui'
 
 const MODES: { value: ThemeMode; icon: typeof Sun }[] = [
@@ -85,7 +85,7 @@ export function ThemeSettings({ theme, onCustomize }: { theme: PortalTheme; onCu
         <span className="flex-1">{t.theme.customize}</span>
         <ChevronRight className="size-4 text-muted" aria-hidden="true" />
       </button>
-      <p className="mt-3 text-[11px] text-muted dv:text-xs">{t.theme.savedLocally}</p>
+      <p className="mt-3 text-[11px] text-muted dv:text-xs">{inApp() ? t.theme.savedOnDevice : t.theme.savedLocally}</p>
     </>
   )
 }

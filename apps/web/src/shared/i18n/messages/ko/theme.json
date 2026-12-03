@@ -36,5 +36,6 @@
     }
   },
   "customize": "홈 배경 · 이미지 변경",
-  "savedLocally": "설정은 이 브라우저에 저장돼요."
+  "savedLocally": "설정은 이 브라우저에 저장돼요.",
+  "savedOnDevice": "설정은 이 기기에 저장돼요."
 }

@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import type { Decor, DecorKind } from '../hooks/useDecor'
 import { usePopover } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
+import { inApp } from '@/shared/lib'
 import { DV_BUTTON, DV_SIZE, PopoverPanel } from '@/shared/ui'
 import { PRESETS, presetUrl } from '../lib/presets'
 
@@ -36,7 +37,7 @@ export function DecorMenu({ kind, decor, className, panelClassName = '' }: Decor
       {open && (
         <PopoverPanel label={t.widgets.decor[kind]} onClose={close} className={`w-[min(320px,calc(100vw-24px))] p-4 ${panelClassName}`}>
           <DecorRow kind={kind} decor={decor} onAdjust={close} />
-          <p className="mt-3 text-[11px] text-muted dv:text-xs dv:text-fg-subtle">{t.theme.savedLocally}</p>
+          <p className="mt-3 text-[11px] text-muted dv:text-xs dv:text-fg-subtle">{inApp() ? t.theme.savedOnDevice : t.theme.savedLocally}</p>
         </PopoverPanel>
       )}
     </div>

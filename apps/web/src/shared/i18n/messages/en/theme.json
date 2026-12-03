@@ -25,5 +25,6 @@
   "glass": { "label": "Glass effect", "hint": "Turn off for solid surfaces" },
   "motion": { "label": "Animations", "hint": "If things stutter, choose Light. It skips heavy motion like widget resizing.", "levels": { "full": "On", "lite": "Light", "off": "Off" } },
   "customize": "Background and images",
-  "savedLocally": "Settings are saved in this browser."
+  "savedLocally": "Settings are saved in this browser.",
+  "savedOnDevice": "Settings are saved on this device."
 }
