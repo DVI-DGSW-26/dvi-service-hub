@@ -1,6 +1,7 @@
 // 테마 설정(화면 모드 · 강조색 · 유리 효과 · 애니메이션). 이 브라우저의 localStorage 에만 저장한다.
 
 import { KEYS, applyDesign, inApp, native, readPref, savedDesign } from '@/shared/lib'
+import { GLASS_LEGACY, glassSee, parseLevel } from './levels'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 
@@ -47,23 +48,25 @@ export function applyGlass(on: boolean) {
   document.documentElement.dataset.glass = on ? 'on' : 'off'
 }
 
+/** 루트에 수 하나를 CSS 변수로 적는다. null 이면 지워 CSS 의 기본값(지금 모습)을 쓴다 */
+function setRootVar(name: string, v: number | null) {
+  const s = document.documentElement.style
+  if (v === null) s.removeProperty(name)
+  else s.setProperty(name, String(v))
+}
+
 /**
- * 유리 투명도(설정 › 상세) — 유리 면(상단 바 · 사이드바 · 탭 바 · 시트 · 배경 위 패널) 뒤가 얼마나 비칠지.
- * 기본은 값을 적지 않고 지금 모습 그대로다. 값은 styles/home.css 의 [data-glass-tint] 가 쓴다. 유리를 끄거나 디비전이면 쓰이지 않는다
+ * 유리 비침(설정 › 상세, 클래식) — 0~100, 가운데 50이 지금 모습이고 오른쪽일수록 유리 면 뒤가 더 비친다.
+ * 기본은 값을 적지 않는다. 예전 세 단계 저장값(비치게 · 또렷하게)은 양 끝으로 옮겨 읽는다. 값은 styles/home.css 가 --glass-see 로 쓴다
  */
-export type GlassTint = 'clear' | 'default' | 'solid'
-export const GLASS_TINTS: GlassTint[] = ['clear', 'default', 'solid']
+export const GLASS_SEE_DEFAULT = 50
+export const savedGlassSee = () => parseLevel(readPref(KEYS.glassTint), GLASS_SEE_DEFAULT, GLASS_LEGACY)
+export const applyGlassSee = (level: number) => setRootVar('--glass-see', level === GLASS_SEE_DEFAULT ? null : glassSee(level))
 
-export const savedGlassTint = (): GlassTint => {
-  const v = readPref(KEYS.glassTint)
-  return GLASS_TINTS.includes(v as GlassTint) ? (v as GlassTint) : 'default'
-}
-
-export function applyGlassTint(t: GlassTint) {
-  const root = document.documentElement
-  if (t === 'default') delete root.dataset.glassTint
-  else root.dataset.glassTint = t
-}
+/** 카드 비침(설정 › 상세, 디비전) — 0~100, 기본 0은 지금처럼 불투명한 카드. 배경을 골랐을 때만 쓰인다(styles/dvision.css 의 --card-see) */
+export const CARD_SEE_DEFAULT = 0
+export const savedCardSee = () => parseLevel(readPref(KEYS.cardSee), CARD_SEE_DEFAULT)
+export const applyCardSee = (level: number) => setRootVar('--card-see', level === CARD_SEE_DEFAULT ? null : level / 100)
 
 /** 홈 밖(업무시스템 · 사내정보 · 설정)에도 고른 배경을 흐리게 깔지 — 기본은 깐다(지금 모습) */
 export const savedWallpaperPages = () => readPref(KEYS.wallpaperPages) !== 'off'
@@ -108,6 +111,7 @@ export function applySavedPrefs() {
   applyDesign(savedDesign())
   applyAccent(readPref(KEYS.accent) ?? ACCENTS[0].id)
   applyGlass(savedGlass())
-  applyGlassTint(savedGlassTint())
+  applyGlassSee(savedGlassSee())
+  applyCardSee(savedCardSee())
   applyMotion(savedMotion())
 }

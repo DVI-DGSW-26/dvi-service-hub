@@ -28,11 +28,20 @@
   "detail": {
     "open": "More settings",
     "back": "Back",
-    "tint": {
-      "label": "Glass transparency",
+    "reset": "Default",
+    "glass": {
+      "label": "Glass see-through",
       "hint": "How much shows through glass surfaces",
-      "levels": { "clear": "Clearer", "default": "Default", "solid": "Solid" }
+      "ends": ["Solid", "Clearer"],
+      "off": "Turn on Glass effect to use this"
     },
+    "card": {
+      "label": "Card see-through",
+      "hint": "How much your background shows through cards",
+      "ends": ["Opaque", "Clearer"]
+    },
+    "noWallpaper": "Pick a background to use this",
+    "pickWallpaper": "Choose background",
     "wallpaper": {
       "label": "Background on other pages",
       "hint": "Shows your home background, blurred, on Systems, Company info and Settings"

@@ -21,11 +21,11 @@
   }
   .glass-chrome {
     background: var(--glass-bg-chrome);
-    --glass-blur: 30px;
+    --glass-blur: calc(30px * var(--glass-frost, 1));
   }
   .glass-strong {
     background: var(--glass-bg-strong);
-    --glass-blur: 36px;
+    --glass-blur: calc(36px * var(--glass-frost, 1));
   }
   :root[data-glass='off'] :is(.glass-chrome, .glass-strong) {
     --glass-blur: 0px;

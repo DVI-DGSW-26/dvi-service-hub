@@ -77,44 +77,36 @@
       color-mix(in oklch, var(--color-bg) 25%, transparent) 100%
     );
   }
-  :root:not([data-glass='off']):has(.wallpaper:not([data-off])) {
-    --glass-bg: oklch(1 0 0 / 0.8);
-  }
-  :root[data-theme='dark']:not([data-glass='off']):has(.wallpaper:not([data-off])) {
-    --glass-bg: oklch(0.21 0.008 var(--accent-h) / 0.8);
-  }
   /*
-   * 유리 투명도(설정 › 상세, theme/lib/theme.ts) — '비치게'는 뒤가 더 비치고, '또렷하게'는 거의 불투명해 글자가 또렷하다.
-   * 상단 바 · 탭 바 · 시트(chrome · strong)와 배경 위 패널(bg)만 바꾼다. 배경이 없을 때 패널은 단색 바탕 위라 그대로 둔다.
-   * 유리를 끄면(data-glass='off') 쓰지 않는다. 디비전은 유리 대신 불투명한 면이라 상관없다(dvision.css)
+   * 유리 비침(설정 › 상세, 클래식 — features/theme/lib/theme.ts) — --glass-see 가 0 이면 지금 모습, 1 쪽은 더 비치고 -1 쪽은 거의 불투명하다.
+   * 상단 바 · 탭 바 · 사이드바(chrome), 시트 · 메뉴(strong), 배경 위 패널(카드)의 바탕 불투명도를 '기본 → 끝값'으로 옮긴다. 배경이 없을 때 패널은 단색 바탕 위라 그대로 둔다.
+   *
+   * 비치는 쪽 끝값(floor)은 글자 대비로 정했다 — 배경 그림이 가장 나쁜 경우(라이트는 검정, 다크는 흰색)에 홈 배경 덮개(--wall-veil)를 지나
+   * 유리 면에 놓인 흐린 글자(--color-muted)가 4.5:1 이 되는 불투명도에 0.01 을 더했다. 덮개를 옅게 하면(배경 선명도) floor 가 올라가 유리가 그만큼 불투명해진다.
+   * 직선식은 덮개 0.55 의 접선이라 0.3~0.9 전체에서 실제 필요한 값보다 높다(대비 계산: 보고서). 라이트 chrome 은 지금 기본(0.7)도 4.33:1 이라 floor 를 기본에 맞춰 지금보다 나빠지지 않게만 했다
    */
-  :root[data-glass-tint='clear']:not([data-glass='off']) {
-    --glass-bg-chrome: oklch(1 0 0 / 0.5);
-    --glass-bg-strong: oklch(1 0 0 / 0.72);
+  :root:not([data-design='dvision']):not([data-glass='off']) {
+    --see-c: max(var(--glass-see, 0), 0);
+    --see-s: max(calc(var(--glass-see, 0) * -1), 0);
+    --veil: var(--wall-veil, 0.55);
+    --floor: calc(1.041 - 0.538 * var(--veil));
+    --floor-chrome: calc(0.995 - 0.538 * var(--veil));
+    --glass-bg-chrome: oklch(1 0 0 / max(var(--floor-chrome), calc(0.7 - var(--see-c) * (0.7 - clamp(0, var(--floor-chrome), 0.7)) + var(--see-s) * 0.22)));
+    --glass-bg-strong: oklch(1 0 0 / max(var(--floor), calc(0.86 - var(--see-c) * (0.86 - clamp(0, var(--floor), 0.86)) + var(--see-s) * 0.1)));
+    /* 비칠수록 뒤 흐림도 줄인다(최대 40%) — 맑은 유리 */
+    --glass-frost: calc(1 - 0.4 * var(--see-c));
   }
-  :root[data-glass-tint='clear']:not([data-glass='off']):has(.wallpaper:not([data-off])) {
-    --glass-bg: oklch(1 0 0 / 0.6);
+  :root:not([data-design='dvision']):not([data-glass='off']):has(.wallpaper:not([data-off])) {
+    --glass-bg: oklch(1 0 0 / max(var(--floor), calc(0.8 - var(--see-c) * (0.8 - clamp(0, var(--floor), 0.8)) + var(--see-s) * 0.14)));
   }
-  :root[data-glass-tint='solid']:not([data-glass='off']) {
-    --glass-bg-chrome: oklch(1 0 0 / 0.92);
-    --glass-bg-strong: oklch(1 0 0 / 0.96);
+  :root[data-theme='dark']:not([data-design='dvision']):not([data-glass='off']) {
+    --floor: calc(1.174 - 1.122 * var(--veil));
+    --floor-strong: calc(1.193 - 1.107 * var(--veil));
+    --glass-bg-chrome: oklch(0.21 0.008 var(--accent-h) / max(var(--floor), calc(0.7 - var(--see-c) * (0.7 - clamp(0, var(--floor), 0.7)) + var(--see-s) * 0.22)));
+    --glass-bg-strong: oklch(0.23 0.008 var(--accent-h) / max(var(--floor-strong), calc(0.92 - var(--see-c) * (0.92 - clamp(0, var(--floor-strong), 0.92)) + var(--see-s) * 0.06)));
   }
-  :root[data-glass-tint='solid']:not([data-glass='off']):has(.wallpaper:not([data-off])) {
-    --glass-bg: oklch(1 0 0 / 0.94);
-  }
-  :root[data-theme='dark'][data-glass-tint='clear']:not([data-glass='off']) {
-    --glass-bg-chrome: oklch(0.21 0.008 var(--accent-h) / 0.5);
-    --glass-bg-strong: oklch(0.23 0.008 var(--accent-h) / 0.78);
-  }
-  :root[data-theme='dark'][data-glass-tint='clear']:not([data-glass='off']):has(.wallpaper:not([data-off])) {
-    --glass-bg: oklch(0.21 0.008 var(--accent-h) / 0.6);
-  }
-  :root[data-theme='dark'][data-glass-tint='solid']:not([data-glass='off']) {
-    --glass-bg-chrome: oklch(0.21 0.008 var(--accent-h) / 0.92);
-    --glass-bg-strong: oklch(0.23 0.008 var(--accent-h) / 0.98);
-  }
-  :root[data-theme='dark'][data-glass-tint='solid']:not([data-glass='off']):has(.wallpaper:not([data-off])) {
-    --glass-bg: oklch(0.21 0.008 var(--accent-h) / 0.94);
+  :root[data-theme='dark']:not([data-design='dvision']):not([data-glass='off']):has(.wallpaper:not([data-off])) {
+    --glass-bg: oklch(0.21 0.008 var(--accent-h) / max(var(--floor), calc(0.8 - var(--see-c) * (0.8 - clamp(0, var(--floor), 0.8)) + var(--see-s) * 0.14)));
   }
 
   /* 인사 카드: 옅은 하늘색에서 흰색으로 — 오른쪽 건물 그림이 배경에 녹아든다 */

@@ -7,8 +7,10 @@ export const KEYS = {
   /** 화면 디자인(클래식 · 디비전) — shared/lib/design.ts. index.html 인라인 스크립트도 읽는다 */
   design: 'portal-design',
   glass: 'portal-glass',
-  /** 유리 면 뒤가 비치는 정도(설정 › 상세) — features/theme/lib/theme.ts */
+  /** 유리 면 뒤가 비치는 정도(설정 › 상세, 0~100) — features/theme/lib/theme.ts. 예전 'clear' · 'solid' 도 읽는다 */
   glassTint: 'portal-glass-tint',
+  /** 디비전 카드가 배경을 비치는 정도(설정 › 상세, 0~100) */
+  cardSee: 'portal-card-see',
   motion: 'portal-motion',
   lang: 'portal-lang',
   sidebar: 'portal-sidebar',

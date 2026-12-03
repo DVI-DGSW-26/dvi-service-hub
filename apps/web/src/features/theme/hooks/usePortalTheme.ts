@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ACCENTS, applyAccent, applyGlass, applyGlassTint, applySystemBars, applyMotion, resolveMode, savedGlass, savedGlassTint, savedMotion, savedWallpaperPages, type GlassTint, type Motion, type ThemeMode } from '../lib/theme'
+import { ACCENTS, CARD_SEE_DEFAULT, GLASS_SEE_DEFAULT, applyAccent, applyCardSee, applyGlass, applyGlassSee, applySystemBars, applyMotion, resolveMode, savedCardSee, savedGlass, savedGlassSee, savedMotion, savedWallpaperPages, type Motion, type ThemeMode } from '../lib/theme'
 import { KEYS, currentDesign, motionOff, readPref, setDesign as saveDesign, useDesign, writePref, type Design } from '@/shared/lib'
 
 /**
@@ -38,7 +38,8 @@ export function usePortalTheme() {
   const [accent, setAccentState] = useState(() => readPref(KEYS.accent) ?? ACCENTS[0].id)
   const [glass, setGlassState] = useState(savedGlass)
   const [motion, setMotionState] = useState(savedMotion)
-  const [glassTint, setGlassTintState] = useState(savedGlassTint)
+  const [glassSee, setGlassSeeState] = useState(savedGlassSee)
+  const [cardSee, setCardSeeState] = useState(savedCardSee)
   const [wallpaperPages, setWallpaperPagesState] = useState(savedWallpaperPages)
   const design = useDesign()
 
@@ -85,10 +86,17 @@ export function usePortalTheme() {
     setMotionState(m)
   }
 
-  const setGlassTint = (v: GlassTint) => {
-    applyGlassTint(v)
-    writePref(KEYS.glassTint, v === 'default' ? null : v)
-    setGlassTintState(v)
+  // 슬라이더는 끄는 동안 계속 부른다 — 화면에 바로 입히고, 기본값이면 저장값을 지운다
+  const setGlassSee = (v: number) => {
+    applyGlassSee(v)
+    writePref(KEYS.glassTint, v === GLASS_SEE_DEFAULT ? null : String(v))
+    setGlassSeeState(v)
+  }
+
+  const setCardSee = (v: number) => {
+    applyCardSee(v)
+    writePref(KEYS.cardSee, v === CARD_SEE_DEFAULT ? null : String(v))
+    setCardSeeState(v)
   }
 
   const setWallpaperPages = (on: boolean) => {
@@ -96,7 +104,7 @@ export function usePortalTheme() {
     setWallpaperPagesState(on)
   }
 
-  return { mode, setMode, design, setDesign, accent, setAccent, glass, setGlass, glassTint, setGlassTint, wallpaperPages, setWallpaperPages, motion, setMotion }
+  return { mode, setMode, design, setDesign, accent, setAccent, glass, setGlass, glassSee, setGlassSee, cardSee, setCardSee, wallpaperPages, setWallpaperPages, motion, setMotion }
 }
 
 export type PortalTheme = ReturnType<typeof usePortalTheme>

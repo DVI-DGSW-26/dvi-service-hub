@@ -177,4 +177,16 @@
     filter: none;
   }
   /* 홈 배경 그림은 디비전에서도 깐다(2026-12-03 결정) — 고르지 않으면 .wallpaper 가 없어 바탕은 canvas 그대로. 카드는 불투명한 surface 라 그림 위에서도 읽힌다 */
+  /*
+   * 카드 비침(설정 › 상세, features/theme/lib/theme.ts) — 배경을 골랐을 때만, 카드(.glass) 바탕을 --card-see 만큼 비치게 한다. 0 이면 지금처럼 불투명하다.
+   * 가장 비치는 끝은 글자 대비로 정했다(home.css 의 유리 비침과 같은 계산) — 배경 그림이 검정(라이트) · 흰색(다크)이어도 흐린 글자가 4.5:1 이상
+   */
+  :root[data-design='dvision']:has(.wallpaper:not([data-off])) .glass {
+    --veil: var(--wall-veil, 0.55);
+    --floor: clamp(0, calc(1.034 - 0.464 * var(--veil)), 1);
+    background: color-mix(in srgb, var(--color-surface) calc(100% - var(--card-see, 0) * (1 - var(--floor)) * 100%), transparent);
+  }
+  :root[data-design='dvision'][data-theme='dark']:has(.wallpaper:not([data-off])) .glass {
+    --floor: clamp(0, calc(1.196 - 1.03 * var(--veil)), 1);
+  }
 }

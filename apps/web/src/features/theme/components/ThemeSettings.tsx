@@ -3,11 +3,11 @@ import { useId, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import type { PortalTheme } from '../hooks/usePortalTheme'
 import { LANGS, useI18n } from '@/shared/i18n'
-import { ACCENTS, GLASS_TINTS, MOTIONS, type ThemeMode } from '../lib/theme'
-import { DESIGNS, inApp, motionOff } from '@/shared/lib'
+import { ACCENTS, CARD_SEE_DEFAULT, GLASS_SEE_DEFAULT, MOTIONS, type ThemeMode } from '../lib/theme'
+import { DESIGNS, KEYS, inApp, motionOff, readPref } from '@/shared/lib'
 import { EASE, PHONE } from '@/shared/constants'
 import { useMedia } from '@/shared/hooks'
-import { DV_MODAL_HEAD, DV_MODAL_TITLE, Modal, Segmented } from '@/shared/ui'
+import { DV_MODAL_HEAD, DV_MODAL_TITLE, Modal, Segmented, Slider } from '@/shared/ui'
 
 const MODES: { value: ThemeMode; icon: typeof Sun }[] = [
   { value: 'light', icon: Sun },
@@ -38,7 +38,7 @@ export function ThemeSettings({ theme, onCustomize }: { theme: PortalTheme; onCu
   const rowRef = useRef<HTMLButtonElement>(null)
   const backRef = useRef<HTMLButtonElement>(null)
   const titleId = useId()
-  const items = <DetailItems theme={theme} />
+  const items = <DetailItems theme={theme} onCustomize={onCustomize} />
 
   /** 넓은 화면 — 같은 칸 안에서 보기를 바꾼다. 칸 높이는 옛 높이에서 새 높이로 맞추고, 새 보기는 들어오는 쪽에서 살짝 밀려 오며 나타난다 */
   const swap = (to: boolean) => {
@@ -168,24 +168,29 @@ function GeneralSettings({ theme, onCustomize, rowRef, onDetail }: { theme: Port
   )
 }
 
-/** 상세 설정 항목 — 유리 투명도 · 다른 화면에도 배경. 넓은 화면의 상세 보기와 휴대폰 시트가 같이 쓴다 */
-function DetailItems({ theme }: { theme: PortalTheme }) {
+/**
+ * 상세 설정 항목 — 비침(클래식은 유리, 디비전은 배경 위 카드) · 다른 화면에도 배경. 넓은 화면의 상세 보기와 휴대폰 시트가 같이 쓴다.
+ * 쓸 수 없는 항목도 숨기지 않고 막대를 끈 채 이유를 보여 준다(배경이 없으면 배경 고르기로 가는 버튼)
+ */
+function DetailItems({ theme, onCustomize }: { theme: PortalTheme; onCustomize: () => void }) {
   const d = useI18n().t.theme.detail
+  // shortcut: 저장된 배경 키로 본다 — 저장 공간이 모자라 이번 화면에만 깐 배경은 '없음'으로 보인다. 드물어 두고, 생기면 App 의 decor 를 넘긴다
+  const wallpaper = !!readPref(KEYS.wallpaper)
+  const pick = (
+    <>
+      {d.noWallpaper}{' '}
+      <button type="button" onClick={onCustomize} className="-my-3 inline-flex min-h-11 cursor-pointer items-center px-1 font-semibold text-accent hover:underline">
+        {d.pickWallpaper}
+      </button>
+    </>
+  )
+  const pct = (v: number) => `${v}%`
   return (
     <div className="space-y-5">
-      {/* 유리 면이 있을 때만 — 디비전은 불투명한 면, 유리를 끄면 단색이라 고를 것이 없다 */}
-      {theme.design !== 'dvision' && theme.glass && (
-        <div>
-          <span className="block text-sm font-semibold">{d.tint.label}</span>
-          <span className="mb-2 block text-xs text-muted">{d.tint.hint}</span>
-          <Segmented
-            label={d.tint.label}
-            value={theme.glassTint}
-            onChange={theme.setGlassTint}
-            options={GLASS_TINTS.map((v) => ({ value: v, label: d.tint.levels[v] }))}
-            className="w-full"
-          />
-        </div>
+      {theme.design === 'dvision' ? (
+        <Slider label={d.card.label} hint={d.card.hint} ends={d.card.ends} value={theme.cardSee} onChange={theme.setCardSee} defaultValue={CARD_SEE_DEFAULT} valueText={pct(theme.cardSee)} resetLabel={d.reset} off={wallpaper ? undefined : pick} />
+      ) : (
+        <Slider label={d.glass.label} hint={d.glass.hint} ends={d.glass.ends} value={theme.glassSee} onChange={theme.setGlassSee} defaultValue={GLASS_SEE_DEFAULT} valueText={pct(theme.glassSee)} resetLabel={d.reset} off={theme.glass ? undefined : d.glass.off} />
       )}
       <SwitchRow label={d.wallpaper.label} hint={d.wallpaper.hint} on={theme.wallpaperPages} onChange={theme.setWallpaperPages} />
     </div>
