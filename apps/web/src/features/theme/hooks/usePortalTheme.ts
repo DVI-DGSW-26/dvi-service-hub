@@ -3,7 +3,8 @@ import { ACCENTS, applyAccent, applyGlass, applySystemBars, applyMotion, resolve
 import { KEYS, currentDesign, motionOff, readPref, setDesign as saveDesign, useDesign, writePref, type Design } from '@/shared/lib'
 
 /**
- * 밝기가 확 뒤집히지 않게 화면 전체를 한 장으로 겹쳐 넘긴다(View Transition, styles/widgets/stack.css 의 .theme-fade) — 애니메이션 '켜기'에서만.
+ * 밝기가 확 뒤집히지 않게 화면 전체를 한 장으로 겹쳐 넘긴다(View Transition, styles/widgets/stack.css 의 .theme-fade) — 애니메이션 '켜기'에서만,
+ * OS 다크 모드를 따라 바뀔 때만. 설정에서 직접 바꾸면 바로 바뀐다 — 넘기는 0.4초 동안 브라우저가 누름을 <html> 로 보내 시트가 닫히고 아무것도 눌리지 않았다.
  * '가볍게' · '끄기'는 바로 바뀐다. 요소마다 색 전환을 걸면 바뀌는 동안 매 프레임 화면 전체를 다시 칠해 휴대폰에서 0.5초씩 멈췄다
  */
 function switchTheme(change: () => void) {
@@ -51,24 +52,21 @@ export function usePortalTheme() {
   }, [mode])
 
   const setMode = (m: ThemeMode) => {
-    // 겹쳐 넘기기는 바뀐 화면을 바로 찍어야 해서 여기서 칠한다 — 뒤의 effect 는 같은 값을 한 번 더 칠할 뿐이다
-    switchTheme(() => applyMode(resolveMode(m)))
+    applyMode(resolveMode(m))
     writePref(KEYS.mode, m === 'system' ? null : m)
     setModeState(m)
   }
 
   const setAccent = (id: string) => {
-    switchTheme(() => applyAccent(id))
+    applyAccent(id)
     writePref(KEYS.accent, id)
     setAccentState(id)
   }
 
   const setDesign = (d: Design) => {
-    switchTheme(() => {
-      saveDesign(d)
-      // 바탕색이 디자인마다 달라 상태 표시줄도 다시 칠한다
-      applyMode(resolveMode(mode))
-    })
+    saveDesign(d)
+    // 바탕색이 디자인마다 달라 상태 표시줄도 다시 칠한다
+    applyMode(resolveMode(mode))
   }
 
   const setGlass = (on: boolean) => {
