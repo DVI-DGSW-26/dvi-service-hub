@@ -6,7 +6,7 @@
 //   운영 화면에서 잠깐 자세히: 콘솔에 portalApiLog.set('debug') — 이 브라우저에만 남는다(localStorage)
 
 import { KEYS } from '@/shared/lib'
-import type { ApiError } from './errors'
+import type { ApiError } from '@dvi/core'
 
 type LogLevel = 'silent' | 'error' | 'info' | 'debug'
 

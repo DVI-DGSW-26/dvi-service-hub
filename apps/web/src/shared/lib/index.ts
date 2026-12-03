@@ -1,5 +1,5 @@
-export { addDays, addMonths, dtf, eventsOn, fromIso, inMonth, monthKey, monthOf, monthTitle, monthWeeks, pad, toIso, weekdayNames } from './calendar'
-export type { Month } from './calendar'
+export { addDays, addMonths, dtf, eventsOn, fromIso, inMonth, monthKey, monthOf, monthTitle, monthWeeks, pad, toIso, weekdayNames } from '@dvi/core'
+export type { Month } from '@dvi/core'
 export { DESIGNS, applyDesign, currentDesign, savedDesign, setDesign, useDesign } from './design'
 export type { Design } from './design'
 export { fitImage } from './image'

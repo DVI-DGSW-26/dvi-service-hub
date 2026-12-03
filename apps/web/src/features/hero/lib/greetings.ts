@@ -1,9 +1,9 @@
 import { interpolate, type Messages } from '@/shared/i18n'
 import type { GreetingContext } from './greetingContext'
-import { isHoliday, lunarHoliday, monthDay } from './holidays'
+import { isHoliday, lunarHoliday, holidayMonthDay as monthDay } from '@dvi/core'
 
 /**
- * 인사 카드 문구 고르기. 문구는 사전(shared/i18n/messages/<lang>/greetings/)에 있고, 여기서는 지금에 맞는 것만 추린다.
+ * 인사 카드 문구 고르기. 문구는 사전(@dvi/core 의 i18n/messages/<lang>/greetings/)에 있고, 여기서는 지금에 맞는 것만 추린다.
  * {name} 자리에 호칭(ko 'OOO 님' · en 이름)이 들어가고, {name} 이 없는 문구는 끝에 호칭을 붙인다(withName).
  * 넓은 화면에서 한 줄에 들어가도록 이름을 빼고 짧게 쓴다 (ko 12자 · en 26자 안팎).
  *

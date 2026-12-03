@@ -10,7 +10,7 @@
 
 지금은 할 수 없다. 사람의 부서 · 권한 정보가 아직 허브에 오지 않는다(docs/bd.md 의 부서 API). 그 정보가 오면 다음처럼 붙인다.
 
-- 문구는 `apps/web/src/shared/i18n/messages/<lang>/greetings/` 에 `department.json` 을 새로 두고, 부서 코드마다 문구 묶음을 적는다.
+- 문구는 `packages/core/src/i18n/messages/<lang>/greetings/` 에 `department.json` 을 새로 두고, 부서 코드마다 문구 묶음을 적는다.
 - 고르는 코드는 `apps/web/src/features/hero/lib/greetings.ts` 의 `usual()` 에 그 사람 부서의 묶음을 더한다.
 
 ### 일정을 마쳤을 때의 인사

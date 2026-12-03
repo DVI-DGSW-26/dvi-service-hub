@@ -1,7 +1,7 @@
 // TanStack Query 기본 설정 — 캐시 · 다시 받기 · 재시도 규칙.
 
 import { QueryClient } from '@tanstack/react-query'
-import { isApiError } from './errors'
+import { isApiError } from '@dvi/core'
 
 /**
  * 다시 해 볼 만한 실패만 한 번 더 — 연결 끊김 · 시간 초과 · 502/504.

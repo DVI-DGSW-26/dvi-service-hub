@@ -65,9 +65,6 @@
   "src/shared/api/errors.ts": {
     "complexity": {
       "count": 1
-    },
-    "max-params": {
-      "count": 1
     }
   },
   "src/shared/api/http.ts": {

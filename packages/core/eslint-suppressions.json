@@ -1,0 +1,7 @@
+{
+  "src/shared/errors.ts": {
+    "max-params": {
+      "count": 1
+    }
+  }
+}

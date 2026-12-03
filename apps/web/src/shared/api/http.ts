@@ -12,7 +12,8 @@
 // 성공 응답은 { status, message, data } 로 감싸 온다(명세 1.3). hubApi.get 등은 data 만 돌려준다.
 
 import axios, { type AxiosInstance, type AxiosRequestConfig, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
-import { ApiError, toApiError } from './errors'
+import { unwrap, type ApiError, type Envelope } from '@dvi/core'
+import { toApiError } from './errors'
 import { apiLog, newId, type LogEntry } from './logger'
 import { renewSession, toLogin } from './session'
 
@@ -25,13 +26,6 @@ declare module 'axios' {
     /** 401 에 세션을 늘리고 다시 보낸 요청 — 또 401 이면 다시 늘리지 않는다 */
     renewed?: boolean
   }
-}
-
-/** 서버 성공 응답의 겉모양 */
-interface Envelope<T> {
-  status: number
-  message: string
-  data: T
 }
 
 const entryOf = (config: InternalAxiosRequestConfig | undefined): LogEntry => ({
@@ -111,15 +105,14 @@ export const hub = withInterceptors(
   { renewOn401: true },
 )
 
-// 본문이 빈 응답(204 등)도 있다
-const unwrap = <T>(res: AxiosResponse<Envelope<T> | undefined>) => res.data?.data as T
+const data = <T>(res: AxiosResponse<Envelope<T> | undefined>) => unwrap(res.data)
 
-/** 감싼 응답에서 data 만 꺼내 주는 호출 함수 */
+/** 감싼 응답에서 data 만 꺼내 주는 호출 함수 — @dvi/core 의 API 함수에 넣는 Http */
 export const hubApi = {
-  get: <T>(url: string, config?: AxiosRequestConfig) => hub.get<Envelope<T>>(url, config).then(unwrap),
-  post: <T>(url: string, body?: unknown, config?: AxiosRequestConfig) => hub.post<Envelope<T>>(url, body, config).then(unwrap),
-  put: <T>(url: string, body?: unknown, config?: AxiosRequestConfig) => hub.put<Envelope<T>>(url, body, config).then(unwrap),
-  delete: <T = void>(url: string, config?: AxiosRequestConfig) => hub.delete<Envelope<T>>(url, config).then(unwrap),
+  get: <T>(url: string, config?: AxiosRequestConfig) => hub.get<Envelope<T>>(url, config).then(data),
+  post: <T>(url: string, body?: unknown, config?: AxiosRequestConfig) => hub.post<Envelope<T>>(url, body, config).then(data),
+  put: <T>(url: string, body?: unknown, config?: AxiosRequestConfig) => hub.put<Envelope<T>>(url, body, config).then(data),
+  delete: <T = void>(url: string, config?: AxiosRequestConfig) => hub.delete<Envelope<T>>(url, config).then(data),
 }
 
 /**
@@ -135,6 +128,3 @@ export const auth = withInterceptors(
   }),
   { renewOn401: false },
 )
-
-/** 경로 조각 — id 에 / · ? 가 섞여도 경로가 깨지지 않게 */
-export const seg = encodeURIComponent

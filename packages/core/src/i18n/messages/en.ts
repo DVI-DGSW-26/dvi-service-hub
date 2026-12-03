@@ -1,4 +1,4 @@
-import type { Messages } from './ko'
+import type { Messages } from './ko.ts'
 import account from './en/account.json'
 import calendar from './en/calendar.json'
 import common from './en/common.json'
@@ -21,8 +21,8 @@ import season from './en/greetings/season.json'
 import time from './en/greetings/time.json'
 import weather from './en/greetings/weather.json'
 
-// 인사 카드 문구 — 양이 많아 묶음마다 파일을 나눴다 (features/hero/lib/greetings.ts 가 고른다)
+// 인사 카드 문구 — 양이 많아 묶음마다 파일을 나눴다 (웹은 features/hero/lib/greetings.ts 가 고른다)
 const greetings = { ...base, time, day, season, weather, date, activity, general, easter }
 
-// 키가 빠지면 여기서 typecheck 가 걸린다. 남는 키 · 자리표시자 차이는 개발 서버가 콘솔에 알린다 (core/check.ts)
+// 키가 빠지면 여기서 typecheck 가 걸린다. 남는 키 · 자리표시자 차이는 개발 서버가 콘솔에 알린다 (i18n/check.ts)
 export const en: Messages = { common, layout, theme, home, schedule, calendar, greetings, systems, info, account, compose, widgets, release }

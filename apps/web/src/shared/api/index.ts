@@ -1,6 +1,5 @@
-export { alreadyGone } from './alreadyGone'
-export { ApiError, isApiError } from './errors'
-export { auth, hub, hubApi, seg } from './http'
+export { alreadyGone, ApiError, isApiError, seg } from '@dvi/core'
+export { auth, hub, hubApi } from './http'
 export { apiLog } from './logger'
 export { queryClient } from './queryClient'
 export { keepSessionAlive, noteSessionExp, renewSession, toLogin } from './session'

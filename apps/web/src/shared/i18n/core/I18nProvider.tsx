@@ -1,16 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { KEYS, readPref, writePref } from '@/shared/lib'
+import { LOCALE, checkMessages, en, interpolate, ko, type Lang, type Messages, type Plural } from '@dvi/core'
 import { I18nContext } from './context'
-import { en } from '../messages/en'
-import { interpolate, interpolateNodes } from './interpolate'
-import { ko, type Messages } from '../messages/ko'
-import { LOCALE } from './langs'
-import type { I18n, Lang, Plural } from './types'
+import { interpolateNodes } from './interpolate'
+import type { I18n } from './types'
 
 const MESSAGES: Record<Lang, Messages> = { ko, en }
 
 // 개발 중에만: en 이 ko 와 어긋난 곳을 콘솔에 알린다 (배포 번들에는 들어가지 않는다)
-if (import.meta.env.DEV) void import('./check').then((m) => m.checkMessages(ko, en))
+if (import.meta.env.DEV) checkMessages(ko, en)
 
 function initialLang(): Lang {
   const saved = readPref(KEYS.lang)

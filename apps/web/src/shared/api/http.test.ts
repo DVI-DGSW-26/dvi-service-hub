@@ -2,6 +2,7 @@
 //
 // http.ts 는 vite 기준 코드라 node 가 그대로 못 읽는다. 불러오기 전에 훅으로 세 가지만 맞춘다.
 //   - '@/…' 별칭과 확장자 없는 경로 → src 아래 .ts · /index.ts
+//   - @dvi/core 의 문구 사전(json)은 import 속성 없이 가져온다 → json 으로 읽게
 //   - import.meta.env → 운영 빌드 값(PROD, 로그 끔)
 // 브라우저 전역(localStorage · sessionStorage · location)은 아래에서 가짜로 둔다. navigator.locks 는 node 것을 쓴다.
 // 서버는 axios adapter 를, /api/auth/refresh 는 fetch 를 바꿔 끼운다.
@@ -26,6 +27,7 @@ registerHooks({
         }
       }
     }
+    if (spec.endsWith('.json')) return { ...nextResolve(spec, context), importAttributes: { type: 'json' } }
     return nextResolve(spec, context)
   },
   load(url, context, nextLoad) {

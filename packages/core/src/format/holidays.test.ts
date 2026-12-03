@@ -1,4 +1,4 @@
-// lib/holidays.ts 의 공휴일 판단 — pnpm test
+// holidays.ts 의 공휴일 판단 — pnpm test
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
