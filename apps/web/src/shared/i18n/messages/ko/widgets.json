@@ -83,7 +83,12 @@
       "sand": "모래",
       "mint": "민트",
       "night": "밤하늘",
-      "blossom": "벚꽃"
+      "blossom": "벚꽃",
+      "prism": "프리즘",
+      "lagoon": "라군",
+      "iris": "아이리스",
+      "ember": "불씨",
+      "graphite": "그래파이트"
     },
     "choose": "이미지 선택",
     "reset": "기본으로",

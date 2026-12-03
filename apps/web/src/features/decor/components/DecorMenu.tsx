@@ -54,7 +54,7 @@ function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; on
     <div>
       <p className="mb-2 text-xs font-semibold text-muted dv:font-medium">{t.widgets.decor[kind]}</p>
       <ul aria-label={t.widgets.decor.presets} className="mb-3 grid grid-cols-5 gap-2">
-        {PRESETS.map((id) => {
+        {PRESETS[kind].map((id) => {
           const url = presetUrl(kind, id)
           return (
             <li key={id}>

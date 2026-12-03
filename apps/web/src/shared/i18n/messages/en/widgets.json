@@ -80,7 +80,12 @@
       "sand": "Sand",
       "mint": "Mint",
       "night": "Night sky",
-      "blossom": "Blossom"
+      "blossom": "Blossom",
+      "prism": "Prism",
+      "lagoon": "Lagoon",
+      "iris": "Iris",
+      "ember": "Ember",
+      "graphite": "Graphite"
     },
     "choose": "Choose image",
     "reset": "Use default",
