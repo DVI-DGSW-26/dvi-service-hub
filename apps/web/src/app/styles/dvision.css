@@ -42,7 +42,7 @@
   /* 흰 글자를 얹는 빨강의 hover — 채움(#d6383d)보다 진하게, 흰 글자 5.85:1 */
   --color-danger-hover: #bd2d33;
   --color-warn-fill: #c0801f;
-  --color-warn-fg: #a3610b;
+  --color-warn-fg: #9a5c0a; /* PDF #a3610b 는 warn-soft 위에서 4.47:1 이라 같은 색조로 조금 진하게 — 4.88:1 */
   --color-warn-line: #ecd9bc;
   --color-success: #23936c;
   --color-success-fg: #137a55;
@@ -74,7 +74,7 @@
     --color-live: #137a55;
     --color-live-soft: #e3f7ef;
     --color-live-fill: #23936c;
-    --color-warn: #a3610b;
+    --color-warn: #9a5c0a;
     --color-warn-soft: #fdf3e1;
     --color-danger: #c42b30;
     --color-danger-soft: #fdecec;
