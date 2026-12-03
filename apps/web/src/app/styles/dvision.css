@@ -176,8 +176,5 @@
   :root[data-design='dvision'] .liquid-blobs {
     filter: none;
   }
-  /* 홈 배경 그림은 디비전에서 깔지 않는다(바탕은 canvas). 고른 그림은 남아 있어 클래식으로 돌아오면 다시 보인다 */
-  :root[data-design='dvision'] .wallpaper {
-    display: none;
-  }
+  /* 홈 배경 그림은 디비전에서도 깐다(2026-12-03 결정) — 고르지 않으면 .wallpaper 가 없어 바탕은 canvas 그대로. 카드는 불투명한 surface 라 그림 위에서도 읽힌다 */
 }
