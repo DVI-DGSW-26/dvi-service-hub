@@ -9,3 +9,4 @@ dist
 .claude
 portal-api-front*.pdf
 .vscode
+.DS_Store

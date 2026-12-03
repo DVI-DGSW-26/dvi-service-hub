@@ -53,9 +53,10 @@ function Tile({ service: s, named, bare = false }: { service: Service; named: bo
         title={s.name}
         className={`flex h-full flex-col items-center justify-center rounded-2xl transition-[background-color,scale] duration-200 active:scale-95 dv:rounded-lg ${
           bare ? 'gap-1.5 hover:bg-subtle' : 'gap-1 bg-subtle ring-1 ring-line hover:bg-raised'
-        }`}
+        } ${named ? '' : '[container-type:size]'}`}
       >
-        <ServiceLogo service={s} size="md" />
+        {/* 로고만 있는 칸은 칸 높이에 맞춰 — 2×2 칸(40px 남짓)에서 로고가 칸 밖으로 나가지 않게 */}
+        <ServiceLogo service={s} size={named ? 'md' : 'fit'} />
         {named && <span className="max-w-full truncate px-1 text-xs/[14px] font-semibold">{s.name}</span>}
       </a>
     </li>

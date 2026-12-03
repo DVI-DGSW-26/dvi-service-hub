@@ -1,7 +1,7 @@
 // public/sw.js 의 앱 껍데기 캐시 — pnpm test
 //
-// 서비스 워커를 가짜 캐시 · 가짜 서버(배포본 · 세션) 위에서 돌려, 받아 둔 index.html 이 서버에 없는 파일을 부르는 일이
-// 없는지 본다. 그 일이 생기면 흰 화면이고, 강력 새로고침 전에는 풀리지 않는다(2026-12 운영에서 난 일).
+// sw.js 를 고치지 않고 그대로 가짜 캐시 · 가짜 서버(배포본 · 세션 · 연결) 위에서 돌린다. 받아 둔 index.html 이
+// 서버에 없는 파일을 불러 흰 화면이 되는 일이 없는지, 새 배포 뒤 오프라인으로 열어도 뜨는지 본다.
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -15,230 +15,278 @@ interface Server {
   /** 지금 배포본 — 그 배포의 파일만 서버에 있다 */
   deploy: string
   session: boolean
-  /** 이 파일은 받지 못한다(연결 끊김) */
+  online: boolean
+  /** 이 파일은 받지 못한다 */
   broken?: string
-  /** 허브 대신 다른 HTML 이 200 으로 온다(통신망의 안내 화면 등) */
+  /** 허브 대신 다른 HTML 이 200 으로 온다(통신망 안내 화면 등) */
   captive?: boolean
-  requests: string[]
 }
 
-const entry = (deploy: string) => [`/assets/index-${deploy}.js`, `/assets/vendor-${deploy}.js`, `/assets/styles-${deploy}.css`]
-const lazy = (deploy: string) => `/assets/page-${deploy}.js`
-const htmlOf = (deploy: string) =>
-  `<!doctype html><head><meta name="x-deploy" content="${deploy}">` +
-  `<script type="module" crossorigin src="${entry(deploy)[0]}"></script>` +
-  `<link rel="modulepreload" crossorigin href="${entry(deploy)[1]}">` +
-  `<link rel="stylesheet" crossorigin href="${entry(deploy)[2]}"></head><body><div id="root"></div></body>`
+const files = (d: string) => [`/assets/index-${d}.js`, `/assets/vendor-${d}.js`, `/assets/styles-${d}.css`]
+/** index.html 이 부르지 않는 지연 로딩 화면 */
+const lazy = (d: string) => `/assets/page-${d}.js`
+const htmlOf = (d: string) =>
+  `<!doctype html><head><script type="module" crossorigin src="${files(d)[0]}"></script>` +
+  `<link rel="modulepreload" crossorigin href="${files(d)[1]}"><link rel="stylesheet" crossorigin href="${files(d)[2]}"></head>` +
+  '<body><div id="root"></div></body>'
 
-/** Cache Storage 흉내 — 응답은 넣을 때 복사해 두고 꺼낼 때마다 새로 만든다 */
+/** 브라우저처럼 type 을 정하고, 복사해도 따라가게 한다 (Node 의 Response 는 늘 'default') */
+function typed(res: Response, type: string): Response {
+  const clone = res.clone.bind(res)
+  Object.defineProperties(res, { type: { value: type }, clone: { value: () => typed(clone(), type) } })
+  return res
+}
+
+/** Cache Storage 흉내 — 응답은 넣을 때 글로 받아 두고 꺼낼 때마다 새로 만든다 */
+interface Stored {
+  body: string
+  status: number
+  headers: [string, string][]
+}
+
 function fakeCaches() {
-  interface Stored {
-    body: string
-    init: ResponseInit
-  }
   const stores = new Map<string, Map<string, Stored>>()
-  const key = (k: string | Request) => new URL(typeof k === 'string' ? k : k.url, ORIGIN).pathname
-  const revive = (hit: Stored | undefined) => (hit ? new Response(hit.body, hit.init) : undefined)
+  const key = (k: string | { url: string }) => new URL(typeof k === 'string' ? k : k.url, ORIGIN).pathname
   const open = (name: string) => {
     const store = stores.get(name) ?? new Map<string, Stored>()
     stores.set(name, store)
     return {
-      match: (k: string | Request) => Promise.resolve(revive(store.get(key(k)))),
-      put: async (k: string | Request, res: Response) => {
-        store.set(key(k), { body: await res.text(), init: { status: res.status, headers: [...res.headers] } })
+      match: (k: string | { url: string }) => {
+        const hit = store.get(key(k))
+        return Promise.resolve(hit && typed(new Response(hit.body, hit), 'basic'))
       },
+      put: async (k: string | { url: string }, res: Response) => {
+        store.set(key(k), { body: await res.text(), status: res.status, headers: [...res.headers] })
+      },
+      keys: () => Promise.resolve([...store.keys()].map((path) => ({ url: ORIGIN + path }))),
     }
   }
   return {
     stores,
     open: (name: string) => Promise.resolve(open(name)),
     keys: () => Promise.resolve([...stores.keys()]),
+    has: (name: string) => Promise.resolve(stores.has(name)),
     delete: (name: string) => Promise.resolve(stores.delete(name)),
-    match: (k: string | Request, opts?: { cacheName?: string }) => {
-      const names = opts?.cacheName ? [opts.cacheName] : [...stores.keys()]
-      for (const name of names) {
-        const hit = stores.get(name)?.get(key(k))
-        if (hit) return Promise.resolve(revive(hit))
+    match: async (k: string, opts?: { cacheName?: string }) => {
+      for (const name of opts?.cacheName ? [opts.cacheName] : [...stores.keys()]) {
+        if (!stores.has(name)) continue
+        const hit = await open(name).match(k)
+        if (hit) return hit
       }
-      return Promise.resolve(undefined)
+      return undefined
     },
   }
 }
 
-/** Node 의 Response 는 type 이 늘 'default' 다 — 브라우저처럼 정해 주고, 복사해도 따라가게 한다 */
-function typed(res: Response, type: string, ok = res.ok): Response {
-  const clone = res.clone.bind(res)
-  Object.defineProperties(res, { type: { value: type }, ok: { value: ok }, clone: { value: () => typed(clone(), type, ok) } })
-  return res
-}
-
-/** 운영의 Vercel 흉내 — middleware 의 세션 검사, 지난 배포 파일은 404 */
+/** 운영의 Vercel 흉내 — middleware 의 세션 검사(페이지 이동은 302), 지난 배포 파일은 404 */
 function fakeFetch(server: Server) {
   return (input: string | { url: string; mode?: string }) => {
+    if (!server.online) return Promise.reject(new TypeError('Failed to fetch'))
     const path = new URL(typeof input === 'string' ? input : input.url, ORIGIN).pathname
     const navigate = typeof input !== 'string' && input.mode === 'navigate'
-    server.requests.push(path)
-    if (path === server.broken) return Promise.reject(new TypeError('Failed to fetch'))
-    if (path.startsWith('/assets/')) {
-      const there = [...entry(server.deploy), lazy(server.deploy)].includes(path)
-      return Promise.resolve(new Response(there ? `// ${path}` : 'NOT_FOUND', { status: there ? 200 : 404 }))
+    if (path === '/') {
+      // 세션이 없으면 페이지 이동은 302(갱신으로), fetch 는 401
+      if (!server.session && navigate) return Promise.resolve(typed(new Response(null, { status: 200 }), 'opaqueredirect'))
+      if (!server.session) return Promise.resolve(typed(new Response('{}', { status: 401 }), 'basic'))
+      const body = server.captive ? '<html>와이파이 로그인</html>' : htmlOf(server.deploy)
+      return Promise.resolve(typed(new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8' } }), 'basic'))
     }
-    if (!server.session) {
-      // 페이지 이동은 302(서비스 워커에는 opaqueredirect 로 보인다), fetch 는 401
-      if (!navigate) return Promise.resolve(new Response('{"code":"UNAUTHORIZED"}', { status: 401, headers: { 'content-type': 'application/json' } }))
-      return Promise.resolve(typed(new Response(null, { status: 200 }), 'opaqueredirect', false))
-    }
-    const html = server.captive ? '<html><body>network sign-in</body></html>' : htmlOf(server.deploy)
-    return Promise.resolve(typed(new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } }), 'basic'))
+    const ok = [...files(server.deploy), lazy(server.deploy), '/favicon.svg'].includes(path) && path !== server.broken
+    return Promise.resolve(typed(new Response(ok ? `file ${path}` : 'not found', { status: ok ? 200 : 404 }), 'basic'))
   }
 }
 
-function boot(server: Server, caches = fakeCaches()) {
-  const handlers: Record<string, (e: never) => void> = {}
-  const navigated: string[] = []
-  const self = {
-    addEventListener: (type: string, fn: (e: never) => void) => void (handlers[type] = fn),
-    skipWaiting: () => undefined,
-    clients: {
-      claim: () => Promise.resolve(),
-      matchAll: () => Promise.resolve([{ url: `${ORIGIN}/`, navigate: (url: string) => Promise.resolve(void navigated.push(url)) }]),
-    },
-  }
-  vm.runInNewContext(SOURCE, { self, caches, fetch: fakeFetch(server), location: { origin: ORIGIN }, URL, Response, Promise, Map, Set, Error })
+type Handler = (e: unknown) => void
 
-  /** 이벤트 하나를 보내고, 응답과 뒤에서 하는 일(waitUntil)이 모두 끝나기를 기다린다 */
-  async function dispatch(type: string, init: object) {
-    const waits: Promise<unknown>[] = []
-    let responded: Promise<Response> | undefined
-    const event = { ...init, waitUntil: (p: Promise<unknown>) => void waits.push(p), respondWith: (p: Promise<Response>) => void (responded = p) }
-    handlers[type](event as never)
-    const res = responded ? await responded : undefined
-    await Promise.all(waits)
+/** sw.js 를 새 서비스 워커로 켠다. caches 는 기기에 남는 것이라 넘겨받아 이어 쓸 수 있다 */
+async function start(server: Server, caches = fakeCaches()) {
+  const on = new Map<string, Handler>()
+  const self = {
+    addEventListener: (type: string, fn: Handler) => on.set(type, fn),
+    skipWaiting: () => Promise.resolve(),
+    clients: { claim: () => Promise.resolve() },
+  }
+  vm.runInNewContext(SOURCE, { self, caches, fetch: fakeFetch(server), location: { origin: ORIGIN }, URL, Response })
+  await dispatch(on, 'activate', {})
+
+  /** 요청 하나를 서비스 워커에 보내고, 뒤에서 하는 일(waitUntil)까지 기다린다 */
+  async function request(url: string, mode = 'cors', lang = 'ko-KR,ko;q=0.9') {
+    let response: Promise<Response> | undefined
+    const res = await dispatch(on, 'fetch', {
+      request: { url: ORIGIN + url, method: 'GET', mode, headers: new Headers({ 'Accept-Language': lang }) },
+      respondWith: (p: Promise<Response>) => (response = p),
+    }).then(() => response)
     return res
   }
 
-  return {
-    caches,
-    navigated,
-    activate: () => dispatch('activate', {}),
-    /** 세션이 살아 있다고 화면이 알려 준다 */
-    revalidate: () => dispatch('message', { data: 'revalidate' }),
-    asset: (path: string) => dispatch('fetch', { request: { method: 'GET', url: ORIGIN + path, mode: 'cors' } }),
-    /**
-     * 허브를 연다 — 받은 화면이 부르는 파일까지 받아 본다.
-     * shown: 뜬 화면의 배포본(서버가 로그인 갱신으로 보냈으면 'redirect'), white: 그 화면의 파일을 못 받아 흰 화면
-     */
-    async open() {
-      const res = await dispatch('fetch', { request: { method: 'GET', url: `${ORIGIN}/`, mode: 'navigate' } })
-      assert.ok(res)
-      if (res.type === 'opaqueredirect') return { shown: 'redirect', white: false }
-      const shown = /x-deploy" content="(\w+)"/.exec(await res.text())?.[1] ?? '?'
-      const files = await Promise.all(entry(shown).map((path) => this.asset(path)))
-      return { shown, white: files.some((file) => !file?.ok) }
-    },
+  /** 홈 화면 아이콘으로 연다 — 받은 index.html 이 부르는 파일을 다 받으면 화면이 뜬다 */
+  async function open() {
+    const res = await request('/', 'navigate').catch(() => null)
+    // notice: 서비스 워커가 만든 안내(503), error: 브라우저 기본 오류 화면
+    if (res?.type !== 'basic') return { shown: false, why: res?.status === 503 ? 'notice' : res ? '302' : 'error' }
+    const html = await res.text()
+    const wanted = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1])
+    const got = await Promise.all(wanted.map((u) => request(u).then((r) => r?.ok, () => false)))
+    return { shown: got.every(Boolean), why: got.every(Boolean) ? '' : 'white', deploy: /index-(\w+)\.js/.exec(html)?.[1] }
   }
+
+  /** 화면이 보내는 알림(postMessage) */
+  const message = (data: unknown) => dispatch(on, 'message', { data })
+
+  return { caches, request, open, message }
 }
 
-test('운영에서 난 흰 화면 — 배포가 두 번 지나고 세션이 끝난 채 열어도 받아 둔 화면이 뜬다', async () => {
-  const server: Server = { deploy: 'D1', session: true, requests: [] }
-  const sw = boot(server)
+/** 이벤트 하나를 부르고 waitUntil 로 넘긴 일이 모두 끝날 때까지 기다린다(일 안에서 또 넘길 수 있다) */
+async function dispatch(on: Map<string, Handler>, type: string, init: object) {
+  const waits: Promise<unknown>[] = []
+  let responded: Promise<unknown> | undefined
+  const e = {
+    ...init,
+    waitUntil: (p: Promise<unknown>) => waits.push(p),
+    respondWith: (p: Promise<unknown>) => {
+      responded = p
+      ;(init as { respondWith?: (p: Promise<unknown>) => void }).respondWith?.(p)
+    },
+  }
+  on.get(type)?.(e)
+  await responded?.catch(() => undefined)
+  // 기다리는 동안 늘어난 것까지 — 배열 반복은 길이를 매번 다시 본다
+  for (const w of waits) await w.catch(() => undefined)
+}
 
-  assert.deepEqual(await sw.open(), { shown: 'D1', white: false }) // 받아 둔 것이 없어 서버에서
-  assert.deepEqual(await sw.open(), { shown: 'D1', white: false }) // 받아 둔 것으로
-
-  server.deploy = 'D2'
-  assert.deepEqual(await sw.open(), { shown: 'D1', white: false }) // 이번은 받아 둔 D1, 뒤에서 D2 를 받아 둔다
-
-  server.deploy = 'D3'
+test('운영에서 난 흰 화면 — 배포가 두 번 지나고 세션이 끝난 채 열어도 받아 둔 화면이 다 뜬다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  assert.deepEqual(await sw.open(), { shown: true, why: '', deploy: 'a' })
+  server.deploy = 'b'
   server.session = false
-  // 예전에는 여기서 D2 의 index.html 만 남고 파일은 비워져, 서버(D3)에 없는 D2 파일을 불러 흰 화면이었다
-  assert.deepEqual(await sw.open(), { shown: 'D2', white: false })
-  assert.deepEqual(await sw.open(), { shown: 'D2', white: false }) // 세션이 끝나 새것을 못 받아도 그대로 뜬다
-
-  // 화면이 세션을 늘리고 알려 주면 그때 D3 를 받아 둔다 — 다음에 열면 D3
-  server.session = true
-  await sw.revalidate()
-  server.session = false
-  assert.deepEqual(await sw.open(), { shown: 'D3', white: false })
+  assert.equal((await sw.open()).shown, true)
+  server.deploy = 'c'
+  const third = await sw.open()
+  assert.equal(third.shown, true)
+  assert.equal(third.deploy, 'a') // 302 라 새 배포를 못 받았을 뿐, 흰 화면은 아니다
 })
 
-test('받아 둔 화면의 파일이 빠져 있으면 내주지 않고 서버로 보낸다', async () => {
-  const server: Server = { deploy: 'D1', session: true, requests: [] }
-  const sw = boot(server)
+test('받아 둔 화면의 파일이 하나라도 빠져 있으면 내주지 않고 서버로 보낸다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
   await sw.open()
-  await sw.open()
-
-  // 브라우저가 파일 캐시만 지웠거나, 예전 방식이 남긴 것처럼 index.html 만 있는 상태
-  for (const name of [...sw.caches.stores.keys()]) if (name.startsWith('assets-v2:')) sw.caches.stores.delete(name)
-  server.deploy = 'D2'
-  server.session = false
-  assert.deepEqual(await sw.open(), { shown: 'redirect', white: false }) // 흰 화면 대신 로그인 갱신으로
-
-  server.session = true
-  assert.deepEqual(await sw.open(), { shown: 'D2', white: false })
+  // 진입 JS 는 있고 modulepreload 하나만 빠졌다(받다가 앱을 닫음 등)
+  for (const store of sw.caches.stores.values()) store.delete('/assets/vendor-a.js')
+  server.deploy = 'b'
+  assert.deepEqual(await sw.open(), { shown: true, why: '', deploy: 'b' })
 })
 
-test('새 배포의 파일을 다 받지 못하면 index.html 을 바꾸지 않는다', async () => {
-  const server: Server = { deploy: 'D1', session: true, requests: [] }
-  const sw = boot(server)
+test('새 배포를 받은 뒤 오프라인으로 열어도 새 화면이 다 뜬다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
   await sw.open()
-  await sw.open()
-
-  server.deploy = 'D2'
-  server.broken = entry('D2')[1]
-  await sw.open() // 뒤에서 D2 를 받다가 파일 하나를 놓친다
-  server.broken = undefined
-  server.deploy = 'D3'
-  server.session = false
-  assert.deepEqual(await sw.open(), { shown: 'D1', white: false }) // 반쯤 받은 D2 가 아니라 온전한 D1
+  server.deploy = 'b'
+  assert.equal((await sw.open()).deploy, 'a') // 이번 실행은 받아 둔 것, 뒤에서 b 를 파일까지 받아 둔다
+  server.online = false
+  assert.deepEqual(await sw.open(), { shown: true, why: '', deploy: 'b' })
 })
 
-test('지난 배포의 파일은 다음에 열 때 비운다 — 지금 뜬 화면의 것은 남긴다', async () => {
-  const server: Server = { deploy: 'D1', session: true, requests: [] }
-  const sw = boot(server)
+test('새 배포의 파일을 다 받지 못하면 받아 둔 index.html 을 바꾸지 않는다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
   await sw.open()
+  server.deploy = 'b'
+  server.broken = '/assets/vendor-b.js'
   await sw.open()
-  await sw.asset(lazy('D1')) // 나중에 받는 화면 파일도 같은 판에 들어간다
-  const assetCaches = () => [...sw.caches.stores.keys()].filter((name) => name.startsWith('assets-v2:'))
-  assert.equal(assetCaches().length, 1)
-
-  server.deploy = 'D2'
-  await sw.open() // D1 으로 뜨고 D2 를 받아 둔다 — 둘 다 있어야 한다
-  assert.equal(assetCaches().length, 2)
-  server.requests.length = 0
-  assert.equal((await sw.asset(lazy('D1')))?.ok, true) // 떠 있는 D1 화면이 받아 둔 파일을 부른다
-  assert.deepEqual(server.requests, []) // 서버(D2)에는 없는 파일이다 — 받아 둔 것으로 준다
-
-  await sw.open() // D2 로 뜬다 — D1 의 것은 비운다
-  assert.equal(assetCaches().length, 1)
+  server.online = false
+  assert.deepEqual(await sw.open(), { shown: true, why: '', deploy: 'a' })
 })
 
-test('허브 화면이 아닌 응답은 받아 두지 않는다', async () => {
-  const server: Server = { deploy: 'D1', session: true, requests: [] }
-  const sw = boot(server)
+test('지난 판의 파일은 다음에 열 때 비우고, 지금 판의 것은 남긴다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  await sw.open()
+  server.deploy = 'b'
   await sw.open()
   await sw.open()
+  const left = [...sw.caches.stores].filter(([name]) => name.startsWith('assets-v2:')).flatMap(([, store]) => [...store.keys()])
+  assert.deepEqual(left.sort(), files('b').sort())
+})
 
-  // 200 이지만 허브 파일을 부르지 않는 HTML — 받아 두면 다음부터 그 화면만 뜨고, 강력 새로고침 전에는 풀리지 않는다
+test('허브 화면이 아닌 200 응답은 받아 두지 않는다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  await sw.open()
   server.captive = true
-  assert.deepEqual(await sw.open(), { shown: 'D1', white: false }) // 뒤에서 받은 것은 버린다
+  await sw.open()
   server.captive = false
-  assert.deepEqual(await sw.open(), { shown: 'D1', white: false })
+  server.online = false
+  assert.equal((await sw.open()).deploy, 'a')
 })
 
-test('예전 방식이 남긴 캐시는 새 판이 켜질 때 지우고, 열려 있는 화면을 서버에서 다시 받게 한다', async () => {
+test('예전 이름의 캐시는 새 서비스 워커가 켜질 때 지운다', async () => {
   const caches = fakeCaches()
-  await (await caches.open('shell')).put('/', new Response(htmlOf('OLD'), { headers: { 'content-type': 'text/html' } }))
-  await (await caches.open('assets')).put(entry('OLD')[0], new Response('//'))
-  const sw = boot({ deploy: 'D1', session: false, requests: [] }, caches)
-
-  await sw.activate()
+  await (await caches.open('shell')).put('/', new Response(htmlOf('old')))
+  await (await caches.open('assets')).put('/assets/index-old.js', new Response('x'))
+  await start({ deploy: 'a', session: true, online: true }, caches)
   assert.deepEqual([...caches.stores.keys()], [])
-  assert.deepEqual(sw.navigated, [`${ORIGIN}/`])
-  assert.deepEqual(await sw.open(), { shown: 'redirect', white: false })
+})
 
-  // 지울 것이 없으면(처음 설치 · 이미 옮긴 기기) 열려 있는 화면을 건드리지 않는다
-  sw.navigated.length = 0
-  await sw.activate()
-  assert.deepEqual(sw.navigated, [])
+test('세션이 늘 끝난 채 열어도, 화면이 세션을 받은 뒤 알리면 새 배포를 받아 둔다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  await sw.open()
+  server.deploy = 'b'
+  server.session = false
+  assert.equal((await sw.open()).deploy, 'a') // 302 라 받지 못한다
+  await sw.message('revalidate') // 세션이 없을 때 알려도(401) 받아 두지 않는다
+  server.online = false
+  assert.equal((await sw.open()).deploy, 'a')
+  server.online = true
+  server.session = true // 화면이 세션을 늘렸다
+  await sw.message('revalidate')
+  server.online = false
+  assert.deepEqual(await sw.open(), { shown: true, why: '', deploy: 'b' })
+})
+
+test('받아 둔 완전한 화면 없이 서버에 닿지 못하면 브라우저 오류 화면 대신 안내를 주고, 받아 두지 않는다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: false }
+  const sw = await start(server)
+  assert.deepEqual(await sw.open(), { shown: false, why: 'notice' })
+  const res = (await sw.request('/', 'navigate'))!
+  assert.equal(res.status, 503)
+  assert.equal(res.headers.get('cache-control'), 'no-store')
+  const html = await res.text()
+  assert.match(html, /<html lang="ko">/)
+  assert.match(html, /화면을 불러오지 못했어요/)
+  assert.ok(html.includes('onclick="location.reload()"'))
+  assert.match(html, /prefers-color-scheme: dark/)
+  assert.match(await (await sw.request('/', 'navigate', 'en-US,en;q=0.9'))!.text(), /Couldn't load the page/)
+  assert.deepEqual([...sw.caches.stores.keys()], [])
+
+  // 받아 둔 판의 파일이 빠진 채 오프라인 — 안내를 주고, 받아 둔 index.html 은 그대로 둔다
+  server.online = true
+  await sw.open()
+  for (const store of sw.caches.stores.values()) store.delete('/assets/vendor-a.js')
+  server.online = false
+  assert.deepEqual(await sw.open(), { shown: false, why: 'notice' })
+  assert.ok(sw.caches.stores.get('shell-v2')?.has('/'))
+})
+
+test('설치 뒤 처음 열 때 불러 둔 지연 로딩 화면도 남아, 세 번째 실행이 오프라인이어도 열린다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  // 처음 열 때는 화면 이동을 맡지 않는다(아직 서비스 워커가 없었다) — clients.claim 뒤 화면이 부르는 파일만 지나간다
+  for (const f of [...files('a'), lazy('a')]) await sw.request(f)
+  await sw.open() // 두 번째: index.html 을 받아 둔다
+  server.online = false
+  assert.equal((await sw.open()).shown, true) // 세 번째: 지난 판을 비운 뒤
+  assert.equal((await sw.request(lazy('a')))?.ok, true)
+  assert.equal(sw.caches.stores.has('assets-v2:pending'), false)
+})
+
+test('허브 로고는 서버 것을 쓰고 받아 두어, 오프라인으로 열어도 머리말 로고가 깨지지 않는다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  assert.equal(await (await sw.request('/favicon.svg'))?.text(), 'file /favicon.svg')
+  server.online = false
+  const res = await sw.request('/favicon.svg')
+  assert.ok(res?.ok)
+  assert.equal(await res.text(), 'file /favicon.svg')
 })

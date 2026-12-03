@@ -6,7 +6,7 @@ import { queryClient, useWrite } from '@/shared/api'
 
 // 관리 목록 열쇠가 ['services'] 로 시작해서 관리 화면에서 고치면 홈 · 업무시스템 목록도 함께 다시 받는다
 const serviceKeys = { list: ['services'] as const, admin: ['services', 'admin'] as const }
-export const preferenceKey = ['hub', 'me'] as const
+const preferenceKey = ['hub', 'me'] as const
 
 export const serviceQueries = {
   /** 서버의 서비스 목록 (GET /services). 실패하면 호출부가 내장 목록(services.ts)으로 돌아간다 */

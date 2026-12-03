@@ -27,9 +27,11 @@ export function SkeletonList({ rows, className = 'h-12' }: { rows: number; class
 
 /**
  * 실패한 조회 — 연결이 끊기면 위젯이 한꺼번에 실패하므로, 다시 시도는 이 위젯만이 아니라 실패한 조회를 모두 다시 부른다.
- * 값이 null 인 것도 넣는다: 로그인 정보(fetchMe)는 실패하면 오류 대신 null 을 남긴다
+ * 값이 null 인 것도 넣는다: 로그인 정보(fetchMe)는 실패하면 오류 대신 null 을 남긴다.
+ * 한쪽만 받은 것(값에 failed 가 있는 것, 회사 캘린더의 CalendarMonth)도 넣는다
  */
-const failed = (q: Query) => q.state.status === 'error' || q.state.data === null
+const failed = (q: Query) =>
+  q.state.status === 'error' || q.state.data === null || (typeof q.state.data === 'object' && 'failed' in q.state.data && !!q.state.data.failed)
 
 /** 불러오기 실패. 조회는 재직자(employee)만 되므로 403 이면 다시 시도하라고 하지 않고 이유를 알려 준다 (명세 1.2) */
 export function LoadError({ error, message, className = 'justify-center py-6 text-center text-sm' }: { error?: unknown; message?: string; className?: string }) {

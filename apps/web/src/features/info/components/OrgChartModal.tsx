@@ -21,7 +21,7 @@ export function OrgChartModal({ open, onClose, team }: { open: boolean; onClose:
 
   const focusTeam = (id: string) => {
     setActive(id)
-    // 나무 · 카드 둘 다 그려 두고 화면 폭에 따라 하나만 보이므로, 보이는 쪽으로 옮긴다
+    // 나무 · 카드 둘 다 그려 두고 창 폭에 따라 하나만 보이므로, 보이는 쪽으로 옮긴다
     const target = [...(bodyRef.current?.querySelectorAll<HTMLElement>(`[data-team="${id}"]`) ?? [])].find((el) => el.offsetParent !== null)
     target?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' })
   }

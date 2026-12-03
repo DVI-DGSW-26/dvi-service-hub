@@ -33,8 +33,9 @@ export function Panel({ title, icon: IconC, meta, description, toolbar, action, 
   const headingId = useId()
   return (
     <section aria-labelledby={headingId} className={`glass flex flex-col rounded-3xl p-5 sm:p-6 fit:p-5 dv:rounded-xl dv:p-0 dv:fit:p-0 ${className}`}>
-      {/* 조작(toolbar)은 늘 제목 줄 오른쪽에 — 좁은 화면에서 줄이 바뀌면 제목 옆 표시가 아래로 내려간다 */}
-      <div className={`flex items-start justify-between gap-3 ${description ? '' : 'mb-4 fit:mb-3'} dv:mb-0 dv:fit:mb-0 dv:min-h-12 dv:flex-none dv:items-center dv:border-b dv:border-line dv:px-5 dv:py-3`}>
+      {/* 조작(toolbar)은 늘 제목 줄 오른쪽에 — 좁은 화면에서 줄이 바뀌면 제목 옆 표시가 아래로 내려간다.
+          제목 줄 폭이 컨테이너(@container)라 조작 안의 글자는 칸 폭에 따라 숨길 수 있다(@max-[…]:sr-only) */}
+      <div className={`@container flex items-start justify-between gap-3 ${description ? '' : 'mb-4 fit:mb-3'} dv:mb-0 dv:fit:mb-0 dv:min-h-12 dv:flex-none dv:items-center dv:border-b dv:border-line dv:px-5 dv:py-3`}>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             {IconC && (
@@ -42,10 +43,11 @@ export function Panel({ title, icon: IconC, meta, description, toolbar, action, 
                 <IconC className={`size-[18px] ${DV_TITLE_SVG}`} strokeWidth={2.2} aria-hidden="true" />
               </span>
             )}
-            <h2 id={headingId} className="text-lg font-bold tracking-[-0.015em] dv:text-sm dv:font-semibold dv:tracking-normal dv:whitespace-nowrap">
+            <h2 id={headingId} className="min-w-0 truncate text-lg font-bold tracking-[-0.015em] dv:text-sm dv:font-semibold dv:tracking-normal">
               {title}
             </h2>
-            {meta}
+            {/* 아주 좁은 칸은 표시를 뺀다 — 조작과 겹친다 */}
+            {meta && <span className="contents @max-[14rem]:hidden">{meta}</span>}
           </div>
         </div>
         {/* eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- ReactNode 라 false · '' 도 없는 것 */}
@@ -85,7 +87,8 @@ export function SmallPanel({ title, icon: IconC, className = '', children }: { t
         <span className={`grid size-7 flex-none place-items-center rounded-lg bg-accent-soft text-accent ${DV_TITLE_ICON}`}>
           <IconC className={`size-4 ${DV_TITLE_SVG}`} strokeWidth={2.2} aria-hidden="true" />
         </span>
-        <h2 id={headingId} className="min-w-0 text-[15px]/tight font-bold tracking-[-0.01em] break-keep dv:text-sm/tight dv:font-semibold dv:tracking-normal">
+        {/* 한 줄 말줄임 — 두 줄로 꺾이면 반 폭 칸에서 본문 자리를 먹고, 긴 영어 낱말은 가운데서 끊긴다 */}
+        <h2 id={headingId} className="min-w-0 truncate text-[15px]/tight font-bold tracking-[-0.01em] dv:text-sm/tight dv:font-semibold dv:tracking-normal">
           {title}
         </h2>
       </div>
@@ -150,15 +153,18 @@ export function MiniPanel({ size, title, icon: IconC, value, detail, onClick, cl
   )
 }
 
-/** 작은 위젯 안에서 누르면 창을 여는 넓은 버튼 — 남는 높이를 채우고 내용을 위아래로 벌린다 */
-export const SMALL_BODY = 'flex min-h-0 flex-1 cursor-pointer flex-col items-start rounded-2xl text-left transition-[scale] duration-150 active:scale-[0.97] dv:rounded-lg'
+/**
+ * 작은 위젯 안에서 누르면 창을 여는 넓은 버튼 — 남는 높이를 채우고 내용을 위아래로 벌린다.
+ * 줄은 줄어들지 않는다(shrink-0) — 줄이면 말줄임 줄(line-clamp)이 눌려 글이 반쯤 잘린다. 칸이 모자라면 아래 줄을 숨긴다(useClipRows)
+ */
+export const SMALL_BODY = 'flex min-h-0 flex-1 cursor-pointer flex-col items-start rounded-2xl text-left transition-[scale] duration-150 active:scale-[0.97] dv:rounded-lg [&>*]:shrink-0'
 
 /** 제목 옆 출처 표시 (From 플로우) */
 export function SourceTag({ children }: { children: ReactNode }) {
-  return <span className={`rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent ${DV_CHIP} ${DV_TONE.brand}`}>{children}</span>
+  return <span className={`rounded-full bg-accent-soft px-2.5 py-0.5 text-xs whitespace-nowrap font-semibold text-accent ${DV_CHIP} ${DV_TONE.brand}`}>{children}</span>
 }
 
 /** 제목 옆 개수 표시 */
 export function CountTag({ children }: { children: ReactNode }) {
-  return <span className={`rounded-full bg-subtle px-2.5 py-0.5 text-xs font-semibold text-muted ring-1 ring-line dv:tabular-nums ${DV_CHIP} ${DV_TONE.neutral}`}>{children}</span>
+  return <span className={`rounded-full bg-subtle px-2.5 py-0.5 text-xs whitespace-nowrap font-semibold text-muted ring-1 ring-line dv:tabular-nums ${DV_CHIP} ${DV_TONE.neutral}`}>{children}</span>
 }

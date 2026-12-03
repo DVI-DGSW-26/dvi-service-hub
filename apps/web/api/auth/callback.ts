@@ -5,7 +5,7 @@
  * 2. code + code_verifier 를 토큰 엔드포인트에 보내 토큰을 받는다
  * 3. iss · aud · nonce · exp 를 확인한다
  * 4. 토큰에 실려온 역할(realm + 서비스별)을 세션에 담는다
- *    — 허브는 이 역할로 "쓸 수 있는 서비스"만 보여준다 (docs/service-hub.md)
+ *    — 허브는 이 역할로 "쓸 수 있는 서비스"만 보여준다 (규칙은 src/features/systems/lib/services.ts 의 Access)
  * 5. 서명한 세션 쿠키와 refresh token 쿠키를 심고 원래 보려던 주소로 돌려보낸다
  *    — 세션은 짧고, 끝나기 전에 /api/auth/refresh 가 늘린다 (lib/keycloak.ts)
  *
@@ -13,10 +13,10 @@
  * 입사자도 허브에는 들어와서 "부서가 지정되지 않았다"는 안내를 봐야 한다.
  * 빈 화면이나 403 은 본인에게 고장으로 보인다.
  */
-import { APP_RETURN, AUTH_COOKIE, authCookie, buildCookie, readCookie, sealTicket, verifySession } from '../../lib/session.js';
+import { APP_LINK, APP_RETURN, AUTH_COOKIE, authCookie, buildCookie, readCookie, sealTicket, verifySession } from '../../lib/session.js';
 import { configError, decodeJwt, discover, htmlError, redirect, safePath,
   type JwtClaims, type OidcMetadata, type PendingLogin } from '../../lib/oidc.js';
-import { sessionCookies, type TokenResponse } from '../../lib/keycloak.js';
+import { sessionCookies, tooLarge, type TokenResponse } from '../../lib/keycloak.js';
 import { errorCode, log } from '../../lib/log.js';
 
 export const config = { runtime: 'edge' };
@@ -33,6 +33,7 @@ function retryExpiredLogin(url: URL, pending: PendingLogin | null, clearPending:
   login.searchParams.set('next', safePath(pending?.next));
   if (pending?.action) login.searchParams.set('action', pending.action);
   if (pending?.app) login.searchParams.set('app', pending.app);
+  if (pending?.link) login.searchParams.set('link', '1');
   login.searchParams.set('retried', '1');
   return redirect(login.toString(), clearPending);
 }
@@ -56,10 +57,11 @@ function withActionResult(pending: PendingLogin, status: string | null, origin: 
  */
 async function finish(pending: PendingLogin, dest: string, cookies: string[], secret: string): Promise<Response> {
   const clearPending = buildCookie(authCookie(pending.state), '', 0);
-  log('info', 'login.ok', 'user', { app: !!pending.app, action: pending.action });
+  log('info', 'login.ok', 'user', { app: !!pending.app, link: pending.link, action: pending.action });
   if (!pending.app) return redirect(dest, ...cookies, clearPending);
-  const { pathname, search, hash } = new URL(dest);
-  return redirect(`${APP_RETURN}?ticket=${await sealTicket(cookies, pathname + search + hash, pending.app, secret)}`, clearPending);
+  const { origin, pathname, search, hash } = new URL(dest);
+  const back = pending.link ? origin + APP_LINK : APP_RETURN;
+  return redirect(`${back}?ticket=${await sealTicket(cookies, pathname + search + hash, pending.app, secret)}`, clearPending);
 }
 
 export default async function handler(req: Request): Promise<Response> {
@@ -157,6 +159,7 @@ export default async function handler(req: Request): Promise<Response> {
   if (!claims.sub) return htmlError('로그인하지 못했어요', '계정 정보에 식별자가 없어요.\n관리자에게 알려 주세요.', 502, { code: 'sub' });
 
   // 세션은 짧게 만들고 refresh token 으로 늘린다 (lib/keycloak.ts)
-  const { cookies } = await sessionCookies(token, claims, access, secret);
-  return finish(pending, withActionResult(pending, url.searchParams.get('kc_action_status'), url.origin), cookies, secret);
+  const made = await sessionCookies(token, claims, access, secret);
+  if (made === 'too_large') return tooLarge();
+  return finish(pending, withActionResult(pending, url.searchParams.get('kc_action_status'), url.origin), made.cookies, secret);
 }

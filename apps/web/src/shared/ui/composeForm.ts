@@ -9,7 +9,7 @@ export const isHttpUrl = (url: string) => /^https?:\/\/\S+$/i.test(url)
  * 등록 실패를 화면 문구로. 서버가 칸을 짚었으면(400, field) 그 칸 아래에 서버 문구를 두고,
  * 아래 줄에는 무엇을 하면 되는지만 — 권한 없음 · 다시 로그인 · 그 밖의 실패.
  */
-export function useSubmitError() {
+function useSubmitError() {
   const { t } = useI18n()
   const [error, setError] = useState<unknown>()
   const api = isApiError(error) ? error : undefined

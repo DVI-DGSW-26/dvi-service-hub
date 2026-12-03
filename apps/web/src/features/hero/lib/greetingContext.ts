@@ -1,12 +1,12 @@
-import { KEYS, readPref, writePref } from '@/shared/lib'
+import { KEYS, readPref, readPrefJson as readJson, writePref } from '@/shared/lib'
 
 /**
  * 인사 문구를 고를 때 쓰는 이 사람의 상황 — 방문 기록 · 날씨. 둘 다 이 브라우저에만 남긴다.
  * 화면을 열 때 남아 있는 값으로 고르고(readGreetingContext), 새 값은 그 뒤에 적는다(noteGreetingVisit) —
  * 날씨가 늦게 와도 보던 인사가 바뀌지 않는다. 새 날씨는 다음에 열 때 쓰인다.
  */
-export type Visit = 'firstVisit' | 'firstLoginToday' | 'returnVisit' | 'longAbsence' | 'longSession'
-export type Weather = 'sunny' | 'cloudy' | 'rainy' | 'snowy' | 'hot' | 'cold' | 'dusty'
+type Visit = 'firstVisit' | 'firstLoginToday' | 'returnVisit' | 'longAbsence' | 'longSession'
+type Weather = 'sunny' | 'cloudy' | 'rainy' | 'snowy' | 'hot' | 'cold' | 'dusty'
 export interface GreetingContext {
   visit?: Visit
   weather: Weather[]
@@ -29,14 +29,6 @@ const WEATHER_TTL_MS = 3_600_000
 const WEATHER_AT = (import.meta.env.VITE_WEATHER_AT as string | undefined) ?? '37.5665,126.9780'
 
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString()
-
-function readJson(key: string): unknown {
-  try {
-    return JSON.parse(readPref(key) ?? 'null')
-  } catch {
-    return null
-  }
-}
 
 function sessionStart(now: number): number {
   try {
@@ -85,7 +77,7 @@ async function fetchWeather() {
 }
 
 /** WMO 날씨 코드 · 기온 · PM10 을 인사 묶음으로. PM10 81 이상은 환경부 기준 '나쁨' */
-export function weatherKinds(code?: number, temp?: number, pm10?: number): Weather[] {
+function weatherKinds(code?: number, temp?: number, pm10?: number): Weather[] {
   const kinds: Weather[] = []
   if (code !== undefined) {
     if (code <= 1) kinds.push('sunny')

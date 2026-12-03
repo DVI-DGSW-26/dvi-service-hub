@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Download, Info } from 'lucide-react'
 import { useI18n } from '@/shared/i18n'
+import { inApp } from '@/shared/lib'
 import { Badge, Skeleton } from '@/shared/ui'
 import { APK_URL, fetchReleases, type Release } from '../lib/releases'
 
@@ -66,10 +67,10 @@ export function DownloadPage() {
             <Skeleton className="mt-5 h-13 rounded-2xl dv:h-12 dv:rounded-md" />
           )}
 
-          {(window.Capacitor !== undefined || !android) && (
+          {(inApp() || !android) && (
             <p className="mt-4 flex gap-2.5 rounded-2xl bg-subtle px-4 py-3 text-sm text-muted dv:rounded-lg">
               <Info className="mt-0.5 size-4 flex-none text-accent" aria-hidden="true" />
-              {window.Capacitor ? d.inApp : d.notAndroid}
+              {inApp() ? d.inApp : d.notAndroid}
             </p>
           )}
         </section>

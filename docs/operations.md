@@ -55,7 +55,7 @@
   2026-12 초까지 실제로 났습니다. 배포가 두 번 지나는 사이 허브를 열었다가, 세션(10분)이 끝난 뒤 다시 열면 생겼습니다.
   세션이 끝난 상태에서는 서버가 새 화면을 주지 않아 저장해 둔 화면이 바뀌지 않았고, 그래서 강력 새로고침 전에는 풀리지 않았습니다.
 - 지금은: 서비스 워커(`public/sw.js`)가 저장해 둔 화면을, 그 화면이 부르는 파일이 기기에 모두 있을 때만 내줍니다. 하나라도 없으면 서버로 보냅니다.
-  예전 방식으로 저장된 기기는 새 서비스 워커가 설치될 때 저장분을 지우고 화면을 한 번 다시 엽니다. 사용자가 할 일은 없습니다.
+  예전 방식(캐시 이름 `shell` · `assets`)으로 저장된 기기는 새 서비스 워커가 켜질 때 그 저장분을 지웁니다. 쓰던 글이 사라지지 않게 열린 화면은 다시 열지 않으므로, 다음에 열 때부터 새 방식으로 뜹니다. 사용자가 할 일은 없습니다.
 - 그래도 화면 파일을 못 받으면 흰 화면 대신 **"화면을 불러오지 못했어요"** 와 다시 시도 버튼이 나옵니다(`index.html` 의 스크립트).
   이 안내가 여러 사람에게 보이면 배포가 깨진 것입니다. [3. 되돌리기](#3-되돌리기)를 합니다.
 - 조치: 흰 화면이 또 보이면 한 사람이어도 알려 주세요. 다시 나면 안 되는 증상입니다. 급하면 강력 새로고침으로 넘기고,
@@ -107,7 +107,8 @@
 
 ## 2. 배포하기
 
-1. `dev` 브랜치에 push 합니다. Vercel 이 빌드해서 1~2분 안에 운영에 냅니다.
+1. push 하기 전에 저장소 루트에서 `pnpm check && pnpm build` 를 돌려 통과하는지 봅니다. GitHub 에서 따로 검사하지 않으므로, 깨진 코드는 이 단계에서 걸러야 합니다.
+   그다음 `dev` 브랜치에 push 합니다. Vercel 이 빌드해서 1~2분 안에 운영에 냅니다.
 2. 빌드가 끝나면 저장소 루트에서 점검 스크립트를 돌립니다.
 
    ```bash
@@ -240,11 +241,13 @@ Vercel 대시보드에서 허브 프로젝트를 열고 **Logs** 탭으로 갑�
 | --- | --- |
 | `session.renew` | 로그인 정보가 없거나 10분이 지나, 페이지 이동을 세션 갱신으로 보냈을 때(302). `reason` 이 `none`(없음) · `expired`(10분 지남) · `invalid`(깨짐)입니다. 정상 흐름입니다 |
 | `refresh.ok` | 세션을 늘리고 원래 페이지로 돌려보냈을 때(302) |
-| `login.start` | 통합 로그인으로 보냈을 때(302). `app` 이 `true` 면 휴대폰 앱이 시작한 로그인입니다 |
+| `login.start` | 통합 로그인으로 보냈을 때(302). `app` 이 `true` 면 휴대폰 앱이 시작한 로그인이고, `link` 가 `true` 면 App Link 로 돌아가는 새 앱입니다 |
 | `login.ok` | 로그인을 마치고 원래 페이지(앱이면 앱)로 보냈을 때(302) |
 | `login.app_ok` | 앱이 낸 로그인 티켓으로 앱에 로그인 정보를 심었을 때(302) |
 | `login.app_ticket_invalid` | 앱 로그인 티켓이 깨졌거나 60초가 지났을 때 |
+| `login.app_link_page` | 로그인(또는 `logout` 이 true 면 앱의 로그아웃)을 마친 App Link 가 앱을 열지 못해 브라우저에 떠서, 앱으로 돌아가는 버튼을 보였을 때입니다. 가끔은 정상이지만 잦으면 `assetlinks.json` 과 앱 서명을 확인합니다 |
 | `logout` | 로그아웃해서 통합 로그아웃으로 보냈을 때(302) |
+| `session.too_large` | 한 사람의 역할이 너무 많아 로그인 정보(쿠키)가 브라우저 한도 4096 바이트를 넘었을 때입니다. 그 사람은 로그인하지 못하고 "관리자에게 알려 주세요" 안내를 봅니다. `roles` 수를 보고 Keycloak 에서 쓰지 않는 역할을 정리합니다 |
 | `session.invalid` | 로그인 정보의 서명이 맞지 않을 때. 한 사람이면 쿠키가 깨진 것이고, **모든 사람에게 한꺼번에 나오면 `SESSION_SECRET` 이 바뀐 것**입니다 |
 | `session.no_secret` | Vercel 에 `SESSION_SECRET` 이 설정돼 있지 않을 때 |
 | `refresh.missing` | 갱신용 열쇠가 없을 때. 통합 로그인에 한 번 다녀오면 해결됩니다 |
@@ -385,15 +388,24 @@ https://service-hub.dvi-ind.com/api/health
 허브 주소나 서비스 목록(`src/features/systems/lib/services.ts`)이 바뀌면 이 파일을 다시 만들어 올려야 합니다.
 허브 배포에 포함되지 않으니 따로 올려야 합니다.
 
-1. 파일을 만듭니다.
+1. 올리기 전에 로컬에서 파일이 만들어지는지 봅니다. 결과는 `apps/web/dist/switcher.js` 입니다.
 
    ```bash
    cd apps/web
    pnpm exec vite build -c vite.switcher.config.ts
    ```
 
-2. 만들어진 `apps/web/dist/switcher.js` 를 `api.dvi-ind.com/static/switcher/` 에 올립니다. 버전 태그를 붙이는 방법은 `docs/RADME.md` 에 있습니다.
-3. 다른 서비스가 스크립트 태그에 허브 주소를 직접 적어 두었다면(`data-hub="..."`) 새 주소로 바꿔 달라고 알립니다.
+2. 버전 태그를 붙여 push 합니다. 태그 이름은 `switcher-v<주>.<부>.<수>` 모양이어야 하고, 지난 태그(`git tag -l 'switcher-v*'`)보다 커야 합니다.
+
+   ```bash
+   git tag switcher-v1.0.2
+   git push origin switcher-v1.0.2
+   ```
+
+3. 태그가 올라가면 GitHub Actions 의 `publish-switcher` 작업이 돕니다(`.github/workflows/publish-switcher.yml`).
+   `production` environment 의 승인자가 승인해야 시작합니다. 승인되면 사내 서버의 `~/DVI-proxy/scripts/publish-switcher.sh`(저장소 밖)가
+   그 태그로 파일을 `api.dvi-ind.com/static/switcher/` 에 올리고, 마지막에 그 주소가 열리는지 확인합니다.
+4. 다른 서비스가 스크립트 태그에 허브 주소를 직접 적어 두었다면(`data-hub="..."`) 새 주소로 바꿔 달라고 알립니다.
 
 ### 모바일 앱
 

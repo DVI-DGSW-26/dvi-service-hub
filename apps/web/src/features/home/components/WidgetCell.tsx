@@ -3,11 +3,12 @@ import type { HTMLAttributes, KeyboardEvent, ReactNode, Ref } from 'react'
 import { DecorMenu, type Decor } from '@/features/decor'
 import { useI18n } from '@/shared/i18n'
 import { DV_BUTTON, DV_SIZE } from '@/shared/ui'
-import type { StackSize } from '@/shared/widget'
+import type { StackSize, WidgetSize } from '@/shared/widget'
 import type { LongPress } from '../hooks/useLongPress'
 import { STACK_CELLS } from '../lib/stackLayout'
-import type { Item, WidgetSize } from '../lib/widgetLayout'
+import type { Item } from '../lib/widgetLayout'
 import { GALLERY, text, type WidgetContext, type WidgetDef } from '../lib/widgetDef'
+import { WidgetBoundary } from './WidgetBoundary'
 
 /**
  * react-grid-layout 이 칸마다 복제해 넣는 것(className · style · ref · 끌기 마우스 · 터치 핸들러 · 크기 손잡이 children)을 받아
@@ -20,6 +21,8 @@ interface WidgetCellProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onKeyDow
   list: Item[]
   /** 좁은 화면에서 고른 크기 — 넓은 화면 칸 판에서는 없다 */
   stack?: StackSize
+  /** 넓은 화면에서 칸이 아주 좁을 때 그릴 좁은 화면 모양 — 칸 자리 · 끌기는 넓은 판 그대로 */
+  look?: StackSize
   /** 편집 중 위에 얹을 크기 손잡이(StackBoard) */
   overlay?: ReactNode
   def: WidgetDef
@@ -37,7 +40,7 @@ interface WidgetCellProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onKeyDow
  * 위젯 하나 — 좁은 화면은 고른 크기(stack)의 칸 수만큼 차지한다(styles/widgets/stack.css 의 .stack-wrap).
  * 좁은 화면의 옮기기 · 키보드는 StackBoard 가 하고, 넓은 화면의 옮기기는 react-grid-layout 이 한다
  */
-export function WidgetCell({ c, index, list, stack, overlay, def, size, editing, ctx, decor, longPress, onKeyDown, onRemove, className = '', style, children, ref, ...grid }: WidgetCellProps) {
+export function WidgetCell({ c, index, list, stack, look, overlay, def, size, editing, ctx, decor, longPress, onKeyDown, onRemove, className = '', style, children, ref, ...grid }: WidgetCellProps) {
   const { t, f } = useI18n()
   const name = text(def.title, t)
   return (
@@ -80,7 +83,7 @@ export function WidgetCell({ c, index, list, stack, overlay, def, size, editing,
     >
       <div className="widget-body relative h-full">
         <div inert={editing} className="h-full">
-          {def.render({ ...ctx, size, stack })}
+          <WidgetBoundary name={name}>{def.render({ ...ctx, size, stack: stack ?? look })}</WidgetBoundary>
         </div>
         {/* 빼기는 다시 넣을 갤러리가 있을 때만(GALLERY) */}
         {editing && GALLERY && (

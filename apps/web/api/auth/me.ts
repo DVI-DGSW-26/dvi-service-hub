@@ -3,7 +3,7 @@
  *
  * sub 은 내부 식별자라 화면에 내보내지 않는다.
  * realm(employee 등)과 서비스별 역할은 링크 필터링에 필요해서 내려준다
- * — 허브는 부서 이름이 아니라 역할로 판단한다 (docs/service-hub.md §2).
+ * — 허브는 부서 이름이 아니라 역할로 판단한다 (규칙은 src/features/systems/lib/services.ts 의 Access).
  *
  * 세션이 끝났으면 401 이다. 화면은 /api/auth/refresh 로 한 번 늘려 보고 다시 묻는다 —
  * 갱신은 그 경로 하나에서만 한다 (lib/keycloak.ts). exp 는 화면이 끝나기 전에 늘리는 데 쓴다.

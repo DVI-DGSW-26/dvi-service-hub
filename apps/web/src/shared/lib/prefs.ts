@@ -34,6 +34,15 @@ export function readPref(key: string): string | null {
   try { return localStorage.getItem(key) } catch { return null }
 }
 
+/** 저장해 둔 JSON — 없거나 깨졌으면 null */
+export function readPrefJson(key: string): unknown {
+  try {
+    return JSON.parse(readPref(key) ?? 'null')
+  } catch {
+    return null
+  }
+}
+
 export function writePref(key: string, value: string | null) {
   try {
     if (value === null) localStorage.removeItem(key)

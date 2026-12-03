@@ -17,6 +17,7 @@
 // React 없이 값만 다룬다.
 
 import { bottom, collides } from 'react-grid-layout/core'
+import type { WidgetSize } from '../../../shared/widget/index.ts' // Node 테스트도 읽어 상대 경로
 import { COLS, GAP, MAX_PER_PAGE, ROWS } from './constants.ts'
 
 /** 위젯 하나의 자리 — i 는 위젯 type */
@@ -29,9 +30,8 @@ export interface Item {
 }
 export type Page = Item[]
 
-/** 그려진 크기 — 위젯이 내용을 얼마나 보여줄지 정한다. 칸이 이 크기(PX) 이상이면 그 크기로 그린다 */
-export type WidgetSize = 's' | 'm' | 'l' | 'xl'
-export const SIZES: WidgetSize[] = ['s', 'm', 'l', 'xl']
+/** 그려진 크기(WidgetSize) — 칸이 이 크기(PX) 이상이면 그 크기로 그린다 */
+const SIZES: WidgetSize[] = ['s', 'm', 'l', 'xl']
 export const PX: Record<WidgetSize, { w: number; h: number }> = {
   s: { w: 320, h: 220 },
   m: { w: 560, h: 220 },
@@ -302,22 +302,6 @@ export function grow(page: Page, i: string, dw: number, dh: number, min: { w: nu
   return place(page, { ...item, w, h }, false)
 }
 
-const isItem = (c: unknown): c is Item => {
-  const v = c as Item | null | undefined
-  return typeof v?.i === 'string' && [v.x, v.y, v.w, v.h].every((n) => Number.isInteger(n) && n >= 0) && v.w >= 1 && v.h >= 1 && v.x + v.w <= COLS && v.y + v.h <= ROWS
-}
-
-/** 저장해 둔 배치(페이지마다 위젯 자리). 모양이 하나라도 틀리거나 겹치면 null — 반쯤 살린 배치는 홈을 깨뜨린다 */
-export function parsePages(saved: unknown): Page[] | null {
-  return Array.isArray(saved) && saved.every((p) => Array.isArray(p) && p.every(isItem) && valid(p)) ? (saved as Page[]) : null
-}
-
-/** 12 × 6 칸으로 저장하던 배치를 지금 칸(24 × 12)으로 — 칸이 반으로 잘게 나뉘어 모두 두 배. 모양이 틀리면 null */
-export function fromHalf(saved: unknown): Page[] | null {
-  const pages = parsePages(saved)
-  return pages?.map((p) => p.map((c) => ({ i: c.i, x: c.x * 2, y: c.y * 2, w: c.w * 2, h: c.h * 2 }))) ?? null
-}
-
 /** 위젯 i 가 지금 자리에서 다른 위젯이나 판 끝에 닿기 전까지 넓힐 수 있는 칸 경계 — 왼쪽 x0 · 오른쪽 x1 · 위 y0 · 아래 y1(지금 높이 · 폭으로) */
 export function reach(page: Page, i: string): { x0: number; x1: number; y0: number; y1: number } {
   const c = page.find((x) => x.i === i)
@@ -331,69 +315,4 @@ export function reach(page: Page, i: string): { x0: number; x1: number; y0: numb
     y0: Math.max(0, ...col.filter((o) => o.y + o.h <= c.y).map((o) => o.y + o.h)),
     y1: Math.min(ROWS, ...col.filter((o) => o.y >= c.y + c.h).map((o) => o.y)),
   }
-}
-
-/** 기준선 — vertical 이면 세로선(x = at), 아니면 가로선(y = at). end 는 위젯의 끝 변(오른쪽 · 아래)인지. from ~ to 는 선이 걸치는 칸 */
-export interface Guide {
-  vertical: boolean
-  at: number
-  end: boolean
-  from: number
-  to: number
-}
-
-/** 위젯의 변 — 왼쪽 · 오른쪽 · 위 · 아래 */
-export type Side = 'l' | 'r' | 't' | 'b'
-
-/**
- * 위젯 i 의 sides 변 중 다른 위젯의 같은 쪽 변과 나란한 것마다 기준선(피그마처럼) — 왼쪽끼리 · 오른쪽끼리 · 위끼리 · 아래끼리.
- * sides 는 사람이 지금 맞추는 변만(크기 조절이면 잡은 변, 끌기면 움직인 쪽) — 네 변을 다 그으면 선이 너무 많다.
- * 판 끝에 붙은 변은 늘 나란하니 뺀다. 높이가 같은 이웃에 아래 변을 맞추면 아래 한 줄이 그어진다
- */
-export function guides(page: Page, i: string, sides: Side[]): Guide[] {
-  const c = page.find((x) => x.i === i)
-  if (!c) return []
-  const out: Guide[] = []
-  for (const vertical of [true, false]) {
-    const max = vertical ? COLS : ROWS
-    const edges = (o: Item): [number, boolean][] => (vertical ? [[o.x, false], [o.x + o.w, true]] : [[o.y, false], [o.y + o.h, true]])
-    for (const [at, end] of edges(c)) {
-      if (at === 0 || at === max || !sides.includes(vertical ? (end ? 'r' : 'l') : end ? 'b' : 't')) continue
-      const same = page.filter((o) => o !== c && edges(o).some(([a, e]) => a === at && e === end))
-      if (!same.length) continue
-      const across = [c, ...same].map((o) => (vertical ? [o.y, o.y + o.h] : [o.x, o.x + o.w]))
-      out.push({ vertical, at, end, from: Math.min(...across.map((r) => r[0])), to: Math.max(...across.map((r) => r[1])) })
-    }
-  }
-  return out
-}
-
-/** 예전 형식(페이지마다 줄 목록 — 줄 높이 h · 위젯 폭 w 가 3 × 3 칸 비율)을 칸 자리로. 모양이 틀리면 null */
-export function fromRows(saved: unknown): Page[] | null {
-  interface Row { h: number; items: { type: string; w: number }[] }
-  const ok = (n: unknown): n is number => typeof n === 'number' && n > 0 && Number.isFinite(n)
-  const isRow = (r: Row | null) => ok(r?.h) && Array.isArray(r.items) && r.items.length > 0 && r.items.every((c: Row['items'][number] | null) => typeof c?.type === 'string' && ok(c.w))
-  if (!Array.isArray(saved) || !saved.length) return null
-  const pages = (saved.every((p) => !Array.isArray(p)) ? [saved] : saved) as Row[][]
-  if (!pages.every((p) => Array.isArray(p) && p.every(isRow))) return null
-  const out = pages.map((rows) => {
-    const page: Page = []
-    let y = 0
-    for (const r of rows) {
-      const h = Math.max(1, Math.round((r.h * ROWS) / 3))
-      if (y + h > ROWS) break
-      let x = 0
-      for (const c of r.items) {
-        const w = Math.min(COLS - x, Math.max(1, Math.round((c.w * COLS) / 3)))
-        if (w < 1) break
-        page.push({ i: c.type, x, y, w, h })
-        x += w
-      }
-      y += h
-    }
-    return tidy(page)
-  })
-  // 판에 안 들어가 잘린 위젯은 새 페이지로
-  const lost = pages.flat().flatMap((r) => r.items).filter((c) => !out.flat().some((p) => p.i === c.type))
-  return lost.reduce<Page[]>((all, c) => placeOn(all, c.type, Math.max(0, all.length - 1), { w: COLS / 3, h: ROWS / 3 }) ?? placeOn(all, c.type, all.length, { w: COLS / 3, h: ROWS / 3 }) ?? all, out)
 }

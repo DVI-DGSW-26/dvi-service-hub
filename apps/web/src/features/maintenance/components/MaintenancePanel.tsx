@@ -34,6 +34,8 @@ export function MaintenancePanel({ size, className = '' }: { size?: StackSize; c
   const listed = size ? items.length : LISTED
   const hidden = items.length - listed
   const rows = useClipRows<HTMLUListElement>(true)
+  // 작게(2×2) — 칸에 다 들어가지 않는 줄(날짜 · 남은 수)은 숨긴다
+  const body = useClipRows<HTMLButtonElement>(size === 's')
   const detailModal = (
     <DetailModal
       items={items}
@@ -119,7 +121,7 @@ export function MaintenancePanel({ size, className = '' }: { size?: StackSize; c
         ) : error ? (
           <LoadError error={error} className="text-sm" />
         ) : first ? (
-          <button type="button" onClick={() => setDetail(0)} aria-haspopup="dialog" className={SMALL_BODY}>
+          <button ref={body} type="button" onClick={() => setDetail(0)} aria-haspopup="dialog" className={SMALL_BODY}>
             <Badge tone={MAINTENANCE_TONE[first.kind]}>{t.home.maintenance.kind[first.kind]}</Badge>
             <span className="mt-2 line-clamp-2 text-[15px] font-semibold break-keep dv:text-sm">{first.title}</span>
             <span className="mt-1 text-[13px] text-muted tabular-nums dv:text-xs">{shortDate(first.date, lang)}</span>

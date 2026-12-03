@@ -11,10 +11,10 @@ export const DESIGNS: Design[] = ['classic', 'dvision']
 const listeners = new Set<() => void>()
 
 /** 지금 화면에 입혀진 디자인 */
-export const currentDesign = (): Design => (document.documentElement.dataset.design === 'dvision' ? 'dvision' : 'classic')
+export const currentDesign = (): Design => (document.documentElement.dataset.design === 'classic' ? 'classic' : 'dvision')
 
-/** 저장된 디자인 — 고른 적 없으면 클래식 */
-export const savedDesign = (): Design => (readPref(KEYS.design) === 'dvision' ? 'dvision' : 'classic')
+/** 저장된 디자인 — 고른 적 없으면 디비전(2026-12-03 부터 기본) */
+export const savedDesign = (): Design => (readPref(KEYS.design) === 'classic' ? 'classic' : 'dvision')
 
 /** 화면에 입힌다(저장은 하지 않는다) */
 export function applyDesign(d: Design) {
@@ -22,10 +22,10 @@ export function applyDesign(d: Design) {
   listeners.forEach((l) => l())
 }
 
-/** 입히고 이 브라우저에 저장한다. 클래식은 기본값이라 지운다 */
+/** 입히고 이 브라우저에 저장한다. 디비전은 기본값이라 지운다 */
 export function setDesign(d: Design) {
   applyDesign(d)
-  writePref(KEYS.design, d === 'classic' ? null : d)
+  writePref(KEYS.design, d === 'dvision' ? null : d)
 }
 
 function subscribe(onChange: () => void) {
@@ -35,5 +35,5 @@ function subscribe(onChange: () => void) {
 
 /** 디자인이 바뀌면 다시 그린다 — 구조가 다른 컴포넌트를 고를 때만 쓴다. 색 · 모양 차이는 dv: 클래스로 */
 export function useDesign(): Design {
-  return useSyncExternalStore(subscribe, currentDesign, () => 'classic' as const)
+  return useSyncExternalStore(subscribe, currentDesign, () => 'dvision' as const)
 }

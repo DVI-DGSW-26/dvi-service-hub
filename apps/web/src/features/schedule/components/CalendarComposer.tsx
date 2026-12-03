@@ -4,9 +4,9 @@ import { addMonths, monthKey, monthOf, toIso } from '@/shared/lib'
 import { shortDate } from '@/shared/format'
 import { calendarQueries, useCreateCalendarEntry, useDeleteCalendarEntry } from '../api/queries'
 import { ENTRY_TONE } from '../lib/constants'
-import { entryRangeError } from '../lib/entries'
+import { entryRangeError, type CalendarMonth } from '../lib/entries'
 import type { CalendarEntryKind, CalendarEvent } from '@/shared/types'
-import { Badge, DatePicker, Field, Segmented, ComposeModal, DeletableItem, TextField, isHttpUrl, useComposeForm } from '@/shared/ui'
+import { Badge, DatePicker, Field, Segmented, ComposeModal, DeletableItem, LoadError, TextField, isHttpUrl, useComposeForm } from '@/shared/ui'
 
 const KINDS: CalendarEntryKind[] = ['EVENT', 'CONGRATS', 'CONDOLENCE']
 /** 서버 한도 (POST /calendar/manual) */
@@ -32,10 +32,13 @@ export function CalendarComposer({ open, onClose }: CalendarComposerProps) {
   const remove = useDeleteCalendarEntry()
 
   const month = monthOf(new Date())
-  const thisMonth = useQuery({ ...calendarQueries.month(monthKey(month)), enabled: open }).data ?? []
-  const nextMonth = useQuery({ ...calendarQueries.month(monthKey(addMonths(month, 1))), enabled: open }).data ?? []
+  // 목록만이 아니라 허브 쪽을 못 받았는지도 본다 — 못 받았는데 '올린 것 없음' 으로 보이면 이미 올린 것을 또 올린다
+  const whole = (m: CalendarMonth) => m
+  const thisMonth = useQuery({ ...calendarQueries.month(monthKey(month)), select: whole, enabled: open })
+  const nextMonth = useQuery({ ...calendarQueries.month(monthKey(addMonths(month, 1))), select: whole, enabled: open })
   // 두 달에 걸친 것은 양쪽에 다 오니 id 로 한 번만
-  const items = [...new Map([...thisMonth, ...nextMonth].filter((e) => e.source === 'hub').map((e) => [e.id, e])).values()]
+  const items = [...new Map([...(thisMonth.data?.events ?? []), ...(nextMonth.data?.events ?? [])].filter((e) => e.source === 'hub').map((e) => [e.id, e])).values()]
+  const hubError = [thisMonth, nextMonth].map((q) => (q.data?.failed?.source === 'hub' ? q.data.failed.error : q.error)).find(Boolean)
 
   const range = entryRangeError(form.date, form.end)
   const errors: Partial<Record<string, string>> = {
@@ -86,6 +89,8 @@ export function CalendarComposer({ open, onClose }: CalendarComposerProps) {
               </DeletableItem>
             ))}
           </ul>
+        ) : hubError ? (
+          <LoadError error={hubError} className="px-2 text-sm" />
         ) : (
           <p className="px-2 text-sm text-muted">{c.listEmpty}</p>
         )

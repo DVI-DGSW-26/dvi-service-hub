@@ -1,7 +1,10 @@
 # ADR 0003. 웹 · 모바일을 pnpm 모노레포로 — apps/web · apps/mobile · packages/core
 
-- 상태: 일부 되돌림 — 2026-11-20 apps/mobile · packages/core 를 지웠다. 웹 src 를 37347fd 로 맞춰 web 이 core 를 안 쓰게 됐고, 앱도 없어 쓰는 곳이 없다. 앱을 다시 만들 때 web 과 앱이 실제로 같이 쓰는 것만 새로 뺀다(지운 core 는 git 기록 · wip/mobile-login 에)
-- 날짜: 2026-11-19
+- 상태: 일부 되돌림 — 2026-11-20 packages/core 와 Expo 앱을 지웠다. 웹 src 를 37347fd 로 맞춰 web 이 core 를 안 쓰게 됐고, 앱도 없어 쓰는 곳이 없었다.
+  같은 날 `apps/mobile` 은 배포된 허브를 띄우는 Capacitor 껍데기로 다시 만들기로 했다(ADR 0007). 그래서 지금 이 문서에서 살아 있는 결정은
+  "apps/web · apps/mobile 두 앱을 pnpm 워크스페이스 하나로 묶는다" 뿐이다. 껍데기 앱은 웹 코드를 가져오지 않으므로 공용 패키지는 없다.
+  web 과 앱이 실제로 같이 쓰는 코드가 생기면 그때 `packages/` 를 새로 만든다(지운 core 는 git 기록과 wip/mobile-login 에 있다)
+- 날짜: 2026-11-19 (상태 고침 2026-12-02)
 - 관련: ADR 0002(기능 모듈), Expo 문서 [Work with monorepos](https://docs.expo.dev/guides/monorepos/)
 
 ## 맥락
@@ -37,14 +40,20 @@ packages/
 
 ## 결과
 
+아래는 2026-11-19 에 정한 그대로다. core 를 지운 뒤 달라진 점은 각 항목 끝에 '지금은' 으로 적었다.
+
 - **Vercel 프로젝트 설정의 Root Directory 를 `apps/web` 으로 바꿔야 한다**(대시보드에서, 코드로는 못 바꾼다). Edge 함수는
   Root Directory 아래 `api/` 에 있어야 하고, 설치는 Vercel 이 저장소 루트의 pnpm 워크스페이스를 알아보고 루트에서 한다.
   "Root Directory 밖 파일 포함"(기본 켜짐)이 꺼져 있으면 `packages/core` 를 못 읽는다.
+  지금은 `packages/core` 가 없어 이 설정에 기대는 코드는 없다. Root Directory 는 그대로 `apps/web` 이다.
 - switcher 를 사내 서버에 올리는 스크립트(`~/DVI-proxy/scripts/publish-switcher.sh`, 저장소 밖)가 저장소 루트에서
   `vite build -c vite.switcher.config.ts` 를 부른다면 `apps/web` 에서 부르도록 고쳐야 한다.
 - Edge 함수 `api/switcher/access.ts` 가 화면 코드 안쪽 파일을 바로 가져오던 예외(ADR 0002)가 사라졌다 — `@dvi/core/services` 를 쓴다.
   switcher 도 시스템 기능의 배럴 대신 core 를 바로 쓴다.
+  지금은 core 가 없어 예외가 되살아났다. `api/switcher/access.ts` 는 다시 `src/features/systems/lib/services` 를 바로 가져오고,
+  switcher 는 시스템 기능의 배럴을 쓴다. 규칙은 ADR 0002 의 4절을 따른다.
 - 웹 lint 는 구조와 무관한 기존 지적 315건이 남아 있다(ADR 0002). Phase 마다 이 수가 늘지 않는지 본다. core 는 0건이다.
+  지금은 2026-11-20 에 0건으로 만들었다(ADR 0002 의 결과 절). 검사는 push 전에 사람이 `pnpm check` 로 돌린다.
 
 ## 검토한 다른 길
 

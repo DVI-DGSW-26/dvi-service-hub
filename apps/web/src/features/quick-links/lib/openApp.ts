@@ -1,5 +1,5 @@
 import type { QuickLink } from '@/shared/types'
-import { KEYS, readPref, writePref } from '@/shared/lib'
+import { KEYS, readPrefJson, writePref } from '@/shared/lib'
 
 /** 앱이 열렸다고 보기까지 기다리는 시간. 앱 전환 · '앱 열기' 확인 창은 보통 이 안에 뜬다 */
 const WAIT_MS = 1200
@@ -59,12 +59,8 @@ export async function openLink(q: QuickLink, how: OpenWith) {
 
 /** '다시 묻지 않기'로 정한 답 — { 바로가기 id: 'web' | 'app' } */
 function saved(): Record<string, unknown> {
-  try {
-    const v: unknown = JSON.parse(readPref(KEYS.openWith) ?? '{}')
-    return v && typeof v === 'object' ? (v as Record<string, unknown>) : {}
-  } catch {
-    return {}
-  }
+  const v = readPrefJson(KEYS.openWith)
+  return v && typeof v === 'object' ? (v as Record<string, unknown>) : {}
 }
 
 export function savedChoice(id: string): OpenWith | undefined {

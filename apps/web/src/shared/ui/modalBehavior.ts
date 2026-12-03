@@ -3,7 +3,7 @@ import { project } from '@/shared/lib'
 import { EASE, PHONE } from '@/shared/constants'
 
 /** 끌어 내려 닫을 때 남은 거리를 내려가는 최대 시간 */
-export const SHEET_MS = 240
+const SHEET_MS = 240
 
 /**
  * 휴대폰 시트를 끌어 내려 닫기. 손잡이뿐 아니라 시트 어디서든 — 누른 곳이 맨 위까지 스크롤된 상태에서
@@ -141,10 +141,10 @@ export function useBackToClose(open: boolean, onClose: () => void) {
   }, [open, id])
 }
 
-export const SCROLL_KEYS: Record<string, number> = { ArrowDown: 1, PageDown: 1, End: 1, ' ': 1, ArrowUp: -1, PageUp: -1, Home: -1 }
+const SCROLL_KEYS: Record<string, number> = { ArrowDown: 1, PageDown: 1, End: 1, ' ': 1, ArrowUp: -1, PageUp: -1, Home: -1 }
 
 /** 누른 자리부터 모달 끝까지 올라가며, 이 방향으로 더 스크롤할 수 있는 상자가 있는지 */
-export function canScroll(target: EventTarget | null, root: HTMLElement, dir: number) {
+function canScroll(target: EventTarget | null, root: HTMLElement, dir: number) {
   for (let el = target as HTMLElement | null; el && el !== root; el = el.parentElement) {
     const { overflowY } = getComputedStyle(el)
     if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight) {

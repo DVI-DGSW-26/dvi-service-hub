@@ -3,25 +3,28 @@
 // axios 의 adapter(실제로 요청을 보내는 자리)만 바꿔 끼운다. 인터셉터 · 로그 · ApiError · TanStack Query 는
 // 실제와 똑같이 돈다 — 콘솔의 [api] 로그와 Query Devtools 로 그대로 들여다볼 수 있다.
 // main.tsx 가 mock 모드에서만 불러오므로 운영 빌드에는 들어가지 않는다.
+// 응답 data 에는 화면이 받는 타입을 satisfies 로 붙인다 — 화면 쪽 타입이 바뀌면 목업이 어긋난 채 남지 않고 typecheck 가 잡는다.
 //
 // 상황 바꾸기 — 주소에 ?mock= 을 붙인다 (쉼표로 여러 개):
 //   empty      목록이 모두 비었다
 //   error      조회가 실패한다 (일정 · 캘린더 502 FLOW_UNAVAILABLE, 소식 502 NEWS_UNAVAILABLE, 공지 · 점검 500)
 //   forbidden  조회가 403 이다 (재직자가 아닌 사람)
 //   slow       응답이 2.5초 걸린다
+//   partial    캘린더에서 플로우 일정만 502 — 경조사 · 행사는 오고, 캘린더에 못 받은 쪽 안내가 뜬다
+//   crash      소식 하나의 날짜가 빠져 온다 — 소식 위젯만 안내로 바뀌고 홈의 다른 위젯은 그대로인지 본다
 //   readonly   쓰기 롤이 없는 사람 — 공지 · 점검 작성 버튼이 안 보인다. 허브 관리자도 아니다(서비스 관리 버튼이 없고 /admin 은 403)
 //   예) http://localhost:5173/?mock=slow,empty#/
 
 import { AxiosError, AxiosHeaders, CanceledError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import { auth, hub, apiLog } from '@/shared/api'
-import type { CalendarEntry, CalendarEntryKind, CalendarEvent, Maintenance, MaintenanceInput, MaintenanceKind, NewsPage, Notice, NoticeInput, ScheduleDay, ScheduleItem } from '@/shared/types'
+import type { AccountCredentials, AccountProfile, AccountSession, CalendarEntry, CalendarEntryKind, CalendarEvent, Maintenance, Me, MaintenanceInput, MaintenanceKind, NewsPage, Notice, NoticeInput, ScheduleDay, ScheduleItem } from '@/shared/types'
 import { addDays, fromIso } from '@/shared/lib'
 import { flowEvents, seedCredentials, seedMaintenance, seedNews, seedNotices, today, type FlowEvent } from './data'
 import { mockMe } from './info'
 import { HttpError, bad, blank, done, ok, requireText, type Params, type Result } from './respond'
 import { findService, servicesRoute } from './services'
 
-type Scenario = 'empty' | 'error' | 'forbidden' | 'slow' | 'readonly'
+type Scenario = 'empty' | 'error' | 'forbidden' | 'slow' | 'readonly' | 'crash' | 'partial'
 const scenarios = new Set((new URLSearchParams(location.search).get('mock') ?? '').split(',').filter(Boolean) as Scenario[])
 
 // 새로 고침하면 처음 상태로 돌아간다
@@ -190,12 +193,12 @@ function hubRoute(method: string, path: string, params: Params, input: Record<st
   // 공지
   if (method === 'get' && path === '/notices') {
     const list = [...db.notices].sort((a, b) => byText(b.date, a.date) || Number(b.id) - Number(a.id))
-    return ok(empty ? [] : list, '공지 조회 성공')
+    return ok((empty ? [] : list) satisfies Notice[], '공지 조회 성공')
   }
   if (method === 'post' && path === '/notices') {
     const n = createNotice(input)
     db.notices.push(n)
-    return ok(n, '공지 등록 성공', 201)
+    return ok(n satisfies Notice, '공지 등록 성공', 201)
   }
   let m = /^\/notices\/([^/]+)$/.exec(path)
   if (method === 'delete' && m) {
@@ -213,12 +216,12 @@ function hubRoute(method: string, path: string, params: Params, input: Record<st
     const list = db.maintenance
       .filter((x) => x.date >= t)
       .sort((a, b) => byText(a.date, b.date) || byText(a.start ?? '', b.start ?? '') || Number(a.id) - Number(b.id))
-    return ok(empty ? [] : list, '점검 조회 성공')
+    return ok((empty ? [] : list) satisfies Maintenance[], '점검 조회 성공')
   }
   if (method === 'post' && path === '/maintenance') {
     const x = createMaintenance(input)
     db.maintenance.push(x)
-    return ok(x, '점검 등록 성공', 201)
+    return ok(x satisfies Maintenance, '점검 등록 성공', 201)
   }
   m = /^\/maintenance\/([^/]+)$/.exec(path)
   if (method === 'delete' && m) {
@@ -238,7 +241,7 @@ function hubRoute(method: string, path: string, params: Params, input: Record<st
     if (!validDate(from) || !validDate(to)) throw new HttpError(400, 'METHOD_ARGUMENT_TYPE_MISMATCH', '날짜 형식이 올바르지 않습니다.')
     if (from > to || addDays(from, 30) < to) throw new HttpError(400, 'INVALID_SCHEDULE_RANGE', '조회 범위는 31일 이하입니다.', 'to')
     const days = scheduleRange(from, to)
-    return ok(empty ? days.map((d) => ({ ...d, items: [] })) : days, '일정 조회 성공')
+    return ok((empty ? days.map((d) => ({ ...d, items: [] })) : days) satisfies ScheduleDay[], '일정 조회 성공')
   }
 
   // 캘린더
@@ -246,7 +249,8 @@ function hubRoute(method: string, path: string, params: Params, input: Record<st
     const month = String(params.month ?? '')
     if (!month) throw new HttpError(400, 'MISSING_REQUEST_PARAMETER', 'month 는 필수입니다.')
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new HttpError(400, 'INVALID_MONTH', 'month 형식이 올바르지 않습니다.', 'month')
-    return ok(empty ? [] : calendarMonth(month), '캘린더 조회 성공')
+    if (scenarios.has('partial')) throw new HttpError(502, 'FLOW_UNAVAILABLE', '플로우에 연결하지 못했습니다.')
+    return ok((empty ? [] : calendarMonth(month)) satisfies CalendarEvent[], '캘린더 조회 성공')
   }
   if (method === 'get' && path === '/calendar/manual') {
     const month = String(params.month ?? '')
@@ -254,13 +258,13 @@ function hubRoute(method: string, path: string, params: Params, input: Record<st
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new HttpError(400, 'INVALID_MONTH', 'month 형식이 올바르지 않습니다.', 'month')
     const inMonth = (e: CalendarEntry) => e.date.slice(0, 7) <= month && (e.end ?? e.date).slice(0, 7) >= month
     const list = db.calendarEntries.filter(inMonth).sort((a, b) => byText(a.date, b.date) || Number(a.id) - Number(b.id))
-    return ok(empty ? [] : list, '경조사·행사 조회 성공')
+    return ok((empty ? [] : list) satisfies CalendarEntry[], '경조사·행사 조회 성공')
   }
   if (method === 'post' && path === '/calendar/manual') {
     if (scenarios.has('readonly')) throw new HttpError(403, 'ACCESS_DENIED', '접근 권한이 없습니다.')
     const e = createCalendarEntry(input)
     db.calendarEntries.push(e)
-    return ok(e, '경조사·행사 등록 성공', 201)
+    return ok(e satisfies CalendarEntry, '경조사·행사 등록 성공', 201)
   }
   m = /^\/calendar\/manual\/([^/]+)$/.exec(path)
   if (method === 'delete' && m) {
@@ -283,32 +287,34 @@ function hubRoute(method: string, path: string, params: Params, input: Record<st
     const all = empty ? [] : [...db.news].sort((a, b) => byText(b.date, a.date) || byText(b.id, a.id))
     const at = Number(rawCursor)
     const page: NewsPage = { total: all.length, items: all.slice(at, at + limit) }
+    // 날짜가 빠진 소식 — 소식 위젯이 그리다 던진다
+    if (scenarios.has('crash') && page.items[0]) page.items[0] = { ...page.items[0], date: null as unknown as string }
     if (at + limit < all.length) page.nextCursor = String(at + limit)
-    return ok(page, '소식 조회 성공')
+    return ok(page satisfies NewsPage, '소식 조회 성공')
   }
 
   // 설정 › 내 정보의 부서 — empty 면 서버가 부서를 정하지 못한 경우(빈 객체)
   if (method === 'get' && path === '/account/profile') {
     if (scenarios.has('error')) throw new HttpError(502, 'ACCOUNT_UNAVAILABLE', '계정 서버에 연결하지 못했습니다.')
-    return ok(empty ? {} : { department: '기업부설연구소' }, '내 부서 조회 성공')
+    return ok((empty ? {} : { department: '기업부설연구소' }) satisfies AccountProfile, '내 부서 조회 성공')
   }
 
   // 설정 › 로그인 수단
   if (method === 'get' && path === '/account/credentials') {
     if (scenarios.has('error')) throw new HttpError(500, 'UNKNOWN', '서버 오류가 발생했습니다.')
     const c = db.credentials
-    return ok(empty ? { password: c.password, otp: [], passkeys: [] } : c, '로그인 수단 조회 성공')
+    return ok((empty ? { password: c.password, otp: [], passkeys: [] } : c) satisfies AccountCredentials, '로그인 수단 조회 성공')
   }
 
   // 설정 › 로그인한 기기 — 이 기기 · 사내 휴대폰 앱 · 기기 정보를 모르는 외부 접속
   if (method === 'get' && path === '/account/sessions') {
     if (scenarios.has('error')) throw new HttpError(502, 'ACCOUNT_UNAVAILABLE', '계정 서버에 연결하지 못했습니다.')
     const day = today()
-    return ok(empty ? [] : [
+    return ok((empty ? [] : [
       { id: 's-1', device: 'desktop', os: 'Windows', browser: 'Chrome', ip: '10.0.12.34', internal: true, startDate: day, startTime: '08:52', lastDate: day, lastTime: '15:20', current: true },
       { id: 's-2', device: 'mobile', os: 'Android', browser: 'Chrome', ip: '10.0.40.7', internal: true, startDate: day, startTime: '09:10', lastDate: day, lastTime: '13:05', current: false },
       { id: 's-3', device: 'desktop', ip: '211.234.1.2', internal: false, startDate: addDays(day, -2), startTime: '19:40', lastDate: addDays(day, -2), lastTime: '21:02', current: false },
-    ], '로그인한 기기 조회 성공')
+    ]) satisfies AccountSession[], '로그인한 기기 조회 성공')
   }
 
   throw new HttpError(404, 'NOT_FOUND', `목업에 없는 API 입니다: ${method.toUpperCase()} ${path}`)
@@ -318,7 +324,7 @@ function authRoute(method: string, path: string): Result {
   if (method === 'get' && path === '/me') {
     // 로그인 정보는 감싸지 않는다 (Vercel 함수)
     const me = scenarios.has('readonly') ? { ...mockMe, svc: { jagigo: ['user'] } } : mockMe
-    return { status: 200, body: me }
+    return { status: 200, body: me satisfies Me }
   }
   throw new HttpError(404, 'NOT_FOUND', `목업에 없는 API 입니다: ${method.toUpperCase()} /api/auth${path}`)
 }
@@ -362,5 +368,5 @@ export function installMockApi() {
   hub.defaults.adapter = adapterFor(hubRoute)
   auth.defaults.adapter = adapterFor(authRoute)
   const on = [...scenarios].join(', ') || '기본'
-  apiLog.hint(`목업 API 로 엽니다 (상황: ${on}). 주소에 ?mock=empty · error · forbidden · slow · readonly 를 붙여 바꿀 수 있습니다.`)
+  apiLog.hint(`목업 API 로 엽니다 (상황: ${on}). 주소에 ?mock=empty · error · forbidden · slow · readonly · crash · partial 를 붙여 바꿀 수 있습니다.`)
 }

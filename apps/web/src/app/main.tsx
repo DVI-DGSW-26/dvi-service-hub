@@ -3,6 +3,7 @@ import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { ErrorBoundary } from './ErrorScreen'
+import { hubReachable } from './hubReachable'
 import { I18nProvider } from '@/shared/i18n'
 import { applySavedPrefs } from '@/features/theme'
 import { keepSessionAlive, queryClient } from '@/shared/api'
@@ -28,8 +29,10 @@ if (import.meta.env.PROD && !import.meta.env.VITE_MOCK) keepSessionAlive()
 
 // 새 배포 뒤 첫 실행은 받아 둔 옛 껍데기로 떠서, 아직 안 연 지연 로딩 화면(지난 해시 파일)이 서버에 없어 못 연다 — 한 번 새로 고친다.
 // sw.js 가 새 index.html 을 아직 못 받았을 수 있어, 받아 둔 것을 비우고 서버 것으로 뜨게 한다. 10초 안에 또 나면 그냥 둔다(계속 새로 고치지 않게).
-// 첫 화면 파일(index.html 이 바로 부르는 것)을 못 받은 경우는 이 코드가 뜨기 전이라 index.html 의 스크립트가 같은 일을 한다 — reloadedAt 을 같이 쓴다
+// 첫 화면 파일(index.html 이 바로 부르는 것)을 못 받은 경우는 이 코드가 뜨기 전이라 index.html 의 인라인 스크립트가 맡는다 — reloadedAt 을 같이 쓴다
 window.addEventListener('vite:preloadError', (e) => {
+  // 오프라인이라 못 받은 것 — 파일이 서버에 없는 게 아니다. 비우고 새로 고치면 받아 둔 화면까지 잃어 아무것도 못 띄운다
+  if (!navigator.onLine) return
   try {
     if (Date.now() - Number(sessionStorage.getItem('reloadedAt') ?? 0) < 10_000) return
     sessionStorage.setItem('reloadedAt', String(Date.now()))
@@ -37,9 +40,14 @@ window.addEventListener('vite:preloadError', (e) => {
     return
   }
   e.preventDefault()
-  // 이 주소의 캐시는 public/sw.js 가 만든 것뿐이다 — 판마다 이름이 달라 모두 비운다
-  const clear = 'caches' in window ? caches.keys().then((names) => Promise.all(names.map((n) => caches.delete(n)))) : Promise.resolve()
-  void clear.finally(() => location.reload())
+  // onLine 이어도 서버에 닿지 못할 수 있다 — 그때 비우면 받아 둔 화면까지 잃는다. 닿을 때만 비우고 새로 고친다.
+  // 닿지 못하면 그대로 두어 그 화면만 오류 안내(ErrorBoundary)로 끝나고 받아 둔 것은 남는다
+  void hubReachable().then(async (ok) => {
+    if (!ok) return
+    // 이 주소의 캐시는 public/sw.js 가 만든 것뿐이다 — 판마다 이름이 달라 모두 비운다
+    if ('caches' in window) await caches.keys().then((names) => Promise.all(names.map((n) => caches.delete(n)))).catch(() => undefined)
+    location.reload()
+  })
 })
 
 // pnpm dev:mock · Vercel preview — 서버 없이 가짜 API 로 연다. production 빌드에서는 VITE_MOCK 이 false 라 이 import 가 통째로 빠진다

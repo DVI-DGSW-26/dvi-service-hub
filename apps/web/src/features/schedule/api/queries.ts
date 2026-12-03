@@ -2,14 +2,14 @@
 
 import { queryOptions } from '@tanstack/react-query'
 import { calendarApi, scheduleApi } from './schedule'
-import { mergeCalendar } from '../lib/entries'
+import { settleCalendar } from '../lib/entries'
 import { FLOW_STALE } from '@/shared/constants'
 import { addDays } from '@/shared/lib'
 import { alreadyGone, useWrite } from '@/shared/api'
 import type { CalendarEntryInput } from '@/shared/types'
 
 /** 오늘의 일정 창에서 넘겨 보는 지난 날 수 (오늘 포함 15일 — 서버 한도 31일) */
-export const SCHEDULE_PAST_DAYS = 14
+const SCHEDULE_PAST_DAYS = 14
 
 const scheduleKeys = {
   range: (from: string, to: string) => ['schedule', from, to] as const,
@@ -35,17 +35,20 @@ export const scheduleQueries = {
 
 export const calendarQueries = {
   /**
-   * 'YYYY-MM' 달 — 플로우 일정과 허브 경조사 · 행사를 함께 받아 합친다. 둘 중 하나라도 실패하면 달 전체를 못 받은 것으로 본다.
+   * 'YYYY-MM' 달 — 플로우 일정과 허브 경조사 · 행사를 함께 받아 합친다. 한쪽이 실패해도 다른 쪽은 보이고(settleCalendar),
+   * 둘 다 실패해야 달 전체를 못 받은 것으로 본다. 화면은 일정 목록(select)을, 못 받은 쪽이 궁금한 곳(작성 창)은 select 를 덮어 CalendarMonth 를 받는다.
    * 달을 넘겨도 앞서 받은 달은 캐시에서 바로 그린다
    */
   month: (month: string) =>
     queryOptions({
       queryKey: scheduleKeys.month(month),
       queryFn: async ({ signal }) => {
-        const [flow, entries] = await Promise.all([calendarApi.month(month, { signal }), calendarApi.manual(month, { signal })])
-        return mergeCalendar(flow, entries)
+        const [flow, entries] = await Promise.allSettled([calendarApi.month(month, { signal }), calendarApi.manual(month, { signal })])
+        return settleCalendar(flow, entries)
       },
-      staleTime: FLOW_STALE,
+      // 한쪽을 못 받은 달은 다음에 볼 때 바로 다시 받는다
+      staleTime: (q) => (q.state.data?.failed ? 0 : FLOW_STALE),
+      select: (m) => m.events,
     }),
 }
 

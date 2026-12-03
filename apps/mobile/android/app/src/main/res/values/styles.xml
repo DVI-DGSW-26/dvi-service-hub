@@ -13,10 +13,14 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- 창 바탕 = WebView 140 아래의 상태 표시줄 · 아래 바 바탕. Capacitor SystemBars 가 아이콘 색을 바꿀 때 이 색으로 되돌린다 —
+             허브가 칠하기 전(앱 오류 화면 www 등)에도 기본 회색 대신 허브의 바탕색(splash.xml, 다크는 values-night)이 보인다 -->
+        <item name="android:windowBackground">@color/splash_background</item>
     </style>
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
     </style>
 </resources>

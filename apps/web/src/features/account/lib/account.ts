@@ -30,7 +30,7 @@ export const ACCOUNT_URL =
 export type AccountAction = 'UPDATE_PASSWORD' | 'CONFIGURE_TOTP' | 'webauthn-register-passwordless' | `delete_credential:${string}`
 
 /** 결과는 돌아온 주소의 ?kc_action=&kc_action_status= 로 온다 (api/auth/callback.ts) */
-export type AccountActionStatus = 'success' | 'cancelled' | 'error'
+type AccountActionStatus = 'success' | 'cancelled' | 'error'
 
 export function accountActionUrl(action: AccountAction) {
   // 로그인 함수가 없다 — 다녀온 것처럼 결과만 붙여 다시 연다

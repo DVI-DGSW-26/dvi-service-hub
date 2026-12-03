@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import type { Guide } from '../lib/widgetLayout'
+import type { Guide } from '../lib/guides'
 
 /** 보고 있는 페이지의 기준선 판 — 끄는 동안 자주 바뀌어 React 로 다시 그리지 않고 직접 그린다 */
 export function useGuides() {

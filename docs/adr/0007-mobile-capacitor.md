@@ -39,7 +39,37 @@
 - 2026-11-20 확인: Keycloak 에 `https://dvi-service-hub.vercel.app/api/auth/callback` 을 등록한 뒤 앱 안에서 로그인 화면이 뜬다.
 - Google 로 로그인: WebView 안에서는 Google 이 막았다(`400 invalid_request`) — 그래서 Custom Tab 으로 옮겼다(위 결정).
   Custom Tab 에서는 패스키 · 보안 키도 Chrome 이 처리해, WebView WebAuthn 설정(`Passkeys`)과 Google 버튼 자동 누르기 막기(`SkipAutoGoogle`)는 지웠다.
-  `assetlinks.json` 요청도 필요 없다.
+  WebAuthn 때문에 `assetlinks.json` 을 둘 필요도 없다. 지금 있는 `assetlinks.json` 은 로그인 티켓을 받는 App Link 용이다(아래 약속 표).
+
+## 웹 ↔ 앱 약속 (2026-12-02 정리)
+
+웹과 앱은 따로 배포된다. 웹은 dev 에 올리면 바로 바뀌고, 앱은 새 APK 를 깔아야 바뀐다. 그래서 아래 이름 · 인자 · 주소는 한쪽만 바꾸면
+깔린 앱과 맞지 않게 된다. 바꿀 때는 옛 앱이 새 웹에서, 새 앱이 옛 웹에서 어떻게 되는지 먼저 본다.
+
+웹 쪽은 `apps/web/src/shared/lib/native.ts` 한 곳에서만 앱을 부른다. 웹 브라우저에는 `window.Capacitor` 가 없어 부르지 않는다(`inApp()`).
+
+### 웹이 부르는 앱 기능
+
+| 웹(`native.*`) | 앱 플러그인 · 메서드 | 인자 | 돌려주는 것 · 오류 | 앱 쪽 |
+| --- | --- | --- | --- | --- |
+| `hideSplash` | `SplashScreen.hide` | 없음 | 없음 | Capacitor 공식 플러그인 |
+| `appInfo` | `App.getInfo` | 없음 | `{ build }` — versionCode. 앱 업데이트 알림이 releases.json 과 견준다 | `@capacitor/app` |
+| `installApk` | `AppUpdate.install` | `{ url }` — 허브 주소의 APK 만 받는다 | 끝나면 앱이 다시 열린다. 오류 코드 `NO_PERMISSION`(설치 허용 꺼짐) · `CANCELLED`(확인 창에서 취소)는 웹이 조용히 넘기고, 코드 없는 실패는 '받지 못했어요' 를 보인다 | `AppUpdatePlugin.java` |
+| `setBarStyle` | `SystemBars.setStyle` | `{ style: 'DARK' \| 'LIGHT' }` | 없음. 창 바탕을 기본색으로 되돌리므로 바탕은 그 뒤에 칠한다 | Capacitor 8 코어 |
+| `setWindowBackground` | `HubTheme.setBackground` | `{ color: '#rrggbb' }` | 형식이 틀리면 거절 | `HubThemePlugin.java` |
+
+### 앱이 가로채거나 받는 주소
+
+| 주소 | 누가 · 언제 | 약속 | 양쪽 이름 |
+| --- | --- | --- | --- |
+| `/api/auth/login` | 앱이 WebView 의 이동을 가로채 Custom Tab 으로 연다 | 앱이 `app=<challenge>`(verifier 의 S256, 43자) · `link=1` 을 붙인다. 허브는 `link=1` 이면 App Link 로, 없으면 옛 앱 주소로 티켓을 보낸다 | `AppLogin.shouldOverrideLoad` · `api/auth/login.ts` |
+| `https://service-hub.dvi-ind.com/api/auth/return?ticket=` | 로그인을 마친 Custom Tab → 앱(App Link) | Android 가 `/.well-known/assetlinks.json` 의 패키지 이름 · 서명 지문으로 이 앱을 확인해야 앱이 받는다. 앱이 받지 못해 브라우저에 뜨면 허브가 앱으로 돌아가는 버튼을 보인다 | `AndroidManifest.xml`(autoVerify) · `lib/session.ts` 의 `APP_LINK` · `api/auth/return.ts` |
+| `com.dviind.servicehub://auth?ticket=` | 옛 앱 몫의 같은 길 | 다른 앱도 같은 이름을 걸 수 있어 새 앱은 쓰지 않는다. 옛 앱이 사라지면 서버와 매니페스트에서 함께 지운다(ADR 0008) | `lib/session.ts` 의 `APP_RETURN` |
+| `POST /api/auth/app` | 앱이 받은 티켓을 WebView 로 낸다 | 본문 `ticket=…&verifier=…`(form). 허브가 쿠키를 심고 원래 페이지로 보낸다. 티켓은 60초 | `AppLogin.handleOnNewIntent` · `api/auth/app.ts` |
+| 통합 로그아웃(end_session) | 앱이 가로채 Custom Tab 에서 마친다 | 앱이 `state=app-logout` 을 붙이고, 돌아온 허브(middleware)가 `/api/auth/return?logout=1` 로 앱에 돌려보낸다 | `AppLogin` 의 `LOGOUT_STATE` · `lib/session.ts` 의 `APP_LOGOUT_STATE` |
+| `intent://` 링크 | 빠른 바로가기의 플로우 · Gmail 앱 열기 | 앱이 Chrome 처럼 연다. 앱이 없으면 `browser_fallback_url`(https 만)로 | `IntentLinks.java` |
+
+서명 키를 바꾸면 `assetlinks.json` 의 지문도 같이 바꿔야 App Link 가 산다. 지문을 뽑는 법은 ADR 0008 에 있다.
 
 ## 공식 문서와 다른 점 (2026-11-26 확인)
 

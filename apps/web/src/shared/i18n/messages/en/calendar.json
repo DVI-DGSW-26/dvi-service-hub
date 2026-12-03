@@ -17,5 +17,6 @@
   "period": "{start} – {end}",
   "oneDay": "One day",
   "kind": { "EVENT": "Event", "CONGRATS": "Celebration", "CONDOLENCE": "Condolence" },
-  "open": "Open link"
+  "open": "Open link",
+  "partial": { "flow": "Couldn't load Flow events.", "hub": "Couldn't load company events." }
 }

@@ -1,13 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { hrefOf, type Page } from '@/shared/hooks'
-import { DRAG_START, EASE, VELOCITY_WINDOW } from '@/shared/constants'
+import { DRAG_START, EASE, FLING_SPEED, VELOCITY_WINDOW } from '@/shared/constants'
 import { motionOff, releaseSpeed, rubberband, type Trail } from '@/shared/lib'
 import { NAV_ITEMS } from '../lib/navItems'
 
 /** 화면 폭의 이만큼 넘게 밀고 놓으면 넘긴다 */
 const COMMIT = 0.3
-/** 이 빠르기(px/ms) 넘게 던지면 덜 밀어도 넘긴다 */
-const FLING = 0.4
 /** 옆이 위 · 아래보다 이만큼 커야 탭 넘기기로 본다 — 비스듬한 스크롤을 빼앗지 않게 */
 const SLOPE = 1.2
 
@@ -91,7 +89,7 @@ export function useSwipeTabs(page: Page, enabled: boolean) {
       if (done?.axis !== 'x' || !el) return
       const next = neighbor(done.dx)
       const v = releaseSpeed(done.trail, e.timeStamp, VELOCITY_WINDOW)
-      const flung = Math.abs(v) > FLING && Math.sign(v) === Math.sign(done.dx)
+      const flung = Math.abs(v) > FLING_SPEED && Math.sign(v) === Math.sign(done.dx)
       if (next && (Math.abs(done.dx) > innerWidth * COMMIT || flung)) {
         // 밀던 쪽으로 마저 내보낸 뒤 탭을 옮긴다. 그 자리에는 옆 화면(SwipePeek)이 이미 들어와 있어,
         // 새 화면은 들어오는 움직임 없이 그 자리에 바로 바꿔 놓는다(App 의 usePageIn 이 data-swiped 를 본다) — 두 번 들어오지 않게

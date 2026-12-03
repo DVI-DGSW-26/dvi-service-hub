@@ -16,12 +16,12 @@
  */
 import { REFRESH_COOKIE, readCookie } from '../../lib/session.js';
 import { configError, discover, htmlError, redirect, safePath, type OidcMetadata } from '../../lib/oidc.js';
-import { claimsOf, refreshTokens, sessionCookies } from '../../lib/keycloak.js';
+import { claimsOf, refreshTokens, sessionCookies, tooLarge } from '../../lib/keycloak.js';
 import { clip, log, requestId } from '../../lib/log.js';
 
 export const config = { runtime: 'edge' };
 
-type Outcome = { cookies: string[]; exp: number } | 'rejected' | 'missing' | 'unreachable';
+type Outcome = { cookies: string[]; exp: number } | 'rejected' | 'missing' | 'unreachable' | 'too_large';
 
 async function renew(req: Request, secret: string, issuer: string, clientId: string): Promise<Outcome> {
   const rid = requestId(req);
@@ -76,6 +76,8 @@ export default async function handler(req: Request): Promise<Response> {
       ? htmlError('통합 로그인에 연결하지 못했어요', '잠시 뒤 다시 시도해 주세요.', 502)
       : json({ error: '통합 로그인 서버에 연결하지 못했습니다.' }, 502);
   }
+  // 새 세션 쿠키가 한도를 넘는다 — 심어도 버려져 다시 여기로 와 끝없이 돈다. 한 번에 멈추고 안내한다
+  if (outcome === 'too_large') return page ? tooLarge() : json({ error: '로그인 정보가 너무 커서 세션을 늘리지 못했습니다.' }, 500);
   if (outcome === 'rejected' || outcome === 'missing') {
     // 쿠키는 지우지 않는다 — 같은 hub_rt 로 동시에 갱신하면(탭 복원 · middleware 와 화면) 진 쪽 응답이 늦게 와
     // 이긴 쪽이 방금 심은 새 쿠키를 지운다. 남은 hub_session 은 길어야 10분이고, 다음 로그인이 hub_rt 를 덮어쓴다

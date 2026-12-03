@@ -22,6 +22,7 @@ export type Who = 'user' | 'keycloak' | 'hub-server' | 'config' | 'request';
  */
 const HINTS = {
   'session.renew': '허브 세션(10분)이 없거나 끝나 페이지 이동을 세션 갱신(/api/auth/refresh)으로 보냈다(302) — 정상 흐름',
+  'session.too_large': '세션 쿠키가 브라우저 한도(4096 바이트)를 넘어 심지 않고 안내했다 — 그 사람의 역할(realm · client role) 수를 본다(bytes · roles)',
   'session.invalid': '로그인 쿠키의 서명이 맞지 않는다 — 깨지거나 조작된 쿠키, 또는 SESSION_SECRET 이 바뀌었다',
   'session.no_secret': 'SESSION_SECRET 환경변수가 없다 — 아무도 로그인할 수 없다',
   'refresh.ok': '세션을 늘리고 원래 페이지로 돌려보냈다(302)',
@@ -30,10 +31,11 @@ const HINTS = {
   'refresh.unreachable': 'Keycloak 에 닿지 못해 세션을 늘리지 못했다 — 세션은 지우지 않고 오류를 보인다',
   'refresh.no_claims': 'Keycloak 갱신 응답에 사용자(sub)가 든 토큰이 없다 — Keycloak 클라이언트 설정을 본다',
   'login.start': '통합 로그인(Keycloak)으로 보냈다(302) — app 이 있으면 휴대폰 앱이 Custom Tab 에서 시작한 로그인',
-  'login.ok': '로그인을 마쳤다 — 웹은 쿠키를 심어 원래 페이지로, 앱은 티켓을 앱 주소로 보냈다(302)',
+  'login.ok': '로그인을 마쳤다 — 웹은 쿠키를 심어 원래 페이지로, 앱은 티켓을 앱으로 보냈다(302, link 면 App Link · 아니면 옛 앱 주소)',
   'login.retry_expired': '오래 열어 둔 로그인 탭에서 돌아와 로그인을 한 번 다시 시작했다 — 정상',
   'login.app_ok': '앱이 낸 로그인 티켓으로 WebView 에 쿠키를 심었다(302)',
   'login.app_ticket_invalid': '앱 로그인 티켓이 깨졌거나 · 60초가 지났거나 · verifier 가 맞지 않는다',
+  'login.app_link_page': '앱으로 가는 App Link(로그인 · logout=true 면 앱의 로그아웃)가 앱을 열지 못해 브라우저에 떴다 — 앱으로 돌아가는 버튼을 보였다. 잦으면 assetlinks.json · 앱 서명을 본다',
   logout: '로그아웃 — 허브 쿠키를 지우고 통합 로그아웃으로 보냈다(302)',
   'auth.config_missing': '로그인에 필요한 환경변수(SESSION_SECRET · OIDC_*)가 없다',
   'auth.error_page': '로그인 오류 화면을 보였다 — who 가 keycloak 이면 통합 로그인이 거절, request 면 대개 오래 연 로그인 탭, config 면 우리 설정',

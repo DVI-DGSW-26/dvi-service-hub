@@ -4,8 +4,7 @@ import type { DecorKind, DecorPos } from '@/features/decor'
 import type { Access, Service } from '@/features/systems'
 import type { Messages } from '@/shared/i18n'
 import type { Me } from '@/shared/types'
-import type { StackSize } from '@/shared/widget'
-import type { WidgetSize } from './widgetLayout'
+import type { StackSize, WidgetSize } from '@/shared/widget'
 
 /** 위젯이 그릴 때 받는 것 — 홈 화면이 가진 것을 그대로 넘긴다 */
 export interface WidgetContext {
@@ -18,7 +17,7 @@ export interface WidgetContext {
   /** 인사 카드 배경 그림과 자리 — 위젯 편집의 꾸미기에서 고른 것, 없으면 기본 건물 그림 */
   hero?: { src: string; pos: DecorPos } | null
   size: WidgetSize
-  /** 좁은 화면에서 고른 크기 — 넓은 화면 칸 판에서는 없다(칸이 그려진 px 로 정하는 size 를 쓴다) */
+  /** 좁은 화면에서 고른 크기 — 넓은 화면 칸 판에서는 칸이 NARROW 보다 좁을 때만 's', 아니면 없다(칸이 그려진 px 로 정하는 size 를 쓴다) */
   stack?: StackSize
 }
 
