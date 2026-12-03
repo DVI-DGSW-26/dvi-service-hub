@@ -78,10 +78,11 @@ export function MonthGrid({ month, events, today, variant, selected, onSelect, c
         const sunday = date.getDay() === 0
         const name = [longToday(date, lang), items.length ? f(t.calendar.dayCount, { count: items.length }) : ''].filter(Boolean).join(', ')
 
+        // 이번 달이 아닌 날 — 클래식은 칸째 흐리게, 디비전은 흐리지 않고 fg-muted 글자로(흐리면 2.15:1 이라 날짜를 읽기 어렵다)
         const number = (
           <span
             className={`grid place-items-center rounded-full font-semibold tabular-nums ${full ? 'size-7 text-sm' : 'size-7 text-[13px] fit:size-6'} ${
-              isToday ? 'bg-accent-fill text-white' : sunday && own ? 'text-danger' : ''
+              isToday ? 'bg-accent-fill text-white' : sunday && own ? 'text-danger' : own ? '' : 'dv:text-fg-muted'
             }`}
           >
             {date.getDate()}
@@ -101,7 +102,7 @@ export function MonthGrid({ month, events, today, variant, selected, onSelect, c
               onClick={() => onSelect(iso)}
               aria-label={name}
               title={items.map((e) => title(e.title)).join('\n') || undefined}
-              className={`flex min-h-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl py-0.5 transition-colors hover:bg-subtle ${own ? '' : 'opacity-35'}`}
+              className={`flex min-h-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl py-0.5 transition-colors hover:bg-subtle ${own ? '' : 'opacity-35 dv:opacity-100'}`}
             >
               {number}
               {dots || <span className="h-1.5" aria-hidden="true" />}
@@ -118,7 +119,7 @@ export function MonthGrid({ month, events, today, variant, selected, onSelect, c
             aria-pressed={isSelected}
             className={`flex min-h-0 cursor-pointer flex-col gap-1 overflow-hidden border-t border-line p-1 text-left transition-colors sm:p-1.5 ${
               isSelected ? 'bg-accent-soft' : 'hover:bg-subtle'
-            } ${own ? '' : 'opacity-35'}`}
+            } ${own ? '' : 'opacity-35 dv:opacity-100'}`}
           >
             <span className="flex justify-center">{number}</span>
             {dots}
