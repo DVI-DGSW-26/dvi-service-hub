@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ACCENTS, applyAccent, applyGlass, applySystemBars, applyMotion, resolveMode, savedGlass, savedMotion, type Motion, type ThemeMode } from '../lib/theme'
+import { ACCENTS, applyAccent, applyGlass, applyGlassTint, applySystemBars, applyMotion, resolveMode, savedGlass, savedGlassTint, savedMotion, savedWallpaperPages, type GlassTint, type Motion, type ThemeMode } from '../lib/theme'
 import { KEYS, currentDesign, motionOff, readPref, setDesign as saveDesign, useDesign, writePref, type Design } from '@/shared/lib'
 
 /**
@@ -38,6 +38,8 @@ export function usePortalTheme() {
   const [accent, setAccentState] = useState(() => readPref(KEYS.accent) ?? ACCENTS[0].id)
   const [glass, setGlassState] = useState(savedGlass)
   const [motion, setMotionState] = useState(savedMotion)
+  const [glassTint, setGlassTintState] = useState(savedGlassTint)
+  const [wallpaperPages, setWallpaperPagesState] = useState(savedWallpaperPages)
   const design = useDesign()
 
   // '시스템'이면 OS 설정이 바뀔 때 따라간다
@@ -83,7 +85,18 @@ export function usePortalTheme() {
     setMotionState(m)
   }
 
-  return { mode, setMode, design, setDesign, accent, setAccent, glass, setGlass, motion, setMotion }
+  const setGlassTint = (v: GlassTint) => {
+    applyGlassTint(v)
+    writePref(KEYS.glassTint, v === 'default' ? null : v)
+    setGlassTintState(v)
+  }
+
+  const setWallpaperPages = (on: boolean) => {
+    writePref(KEYS.wallpaperPages, on ? null : 'off')
+    setWallpaperPagesState(on)
+  }
+
+  return { mode, setMode, design, setDesign, accent, setAccent, glass, setGlass, glassTint, setGlassTint, wallpaperPages, setWallpaperPages, motion, setMotion }
 }
 
 export type PortalTheme = ReturnType<typeof usePortalTheme>

@@ -47,6 +47,27 @@ export function applyGlass(on: boolean) {
   document.documentElement.dataset.glass = on ? 'on' : 'off'
 }
 
+/**
+ * 유리 투명도(설정 › 상세) — 유리 면(상단 바 · 사이드바 · 탭 바 · 시트 · 배경 위 패널) 뒤가 얼마나 비칠지.
+ * 기본은 값을 적지 않고 지금 모습 그대로다. 값은 styles/home.css 의 [data-glass-tint] 가 쓴다. 유리를 끄거나 디비전이면 쓰이지 않는다
+ */
+export type GlassTint = 'clear' | 'default' | 'solid'
+export const GLASS_TINTS: GlassTint[] = ['clear', 'default', 'solid']
+
+export const savedGlassTint = (): GlassTint => {
+  const v = readPref(KEYS.glassTint)
+  return GLASS_TINTS.includes(v as GlassTint) ? (v as GlassTint) : 'default'
+}
+
+export function applyGlassTint(t: GlassTint) {
+  const root = document.documentElement
+  if (t === 'default') delete root.dataset.glassTint
+  else root.dataset.glassTint = t
+}
+
+/** 홈 밖(업무시스템 · 사내정보 · 설정)에도 고른 배경을 흐리게 깔지 — 기본은 깐다(지금 모습) */
+export const savedWallpaperPages = () => readPref(KEYS.wallpaperPages) !== 'off'
+
 /** 애니메이션 정도 — 가볍게는 무거운 것(위젯 크기 · 메뉴 방울 필터 · 어두운 막 흐림)만 빼고, 끄기는 styles/base.css 가 transition · animation 을 모두 없앤다(JS 애니메이션은 motionOff() 를 본다) */
 export type Motion = 'full' | 'lite' | 'off'
 export const MOTIONS: Motion[] = ['full', 'lite', 'off']
@@ -87,5 +108,6 @@ export function applySavedPrefs() {
   applyDesign(savedDesign())
   applyAccent(readPref(KEYS.accent) ?? ACCENTS[0].id)
   applyGlass(savedGlass())
+  applyGlassTint(savedGlassTint())
   applyMotion(savedMotion())
 }

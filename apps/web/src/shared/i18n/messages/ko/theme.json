@@ -36,6 +36,19 @@
     }
   },
   "customize": "홈 배경 · 이미지 변경",
+  "detail": {
+    "open": "상세 설정",
+    "back": "뒤로",
+    "tint": {
+      "label": "유리 투명도",
+      "hint": "유리 면 뒤가 얼마나 비칠지 골라요",
+      "levels": { "clear": "비치게", "default": "기본", "solid": "또렷하게" }
+    },
+    "wallpaper": {
+      "label": "다른 화면에도 배경",
+      "hint": "업무시스템 · 사내정보 · 설정에 홈 배경을 흐리게 깔아요"
+    }
+  },
   "savedLocally": "설정은 이 브라우저에 저장돼요.",
   "savedOnDevice": "설정은 이 기기에 저장돼요."
 }

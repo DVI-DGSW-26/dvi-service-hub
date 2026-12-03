@@ -1,8 +1,8 @@
-import { Check, ChevronRight, Image, Monitor, Moon, Sun } from 'lucide-react'
-import { useId } from 'react'
+import { Check, ChevronLeft, ChevronRight, Image, Monitor, Moon, SlidersHorizontal, Sun } from 'lucide-react'
+import { useId, useState } from 'react'
 import type { PortalTheme } from '../hooks/usePortalTheme'
 import { LANGS, useI18n } from '@/shared/i18n'
-import { ACCENTS, MOTIONS, type ThemeMode } from '../lib/theme'
+import { ACCENTS, GLASS_TINTS, MOTIONS, type ThemeMode } from '../lib/theme'
 import { DESIGNS, inApp } from '@/shared/lib'
 import { Segmented } from '@/shared/ui'
 
@@ -12,11 +12,52 @@ const MODES: { value: ThemeMode; icon: typeof Sun }[] = [
   { value: 'system', icon: Monitor },
 ]
 
-/** 디자인(클래식 · 디비전) · 화면 모드 · 언어 · 강조 색 · 유리 효과 · 애니메이션 · 홈 배경 바로가기. 상단 바의 테마 메뉴와 설정 화면이 같이 쓴다. */
+/** 줄 버튼 — 다른 화면(상세 · 홈 배경)으로 넘어간다 */
+const ROW = 'flex w-full cursor-pointer items-center gap-2.5 rounded-xl dv:rounded-lg bg-subtle px-3.5 py-2.5 text-left text-sm font-semibold ring-1 ring-line transition-colors hover:bg-raised'
+/** 붙는 순간 한 번 초점 — 화면을 넘긴 뒤 키보드 · 화면낭독 위치를 새 화면 첫머리로 */
+const focusOnMount = (el: HTMLElement | null) => el?.focus()
+
+/**
+ * 디자인(클래식 · 디비전) · 화면 모드 · 언어 · 강조 색 · 유리 효과 · 애니메이션 · 상세 설정 · 홈 배경 바로가기. 상단 바의 테마 메뉴와 설정 화면이 같이 쓴다.
+ * 상세 설정은 같은 자리에서 화면을 바꿔 보여 준다(뒤로 버튼으로 돌아온다)
+ */
 export function ThemeSettings({ theme, onCustomize }: { theme: PortalTheme; onCustomize: () => void }) {
   const { t, lang, setLang } = useI18n()
+  const [detail, setDetail] = useState(false)
   const modes = MODES.map((m) => ({ ...m, label: t.theme.modes[m.value] }))
   const dvision = theme.design === 'dvision'
+  const saved = <p className="mt-3 text-[11px] text-muted dv:text-xs">{inApp() ? t.theme.savedOnDevice : t.theme.savedLocally}</p>
+
+  if (detail) {
+    const d = t.theme.detail
+    return (
+      <>
+        <button type="button" ref={focusOnMount} onClick={() => setDetail(false)} className="-mt-1 -ml-1.5 flex min-h-11 cursor-pointer items-center gap-1 rounded-lg pr-2 pl-0.5 text-sm font-semibold text-muted transition-colors hover:text-fg">
+          <ChevronLeft className="size-5" aria-hidden="true" />
+          {d.back}
+        </button>
+        <h3 className="mt-1 text-base font-bold dv:font-semibold">{d.open}</h3>
+        <div className="mt-4 space-y-5">
+          {/* 유리 면이 있을 때만 — 디비전은 불투명한 면, 유리를 끄면 단색이라 고를 것이 없다 */}
+          {!dvision && theme.glass && (
+            <div>
+              <span className="block text-sm font-semibold">{d.tint.label}</span>
+              <span className="mb-2 block text-xs text-muted">{d.tint.hint}</span>
+              <Segmented
+                label={d.tint.label}
+                value={theme.glassTint}
+                onChange={theme.setGlassTint}
+                options={GLASS_TINTS.map((v) => ({ value: v, label: d.tint.levels[v] }))}
+                className="w-full"
+              />
+            </div>
+          )}
+          <SwitchRow label={d.wallpaper.label} hint={d.wallpaper.hint} on={theme.wallpaperPages} onChange={theme.setWallpaperPages} />
+        </div>
+        {saved}
+      </>
+    )
+  }
 
   return (
     <>
@@ -75,17 +116,18 @@ export function ThemeSettings({ theme, onCustomize }: { theme: PortalTheme; onCu
           />
         </div>
       </div>
+      <button type="button" onClick={() => setDetail(true)} className={`mt-4 ${ROW}`}>
+        <SlidersHorizontal className="size-[18px] text-accent" aria-hidden="true" />
+        <span className="flex-1">{t.theme.detail.open}</span>
+        <ChevronRight className="size-4 text-muted" aria-hidden="true" />
+      </button>
       {/* 배경 · 인사 카드 그림은 홈 편집에서 바꾼다 — '모양 바꾸기'를 찾아 여기 온 사람도 길을 찾게 */}
-      <button
-        type="button"
-        onClick={onCustomize}
-        className="mt-4 flex w-full cursor-pointer items-center gap-2.5 rounded-xl dv:rounded-lg bg-subtle px-3.5 py-2.5 text-left text-sm font-semibold ring-1 ring-line transition-colors hover:bg-raised"
-      >
+      <button type="button" onClick={onCustomize} className={`mt-2 ${ROW}`}>
         <Image className="size-[18px] text-accent" aria-hidden="true" />
         <span className="flex-1">{t.theme.customize}</span>
         <ChevronRight className="size-4 text-muted" aria-hidden="true" />
       </button>
-      <p className="mt-3 text-[11px] text-muted dv:text-xs">{inApp() ? t.theme.savedOnDevice : t.theme.savedLocally}</p>
+      {saved}
     </>
   )
 }

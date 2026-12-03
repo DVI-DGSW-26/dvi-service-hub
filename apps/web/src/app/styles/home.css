@@ -54,6 +54,39 @@
   :root[data-theme='dark']:not([data-glass='off']):has(.wallpaper) {
     --glass-bg: oklch(0.21 0.008 var(--accent-h) / 0.8);
   }
+  /*
+   * 유리 투명도(설정 › 상세, theme/lib/theme.ts) — '비치게'는 뒤가 더 비치고, '또렷하게'는 거의 불투명해 글자가 또렷하다.
+   * 상단 바 · 탭 바 · 시트(chrome · strong)와 배경 위 패널(bg)만 바꾼다. 배경이 없을 때 패널은 단색 바탕 위라 그대로 둔다.
+   * 유리를 끄면(data-glass='off') 쓰지 않는다. 디비전은 유리 대신 불투명한 면이라 상관없다(dvision.css)
+   */
+  :root[data-glass-tint='clear']:not([data-glass='off']) {
+    --glass-bg-chrome: oklch(1 0 0 / 0.5);
+    --glass-bg-strong: oklch(1 0 0 / 0.72);
+  }
+  :root[data-glass-tint='clear']:not([data-glass='off']):has(.wallpaper) {
+    --glass-bg: oklch(1 0 0 / 0.6);
+  }
+  :root[data-glass-tint='solid']:not([data-glass='off']) {
+    --glass-bg-chrome: oklch(1 0 0 / 0.92);
+    --glass-bg-strong: oklch(1 0 0 / 0.96);
+  }
+  :root[data-glass-tint='solid']:not([data-glass='off']):has(.wallpaper) {
+    --glass-bg: oklch(1 0 0 / 0.94);
+  }
+  :root[data-theme='dark'][data-glass-tint='clear']:not([data-glass='off']) {
+    --glass-bg-chrome: oklch(0.21 0.008 var(--accent-h) / 0.5);
+    --glass-bg-strong: oklch(0.23 0.008 var(--accent-h) / 0.78);
+  }
+  :root[data-theme='dark'][data-glass-tint='clear']:not([data-glass='off']):has(.wallpaper) {
+    --glass-bg: oklch(0.21 0.008 var(--accent-h) / 0.6);
+  }
+  :root[data-theme='dark'][data-glass-tint='solid']:not([data-glass='off']) {
+    --glass-bg-chrome: oklch(0.21 0.008 var(--accent-h) / 0.92);
+    --glass-bg-strong: oklch(0.23 0.008 var(--accent-h) / 0.98);
+  }
+  :root[data-theme='dark'][data-glass-tint='solid']:not([data-glass='off']):has(.wallpaper) {
+    --glass-bg: oklch(0.21 0.008 var(--accent-h) / 0.94);
+  }
 
   /* 인사 카드: 옅은 하늘색에서 흰색으로 — 오른쪽 건물 그림이 배경에 녹아든다 */
   .hero {

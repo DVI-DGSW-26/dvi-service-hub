@@ -25,6 +25,19 @@
   "glass": { "label": "Glass effect", "hint": "Turn off for solid surfaces" },
   "motion": { "label": "Animations", "hint": "If things stutter, choose Light. It skips heavy motion like widget resizing.", "levels": { "full": "On", "lite": "Light", "off": "Off" } },
   "customize": "Background and images",
+  "detail": {
+    "open": "More settings",
+    "back": "Back",
+    "tint": {
+      "label": "Glass transparency",
+      "hint": "How much shows through glass surfaces",
+      "levels": { "clear": "Clearer", "default": "Default", "solid": "Solid" }
+    },
+    "wallpaper": {
+      "label": "Background on other pages",
+      "hint": "Shows your home background, blurred, on Systems, Company info and Settings"
+    }
+  },
   "savedLocally": "Settings are saved in this browser.",
   "savedOnDevice": "Settings are saved on this device."
 }
