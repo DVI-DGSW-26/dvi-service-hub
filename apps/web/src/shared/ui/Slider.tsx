@@ -17,8 +17,35 @@ interface SliderProps {
 }
 
 /**
+ * 끄는 동안 결과가 보이게 — 막대를 품은 면(시트 · 메뉴 · 카드)을 막대만 남기고 거의 투명하게 하고, 시트 뒤 덮개도 걷는다(styles/glass.css 의 [data-peek]).
+ * 휴대폰 제어 센터의 밝기 막대처럼 손을 떼면 돌아온다. 키보드로 조절할 때는 하지 않는다(누름으로만 시작)
+ */
+function peek(input: HTMLInputElement) {
+  const scope = input.closest<HTMLElement>('dialog, .popover-panel, .glass')
+  if (!scope) return
+  const root = document.documentElement
+  input.dataset.peekKeep = ''
+  scope.dataset.peek = 'on'
+  root.dataset.peek = ''
+  const end = () => {
+    removeEventListener('pointerup', end)
+    removeEventListener('pointercancel', end)
+    scope.dataset.peek = 'off'
+    delete root.dataset.peek
+    // 돌아오는 전환(200ms)이 끝난 뒤에 표시를 지운다 — 그새 다시 잡았으면 그대로 둔다
+    window.setTimeout(() => {
+      if (scope.dataset.peek !== 'off') return
+      delete scope.dataset.peek
+      delete input.dataset.peekKeep
+    }, 250)
+  }
+  addEventListener('pointerup', end)
+  addEventListener('pointercancel', end)
+}
+
+/**
  * 끌어서 값을 고르는 막대 — 네이티브 range 라 키보드 화살표 · Home · End 와 화면 낭독기 값 읽기가 그대로 된다.
- * 끄는 동안 onChange 가 계속 불려 바로 반영된다. 막대 칸 높이는 44px, 기본값 버튼은 이미 기본값이면 꺼진다
+ * 끄는 동안 onChange 가 계속 불려 바로 반영되고, 둘레가 비켜 뒤 화면이 보인다(peek). 막대 칸 높이는 44px, 기본값 버튼은 이미 기본값이면 꺼진다
  */
 export function Slider({ label, hint, value, onChange, defaultValue, valueText, ends, resetLabel, off }: SliderProps) {
   const id = useId()
@@ -50,6 +77,7 @@ export function Slider({ label, hint, value, onChange, defaultValue, valueText, 
         aria-describedby={`${id}-hint`}
         aria-valuetext={valueText}
         onChange={(e) => onChange(e.currentTarget.valueAsNumber)}
+        onPointerDown={(e) => peek(e.currentTarget)}
         className="block h-11 w-full cursor-pointer accent-(--color-accent-fill) disabled:cursor-default disabled:opacity-40 dv:accent-(--color-brand)"
       />
       <span className={`-mt-2 flex justify-between text-[11px] text-muted dv:text-xs ${off ? 'opacity-60' : ''}`} aria-hidden="true">
