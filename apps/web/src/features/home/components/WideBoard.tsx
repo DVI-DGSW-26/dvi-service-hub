@@ -232,16 +232,26 @@ export function WideBoard({ layout, pageCount, width, colW, rowH, editing, viewR
     const dx = p.clientX - g.x
     const dy = p.clientY - g.y
     const min = layout.minCells(item.i)
-    const room = reach(next, item.i)
     const cw = colW + GAP
     const rh = rowH + GAP
+    const axis = /handle-(\w+)/.exec(node.className)?.[1] ?? ''
+    // 손이 들어선 다음 칸까지 — 그 칸이 받아들여지면(이웃이 비킬 수 있으면) 변은 반 칸을 기다리지 않고 손을 따라간다.
+    // react-grid-layout 의 칸 수는 반 칸을 넘어야 바뀌어, 그 전까지 변이 칸 경계에 멈췄다 한 번에 뛰었다. 이웃은 그대로 반 칸에서 비킨다
+    const ahead = { ...item }
+    const [x0, x1] = [Math.max(0, Math.floor((g.left + dx) / cw)), Math.min(COLS, Math.ceil((g.left + g.width + dx + GAP) / cw))]
+    const [y0, y1] = [Math.max(0, Math.floor((g.top + dy) / rh)), Math.min(ROWS, Math.ceil((g.top + g.height + dy + GAP) / rh))]
+    if (axis.includes('e') && x1 > item.x + item.w) ahead.w = x1 - item.x
+    if (axis.includes('w') && x0 < item.x) [ahead.x, ahead.w] = [x0, item.x + item.w - x0]
+    if (axis.includes('s') && y1 > item.y + item.h) ahead.h = y1 - item.y
+    if (axis.includes('n') && y0 < item.y) [ahead.y, ahead.h] = [y0, item.y + item.h - y0]
+    const grows = ahead.w !== item.w || ahead.h !== item.h
+    const room = reach((grows ? place(a.base, ahead, false) : null) ?? next, item.i)
     // 닿은 끝 너머로는 고무줄처럼 조금만(틈의 절반까지)
     const rubber = (over: number) => Math.min(GAP / 2, over / 4)
     const upTo = (want: number, edge: number) => (want <= edge ? want : edge + rubber(want - edge))
     const downTo = (want: number, edge: number) => (want >= edge ? want : edge - rubber(edge - want))
     let [l, t, r, b] = [g.left, g.top, g.left + g.width, g.top + g.height]
-    // 손잡이 쪽 — n · e · s · w 와 모서리
-    const axis = /handle-(\w+)/.exec(node.className)?.[1] ?? ''
+    // 손잡이 쪽 — n · e · s · w 와 모서리(axis)
     if (axis.includes('e')) r = Math.max(l + span(min.w, colW), upTo(r + dx, room.x1 * cw - GAP))
     if (axis.includes('w')) l = Math.min(r - span(min.w, colW), downTo(l + dx, room.x0 * cw))
     if (axis.includes('s')) b = Math.max(t + span(min.h, rowH), upTo(b + dy, room.y1 * rh - GAP))

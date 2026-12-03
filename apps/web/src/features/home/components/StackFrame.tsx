@@ -28,6 +28,21 @@ interface StackFrameProps {
 export function StackFrame({ name, sizes, current, cell, onResize }: StackFrameProps) {
   const { t, f } = useI18n()
   const resizing = useRef<{ x: number; y: number; from: StackSize; to: StackSize } | null>(null)
+  const frame = useRef<HTMLDivElement>(null)
+  /** 끄는 변의 테두리를 손 위치까지 당긴다(px, 바깥이 +) — 크기는 반 칸마다 바뀌지만 테두리는 손을 놓치지 않는다. 끝 크기 너머로는 고무줄처럼 조금만 */
+  const pull = (side: Side, px: number | null) => {
+    const el = frame.current
+    if (!el) return
+    if (px === null) {
+      delete el.dataset.pulling
+      el.style.removeProperty(`--pull-${side}`)
+      return
+    }
+    const half = cell() / 2
+    const over = Math.max(0, Math.abs(px) - half)
+    el.dataset.pulling = ''
+    el.style.setProperty(`--pull-${side}`, `${Math.sign(px) * (Math.min(Math.abs(px), half) + over / 4)}px`)
+  }
   const widths = new Set(sizes.map((s) => STACK_CELLS[s][0]))
   const heights = new Set(sizes.map((s) => STACK_CELLS[s][1]))
   const sides = [...(heights.size > 1 ? (['t', 'b'] as const) : []), ...(widths.size > 1 ? (['l', 'r'] as const) : [])]
@@ -39,7 +54,7 @@ export function StackFrame({ name, sizes, current, cell, onResize }: StackFrameP
     return nearest(sizes, across ? clamp(w + n) : w, across ? h : clamp(h + n), across)
   }
   return (
-    <div className="stack-frame @container absolute -inset-1.5 z-10 animate-materialize rounded-[30px] border-2 border-accent dv:rounded-[1.125rem] dv:border-brand">
+    <div ref={frame} className="stack-frame @container absolute z-10 animate-materialize rounded-[30px] border-2 border-accent dv:rounded-[1.125rem] dv:border-brand">
       {sides.map((side) => (
         <button
           key={side}
@@ -59,9 +74,17 @@ export function StackFrame({ name, sizes, current, cell, onResize }: StackFrameP
               r.to = next
               onResize(next, side === 't')
             }
+            const k = side === 'l' || side === 'r' ? 0 : 1
+            pull(side, o - (STACK_CELLS[r.to][k] - STACK_CELLS[r.from][k]) * cell())
           }}
-          onPointerUp={() => (resizing.current = null)}
-          onPointerCancel={() => (resizing.current = null)}
+          onPointerUp={() => {
+            resizing.current = null
+            pull(side, null)
+          }}
+          onPointerCancel={() => {
+            resizing.current = null
+            pull(side, null)
+          }}
           // 키보드(Enter · Space)로 누르면 한 단계 — 오른쪽 · 아래는 늘리고 왼쪽 · 위는 줄인다. 손으로 누르기만 한 것(detail > 0)은 끄기의 일부라 그냥 둔다
           onClick={(e) => e.detail === 0 && onResize(by(side, side === 'r' || side === 'b' ? 1 : -1, current), side === 't')}
           className={`absolute grid size-11 touch-none place-items-center ${HANDLE[side]}`}
