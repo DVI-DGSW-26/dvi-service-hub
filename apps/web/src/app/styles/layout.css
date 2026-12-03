@@ -80,14 +80,17 @@
 
 /*
  * 디비전 디자인(styles/dvision.css)에서 셸이 다른 곳 — 클래식(data-design 이 dvision 이 아닐 때)에는 걸리지 않는다.
- * 옆 탭 미리 보기는 main 의 위 여백(디비전 p-4, md 이상 p-6)에서 시작한다
+ * 옆 탭 미리 보기는 main 의 위 여백(디비전 p-4, md 이상 p-6)에서 시작하고, 좌우도 같은 여백을 둔다 —
+ * 없으면 미리 보기가 실제 화면보다 32px 넓게 그려져, 손을 뗀 뒤 카드 폭 · 줄바꿈 · 한 줄 칸 수가 바뀌어 보였다
  */
 :root[data-design='dvision'] .swipe-peek {
   top: calc(var(--peek-top, 0px) + 1rem);
+  padding-inline: 1rem;
 }
 @media (min-width: 48rem) {
   :root[data-design='dvision'] .swipe-peek {
     top: calc(var(--peek-top, 0px) + 1.5rem);
+    padding-inline: 1.5rem;
   }
 }
 /* 휴대폰 아래 시트(PopoverPanel) — 모달 모서리 16px · 막 rgb(0 0 0 / 0.4), 다크 0.6 (PDF 7.8) */

@@ -147,7 +147,7 @@ function GalleryList({ layout, defs, onAdded, className = '' }: { layout: Widget
                     <GripVertical className={`size-4 flex-none ${room ? 'text-muted' : 'text-transparent'}`} aria-hidden="true" />
                     <div className="min-w-0 flex-1">
                       <span className="block truncate text-[15px] font-semibold dv:text-sm">{name}</span>
-                      <span className="mt-0.5 line-clamp-2 block text-[13px] text-muted dv:text-xs">{text(d.description, t)}</span>
+                      <span className="mt-0.5 line-clamp-2 text-[13px] text-muted dv:text-xs">{text(d.description, t)}</span>
                     </div>
                     {added ? (
                       <span className="flex flex-none items-center gap-1 px-1.5 text-[13px] font-semibold text-ok dv:text-xs dv:font-medium dv:text-success-fg">

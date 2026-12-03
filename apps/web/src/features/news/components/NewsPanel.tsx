@@ -123,8 +123,8 @@ export function NewsPanel({ size, className = '' }: { size?: StackSize; classNam
               <NewsThumb item={top} className={`w-full fit:aspect-auto fit:h-full transition-transform duration-300 group-hover:scale-[1.03] ${beside ? 'aspect-[16/10]' : size === 'l' ? 'aspect-[16/7]' : 'aspect-[2/1]'}`} />
             </span>
             <span className={`block min-w-0 fit:mt-0 ${beside ? '' : 'mt-3'}`}>
-              <span className={`block font-bold group-hover:text-accent dv:text-base dv:font-semibold [@container(max-height:130px)]:line-clamp-1 ${size ? 'line-clamp-2' : ''}`}>{title(top.title)}</span>
-              <span className={`mt-1 line-clamp-2 block text-sm/relaxed text-muted tall:line-clamp-3 dv:[@container(max-width:300px)_and_(min-height:221px)]:line-clamp-3 [@container(max-height:220px)]:line-clamp-1 [@container(max-height:130px)]:hidden! ${size ? 'max-sm:hidden' : ''}`}>
+              <span className="line-clamp-2 font-bold group-hover:text-accent dv:text-base dv:font-semibold [@container(max-height:130px)]:line-clamp-1">{title(top.title)}</span>
+              <span className={`mt-1 line-clamp-2 text-sm/relaxed text-muted tall:line-clamp-3 dv:[@container(max-width:300px)_and_(min-height:221px)]:line-clamp-3 [@container(max-height:220px)]:line-clamp-1 [@container(max-height:130px)]:hidden! ${size ? 'max-sm:hidden' : ''}`}>
                 {top.summary}
               </span>
               <span className="mt-1.5 block text-[13px] text-muted tabular-nums dv:text-xs">{formatDate(top.date, lang)}</span>

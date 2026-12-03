@@ -5,6 +5,8 @@ export function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, cl
   useEffect(() => {
     if (!open) return
     const onPointer = (e: PointerEvent) => {
+      // 테마를 겹쳐 넘기는 동안(usePortalTheme 의 switchTheme)은 누름이 전부 <html> 로 온다 — 바깥 누름이 아니다
+      if (document.documentElement.classList.contains('theme-fade')) return
       if (ref.current && !ref.current.contains(e.target as Node)) close()
     }
     const onKey = (e: KeyboardEvent) => {

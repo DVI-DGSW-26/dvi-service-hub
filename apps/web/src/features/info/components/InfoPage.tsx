@@ -70,7 +70,7 @@ export function InfoPage({ categoryId }: { categoryId?: string }) {
                     <NewsThumb item={n} className="aspect-[16/9] w-full transition-transform duration-300 group-hover:scale-[1.03]" />
                   </span>
                   <span className="mt-3 block text-[17px] font-bold group-hover:text-accent dv:text-base dv:font-semibold">{title(n.title)}</span>
-                  <span className="mt-1 line-clamp-2 block text-[15px]/relaxed text-muted dv:text-sm/relaxed">{n.summary}</span>
+                  <span className="mt-1 line-clamp-2 text-[15px]/relaxed text-muted dv:text-sm/relaxed">{n.summary}</span>
                   <span className="mt-1.5 block text-sm text-muted tabular-nums">{formatDate(n.date, lang)}</span>
                 </button>
               </li>
