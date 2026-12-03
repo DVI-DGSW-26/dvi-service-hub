@@ -152,7 +152,7 @@ export default function App() {
 
       {/* 위젯 편집 중에는(목업) 사이드바 자리에 위젯 갤러리가, 탭 바 자리에 편집 막대가 들어온다 */}
       {gallery ? (
-        <WidgetEditBar layout={widgets} defs={visible} />
+        <WidgetEditBar layout={widgets} defs={visible} picking={picking} />
       ) : (
         <SideNav page={route.page} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
       )}

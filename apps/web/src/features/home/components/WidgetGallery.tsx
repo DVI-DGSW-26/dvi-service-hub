@@ -10,6 +10,8 @@ import { galleryDrag, text, type WidgetDef } from '../lib/widgetDef'
 interface GalleryProps {
   layout: WidgetLayout
   defs: WidgetDef[]
+  /** 좁은 화면에서 위젯을 골랐는지 — 고른 동안 아래 막대는 숨는다(편집 탭 바와 같다). 남으면 고른 위젯 · 테두리를 덮는다 */
+  picking?: boolean
 }
 
 /** 차례로 아래에서 올라오는 순서 — 많아도 마지막이 너무 늦지 않게 끊는다 */
@@ -21,7 +23,7 @@ const rise = (i: number) => ({ '--i': Math.min(i, 8) }) as CSSProperties
  * 좁은 화면은 사이드바가 없어 아래쪽 편집 막대의 '위젯 추가'가 같은 목록을 시트로 연다. Esc 로 편집을 마치는 것은 App 이 한다.
  * 목업(GALLERY)에서만 쓴다.
  */
-export function WidgetEditBar({ layout, defs }: GalleryProps) {
+export function WidgetEditBar({ layout, defs, picking = false }: GalleryProps) {
   const { t, f } = useI18n()
   const [sheet, setSheet] = useState(false)
   const titleId = useId()
@@ -58,7 +60,7 @@ export function WidgetEditBar({ layout, defs }: GalleryProps) {
       </aside>
 
       {/* 좁은 화면 — 탭 바 자리는 편집 탭 바(EditTabBar)가 쓰니 그 위에 */}
-      <div className="glass-chrome fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-[22px] p-2 lg:hidden dv:rounded-xl dv:shadow-lg">
+      <div className={`glass-chrome fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-[22px] p-2 lg:hidden dv:rounded-xl dv:shadow-lg ${picking ? 'hidden' : ''}`}>
         <button
           type="button"
           onClick={() => setSheet(true)}
