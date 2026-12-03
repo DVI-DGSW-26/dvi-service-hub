@@ -1,10 +1,13 @@
 import { Check, ChevronLeft, ChevronRight, Image, Monitor, Moon, SlidersHorizontal, Sun } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useRef, useState, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import type { PortalTheme } from '../hooks/usePortalTheme'
 import { LANGS, useI18n } from '@/shared/i18n'
 import { ACCENTS, GLASS_TINTS, MOTIONS, type ThemeMode } from '../lib/theme'
-import { DESIGNS, inApp } from '@/shared/lib'
-import { Segmented } from '@/shared/ui'
+import { DESIGNS, inApp, motionOff } from '@/shared/lib'
+import { EASE, PHONE } from '@/shared/constants'
+import { useMedia } from '@/shared/hooks'
+import { DV_MODAL_HEAD, DV_MODAL_TITLE, Modal, Segmented } from '@/shared/ui'
 
 const MODES: { value: ThemeMode; icon: typeof Sun }[] = [
   { value: 'light', icon: Sun },
@@ -12,53 +15,86 @@ const MODES: { value: ThemeMode; icon: typeof Sun }[] = [
   { value: 'system', icon: Monitor },
 ]
 
-/** 줄 버튼 — 다른 화면(상세 · 홈 배경)으로 넘어간다 */
+/** 줄 버튼 — 상세 설정 · 홈 배경으로 간다 */
 const ROW = 'flex w-full cursor-pointer items-center gap-2.5 rounded-xl dv:rounded-lg bg-subtle px-3.5 py-2.5 text-left text-sm font-semibold ring-1 ring-line transition-colors hover:bg-raised'
-/** 붙는 순간 한 번 초점 — 화면을 넘긴 뒤 키보드 · 화면낭독 위치를 새 화면 첫머리로 */
-const focusOnMount = (el: HTMLElement | null) => el?.focus()
+/** 보기를 바꾸는 시간 — 들어오는 보기가 옆에서 살짝 밀려 오며 나타나고, 칸 높이도 같은 시간에 맞춘다 */
+const SWAP_MS = 260
+
+/** 설정이 저장되는 곳 안내 */
+function Saved() {
+  const { t } = useI18n()
+  return <p className="mt-3 text-[11px] text-muted dv:text-xs">{inApp() ? t.theme.savedOnDevice : t.theme.savedLocally}</p>
+}
 
 /**
  * 디자인(클래식 · 디비전) · 화면 모드 · 언어 · 강조 색 · 유리 효과 · 애니메이션 · 상세 설정 · 홈 배경 바로가기. 상단 바의 테마 메뉴와 설정 화면이 같이 쓴다.
- * 상세 설정은 같은 자리에서 화면을 바꿔 보여 준다(뒤로 버튼으로 돌아온다)
+ * 상세 설정은 휴대폰에서는 바텀시트(Modal)로 열고, 넓은 화면에서는 같은 칸 안에서 상세 설정 보기로 바꿔 보여 준다(뒤로 버튼으로 돌아온다)
  */
 export function ThemeSettings({ theme, onCustomize }: { theme: PortalTheme; onCustomize: () => void }) {
-  const { t, lang, setLang } = useI18n()
+  const d = useI18n().t.theme.detail
+  const phone = useMedia(PHONE)
   const [detail, setDetail] = useState(false)
-  const modes = MODES.map((m) => ({ ...m, label: t.theme.modes[m.value] }))
-  const dvision = theme.design === 'dvision'
-  const saved = <p className="mt-3 text-[11px] text-muted dv:text-xs">{inApp() ? t.theme.savedOnDevice : t.theme.savedLocally}</p>
+  const boxRef = useRef<HTMLDivElement>(null)
+  const rowRef = useRef<HTMLButtonElement>(null)
+  const backRef = useRef<HTMLButtonElement>(null)
+  const titleId = useId()
+  const items = <DetailItems theme={theme} />
 
-  if (detail) {
-    const d = t.theme.detail
-    return (
-      <>
-        <button type="button" ref={focusOnMount} onClick={() => setDetail(false)} className="-mt-1 -ml-1.5 flex min-h-11 cursor-pointer items-center gap-1 rounded-lg pr-2 pl-0.5 text-sm font-semibold text-muted transition-colors hover:text-fg">
-          <ChevronLeft className="size-5" aria-hidden="true" />
-          {d.back}
-        </button>
-        <h3 className="mt-1 text-base font-bold dv:font-semibold">{d.open}</h3>
-        <div className="mt-4 space-y-5">
-          {/* 유리 면이 있을 때만 — 디비전은 불투명한 면, 유리를 끄면 단색이라 고를 것이 없다 */}
-          {!dvision && theme.glass && (
-            <div>
-              <span className="block text-sm font-semibold">{d.tint.label}</span>
-              <span className="mb-2 block text-xs text-muted">{d.tint.hint}</span>
-              <Segmented
-                label={d.tint.label}
-                value={theme.glassTint}
-                onChange={theme.setGlassTint}
-                options={GLASS_TINTS.map((v) => ({ value: v, label: d.tint.levels[v] }))}
-                className="w-full"
-              />
-            </div>
-          )}
-          <SwitchRow label={d.wallpaper.label} hint={d.wallpaper.hint} on={theme.wallpaperPages} onChange={theme.setWallpaperPages} />
-        </div>
-        {saved}
-      </>
-    )
+  /** 넓은 화면 — 같은 칸 안에서 보기를 바꾼다. 칸 높이는 옛 높이에서 새 높이로 맞추고, 새 보기는 들어오는 쪽에서 살짝 밀려 오며 나타난다 */
+  const swap = (to: boolean) => {
+    const box = boxRef.current
+    const from = box?.offsetHeight ?? 0
+    flushSync(() => setDetail(to))
+    // 초점은 새 보기의 첫머리(뒤로 버튼)로, 돌아오면 누른 '상세 설정' 줄로. 칸이 줄어 그 자리가 화면 밖이면 브라우저가 스크롤해 보여 준다
+    ;(to ? backRef : rowRef).current?.focus()
+    if (!box || motionOff()) return
+    const opts = { duration: SWAP_MS, easing: EASE }
+    box.style.overflow = 'clip'
+    box.animate([{ height: `${from}px` }, { height: `${box.offsetHeight}px` }], opts).onfinish = () => box.style.removeProperty('overflow')
+    box.firstElementChild?.animate([{ opacity: 0, translate: `${to ? 16 : -16}px 0` }, { opacity: 1, translate: '0 0' }], opts)
   }
 
+  return (
+    <div ref={boxRef}>
+      {detail && !phone ? (
+        <div>
+          <button type="button" ref={backRef} onClick={() => swap(false)} className="-mt-1 -ml-1.5 flex min-h-11 cursor-pointer items-center gap-1 rounded-lg pr-2 pl-0.5 text-sm font-semibold text-muted transition-colors hover:text-fg">
+            <ChevronLeft className="size-5" aria-hidden="true" />
+            {d.back}
+          </button>
+          <h3 className="mt-1 mb-4 text-base font-bold dv:font-semibold">{d.open}</h3>
+          {items}
+          <Saved />
+        </div>
+      ) : (
+        <div>
+          <GeneralSettings theme={theme} onCustomize={onCustomize} rowRef={rowRef} onDetail={() => (phone ? setDetail(true) : swap(true))} />
+        </div>
+      )}
+
+      {/* 휴대폰 — 하위 화면 대신 바텀시트. 끌어 내리기 · 뒤로 가기로 닫히고, 닫으면 초점은 '상세 설정' 줄로 돌아온다(dialog) */}
+      {phone && (
+        <Modal open={detail} onClose={() => setDetail(false)} labelledBy={titleId} compact>
+          <div className={`p-6 pr-16 ${DV_MODAL_HEAD}`}>
+            <h2 id={titleId} className={`text-[22px]/[1.3] font-bold tracking-[-0.025em] ${DV_MODAL_TITLE}`}>
+              {d.open}
+            </h2>
+          </div>
+          <div className="px-6 pb-6">
+            {items}
+            <Saved />
+          </div>
+        </Modal>
+      )}
+    </div>
+  )
+}
+
+/** 일반 설정 보기 — 상세 설정 줄(rowRef)은 상세 보기에서 돌아올 때 초점을 받는다 */
+function GeneralSettings({ theme, onCustomize, rowRef, onDetail }: { theme: PortalTheme; onCustomize: () => void; rowRef: RefObject<HTMLButtonElement | null>; onDetail: () => void }) {
+  const { t, lang, setLang } = useI18n()
+  const modes = MODES.map((m) => ({ ...m, label: t.theme.modes[m.value] }))
+  const dvision = theme.design === 'dvision'
   return (
     <>
       <p className="mb-2 text-xs font-semibold text-muted dv:font-medium">{t.theme.design}</p>
@@ -116,7 +152,7 @@ export function ThemeSettings({ theme, onCustomize }: { theme: PortalTheme; onCu
           />
         </div>
       </div>
-      <button type="button" onClick={() => setDetail(true)} className={`mt-4 ${ROW}`}>
+      <button type="button" ref={rowRef} onClick={onDetail} className={`mt-4 ${ROW}`}>
         <SlidersHorizontal className="size-[18px] text-accent" aria-hidden="true" />
         <span className="flex-1">{t.theme.detail.open}</span>
         <ChevronRight className="size-4 text-muted" aria-hidden="true" />
@@ -127,8 +163,32 @@ export function ThemeSettings({ theme, onCustomize }: { theme: PortalTheme; onCu
         <span className="flex-1">{t.theme.customize}</span>
         <ChevronRight className="size-4 text-muted" aria-hidden="true" />
       </button>
-      {saved}
+      <Saved />
     </>
+  )
+}
+
+/** 상세 설정 항목 — 유리 투명도 · 다른 화면에도 배경. 넓은 화면의 상세 보기와 휴대폰 시트가 같이 쓴다 */
+function DetailItems({ theme }: { theme: PortalTheme }) {
+  const d = useI18n().t.theme.detail
+  return (
+    <div className="space-y-5">
+      {/* 유리 면이 있을 때만 — 디비전은 불투명한 면, 유리를 끄면 단색이라 고를 것이 없다 */}
+      {theme.design !== 'dvision' && theme.glass && (
+        <div>
+          <span className="block text-sm font-semibold">{d.tint.label}</span>
+          <span className="mb-2 block text-xs text-muted">{d.tint.hint}</span>
+          <Segmented
+            label={d.tint.label}
+            value={theme.glassTint}
+            onChange={theme.setGlassTint}
+            options={GLASS_TINTS.map((v) => ({ value: v, label: d.tint.levels[v] }))}
+            className="w-full"
+          />
+        </div>
+      )}
+      <SwitchRow label={d.wallpaper.label} hint={d.wallpaper.hint} on={theme.wallpaperPages} onChange={theme.setWallpaperPages} />
+    </div>
   )
 }
 
