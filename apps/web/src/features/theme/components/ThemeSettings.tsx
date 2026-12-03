@@ -3,7 +3,7 @@ import { useId, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import type { PortalTheme } from '../hooks/usePortalTheme'
 import { LANGS, useI18n } from '@/shared/i18n'
-import { ACCENTS, CARD_SEE_DEFAULT, GLASS_SEE_DEFAULT, MOTIONS, type ThemeMode } from '../lib/theme'
+import { ACCENTS, CARD_SEE_DEFAULT, GLASS_SEE_DEFAULT, MOTIONS, WALL_VEIL_DEFAULT, type ThemeMode } from '../lib/theme'
 import { DESIGNS, KEYS, inApp, motionOff, readPref } from '@/shared/lib'
 import { EASE, PHONE } from '@/shared/constants'
 import { useMedia } from '@/shared/hooks'
@@ -169,7 +169,7 @@ function GeneralSettings({ theme, onCustomize, rowRef, onDetail }: { theme: Port
 }
 
 /**
- * 상세 설정 항목 — 비침(클래식은 유리, 디비전은 배경 위 카드) · 다른 화면에도 배경. 넓은 화면의 상세 보기와 휴대폰 시트가 같이 쓴다.
+ * 상세 설정 항목 — 배경 선명도 · 비침(클래식은 유리, 디비전은 배경 위 카드) · 다른 화면에도 배경. 넓은 화면의 상세 보기와 휴대폰 시트가 같이 쓴다.
  * 쓸 수 없는 항목도 숨기지 않고 막대를 끈 채 이유를 보여 준다(배경이 없으면 배경 고르기로 가는 버튼)
  */
 function DetailItems({ theme, onCustomize }: { theme: PortalTheme; onCustomize: () => void }) {
@@ -187,6 +187,7 @@ function DetailItems({ theme, onCustomize }: { theme: PortalTheme; onCustomize: 
   const pct = (v: number) => `${v}%`
   return (
     <div className="space-y-5">
+      <Slider label={d.veil.label} hint={d.veil.hint} ends={d.veil.ends} value={theme.wallVeil} onChange={theme.setWallVeil} defaultValue={WALL_VEIL_DEFAULT} valueText={pct(theme.wallVeil)} resetLabel={d.reset} off={wallpaper ? undefined : pick} />
       {theme.design === 'dvision' ? (
         <Slider label={d.card.label} hint={d.card.hint} ends={d.card.ends} value={theme.cardSee} onChange={theme.setCardSee} defaultValue={CARD_SEE_DEFAULT} valueText={pct(theme.cardSee)} resetLabel={d.reset} off={wallpaper ? undefined : pick} />
       ) : (

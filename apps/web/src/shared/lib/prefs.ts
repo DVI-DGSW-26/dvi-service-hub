@@ -24,6 +24,8 @@ export const KEYS = {
   /** 홈 꾸미기 그림(data URL) — decor/hooks/useDecor.ts */
   wallpaper: 'portal-wallpaper',
   wallpaperPos: 'portal-wallpaper-pos',
+  /** 홈 배경 선명도(설정 › 상세, 0~100) — 기본(50)이면 적지 않는다 */
+  wallVeil: 'portal-wallpaper-veil',
   /** 홈 밖 화면에도 배경을 깔지(설정 › 상세) — 'off' 일 때만 적는다 */
   wallpaperPages: 'portal-wallpaper-pages',
   heroImage: 'portal-hero-image',

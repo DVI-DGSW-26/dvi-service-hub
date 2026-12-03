@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ACCENTS, CARD_SEE_DEFAULT, GLASS_SEE_DEFAULT, applyAccent, applyCardSee, applyGlass, applyGlassSee, applySystemBars, applyMotion, resolveMode, savedCardSee, savedGlass, savedGlassSee, savedMotion, savedWallpaperPages, type Motion, type ThemeMode } from '../lib/theme'
+import { ACCENTS, CARD_SEE_DEFAULT, GLASS_SEE_DEFAULT, WALL_VEIL_DEFAULT, applyAccent, applyCardSee, applyWallVeil, applyGlass, applyGlassSee, applySystemBars, applyMotion, resolveMode, savedCardSee, savedGlass, savedGlassSee, savedMotion, savedWallVeil, savedWallpaperPages, type Motion, type ThemeMode } from '../lib/theme'
 import { KEYS, currentDesign, motionOff, readPref, setDesign as saveDesign, useDesign, writePref, type Design } from '@/shared/lib'
 
 /**
@@ -40,6 +40,7 @@ export function usePortalTheme() {
   const [motion, setMotionState] = useState(savedMotion)
   const [glassSee, setGlassSeeState] = useState(savedGlassSee)
   const [cardSee, setCardSeeState] = useState(savedCardSee)
+  const [wallVeil, setWallVeilState] = useState(savedWallVeil)
   const [wallpaperPages, setWallpaperPagesState] = useState(savedWallpaperPages)
   const design = useDesign()
 
@@ -99,12 +100,18 @@ export function usePortalTheme() {
     setCardSeeState(v)
   }
 
+  const setWallVeil = (v: number) => {
+    applyWallVeil(v)
+    writePref(KEYS.wallVeil, v === WALL_VEIL_DEFAULT ? null : String(v))
+    setWallVeilState(v)
+  }
+
   const setWallpaperPages = (on: boolean) => {
     writePref(KEYS.wallpaperPages, on ? null : 'off')
     setWallpaperPagesState(on)
   }
 
-  return { mode, setMode, design, setDesign, accent, setAccent, glass, setGlass, glassSee, setGlassSee, cardSee, setCardSee, wallpaperPages, setWallpaperPages, motion, setMotion }
+  return { mode, setMode, design, setDesign, accent, setAccent, glass, setGlass, glassSee, setGlassSee, cardSee, setCardSee, wallVeil, setWallVeil, wallpaperPages, setWallpaperPages, motion, setMotion }
 }
 
 export type PortalTheme = ReturnType<typeof usePortalTheme>

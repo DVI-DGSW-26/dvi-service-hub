@@ -1,7 +1,7 @@
 // 테마 설정(화면 모드 · 강조색 · 유리 효과 · 애니메이션). 이 브라우저의 localStorage 에만 저장한다.
 
 import { KEYS, applyDesign, inApp, native, readPref, savedDesign } from '@/shared/lib'
-import { GLASS_LEGACY, glassSee, parseLevel } from './levels'
+import { GLASS_LEGACY, glassSee, parseLevel, wallVeil } from './levels'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 
@@ -68,6 +68,11 @@ export const CARD_SEE_DEFAULT = 0
 export const savedCardSee = () => parseLevel(readPref(KEYS.cardSee), CARD_SEE_DEFAULT)
 export const applyCardSee = (level: number) => setRootVar('--card-see', level === CARD_SEE_DEFAULT ? null : level / 100)
 
+/** 배경 선명도(설정 › 상세) — 0~100, 가운데 50이 지금 모습. 홈 배경을 덮는 바탕색 겹(--wall-veil)을 옅게 · 진하게 한다(styles/home.css) */
+export const WALL_VEIL_DEFAULT = 50
+export const savedWallVeil = () => parseLevel(readPref(KEYS.wallVeil), WALL_VEIL_DEFAULT)
+export const applyWallVeil = (level: number) => setRootVar('--wall-veil', level === WALL_VEIL_DEFAULT ? null : wallVeil(level))
+
 /** 홈 밖(업무시스템 · 사내정보 · 설정)에도 고른 배경을 흐리게 깔지 — 기본은 깐다(지금 모습) */
 export const savedWallpaperPages = () => readPref(KEYS.wallpaperPages) !== 'off'
 
@@ -113,5 +118,6 @@ export function applySavedPrefs() {
   applyGlass(savedGlass())
   applyGlassSee(savedGlassSee())
   applyCardSee(savedCardSee())
+  applyWallVeil(savedWallVeil())
   applyMotion(savedMotion())
 }

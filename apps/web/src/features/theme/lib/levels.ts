@@ -16,3 +16,11 @@ export const GLASS_LEGACY: Record<string, number> = { clear: 100, solid: 0 }
 /** 기본(50)에서 얼마나 옮겼는지 -1(가장 또렷하게) ~ 1(가장 비치게) */
 export const glassSee = (level: number) => (level - 50) / 50
 
+/**
+ * 홈 배경을 덮는 바탕색 겹의 진하기(0~1). 기본(50)은 지금 모습 0.55, 0 쪽은 0.85(흐리게), 100 쪽은 0.35(선명하게).
+ * 선명한 쪽 끝은 카드가 대비를 지키려고 불투명해지는 만큼만 연다(home.css)
+ */
+export function wallVeil(level: number) {
+  const t = glassSee(level)
+  return Math.round((t < 0 ? 0.55 - t * 0.3 : 0.55 - t * 0.2) * 1000) / 1000
+}

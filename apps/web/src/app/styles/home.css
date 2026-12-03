@@ -23,7 +23,8 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: color-mix(in oklch, var(--color-bg) 55%, transparent);
+    /* 덮개 진하기는 설정 › 상세의 배경 선명도(--wall-veil, 0.35~0.85). 옅을수록 카드 · 유리가 대비를 지키려고 불투명해진다(아래 유리 비침) */
+    background: color-mix(in oklch, var(--color-bg) calc(var(--wall-veil, 0.55) * 100%), transparent);
   }
   /*
    * 홈 밖(업무시스템 · 사내정보 · 설정) — 목록 · 글을 읽는 화면이라 색만 은은하게 남긴다. 그림을 한 번 흐려 둔 겹을 위에 얹고 투명도만 바꾼다

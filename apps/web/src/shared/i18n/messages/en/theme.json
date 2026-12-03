@@ -29,6 +29,11 @@
     "open": "More settings",
     "back": "Back",
     "reset": "Default",
+    "veil": {
+      "label": "Background clarity",
+      "hint": "How clearly your home background shows",
+      "ends": ["Faint", "Vivid"]
+    },
     "glass": {
       "label": "Glass see-through",
       "hint": "How much shows through glass surfaces",
