@@ -9,6 +9,7 @@ import { isMini, type StackSize } from '@/shared/widget'
 import { scheduleQueries } from '../api/queries'
 import { MiniPanel, PANEL_LINK, Panel, SMALL_BODY, SmallPanel, SourceTag, LoadError, Skeleton, SkeletonList } from '@/shared/ui'
 import { statusOf } from '../lib/status'
+import { todayRows } from '../lib/todayRows'
 import { NowGuide, ScheduleRow } from './ScheduleRow'
 
 // 첫 화면 번들에서 빼고 한가할 때 미리 받는다 — 처음 누를 때 받고 기다리느라 늦게 열렸다
@@ -39,10 +40,7 @@ export function TodayPanel({ size, className = '' }: { size?: StackSize; classNa
   const rows = useClipRows<HTMLOListElement>(true)
   // 작게(2×2) — 칸에 다 들어가지 않는 줄(전체 n건 등)은 숨긴다
   const body = useClipRows<HTMLButtonElement>(size === 's')
-  const firstOpen = items.findIndex((s) => statusOf(s, now) !== 'done')
-  const last = Math.max(0, items.length - visible)
-  const from = firstOpen < 0 ? last : Math.min(firstOpen, last)
-  const shown = items.slice(from, from + visible)
+  const shown = todayRows(items, (s) => statusOf(s, now), visible)
   const more = items.length > visible
   const listModal = modal.mounted && (
     <Suspense>
