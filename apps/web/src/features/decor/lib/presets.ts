@@ -1,4 +1,4 @@
-import type { DecorKind } from '../hooks/useDecor'
+export type DecorKind = 'wallpaper' | 'hero'
 
 /**
  * 기본 배경 — public/decor 의 {kind}-{id}.svg. 배경은 정사각형(어느 쪽으로 잘려도 빛이 가운데), 인사 카드는 빛 · 물결이 오른쪽(왼쪽은 글자).

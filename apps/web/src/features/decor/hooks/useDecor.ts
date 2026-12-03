@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { fitImage, KEYS, readPref, readPrefJson, writePref } from '@/shared/lib'
 import { CENTER, MAX_ZOOM, type DecorPos } from '../lib/wallpaper'
-import { knownImage } from '../lib/presets'
+import { knownImage, type DecorKind } from '../lib/presets'
 
-export type DecorKind = 'wallpaper' | 'hero'
+export type { DecorKind }
 export type { DecorPos }
 
 /** 긴 변 최대 px — 배경은 화면을 덮고, 인사 카드 그림은 카드를 덮는다 */
