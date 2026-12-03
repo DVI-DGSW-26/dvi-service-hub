@@ -1,0 +1,22 @@
+// 플랫폼을 모르는 공유 코어 — 웹 · 휴대폰 앱(React Native) · 데스크톱이 함께 쓴다.
+// lib 에 DOM 을 넣지 않는다: window · document · localStorage 를 쓰면 여기서 걸린다.
+// AbortSignal · URL · console 같은 전역은 Node 타입에서 빌린다 — React Native 에도 있는 것들이다.
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    // node --test 가 .ts 를 바로 읽는다 — 확장자까지 적는다
+    "allowImportingTsExtensions": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
+  },
+  "include": ["src"]
+}

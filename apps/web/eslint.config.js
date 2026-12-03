@@ -64,6 +64,16 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
     extends: [reactHooks.configs.flat['recommended-latest'], reactRefresh.configs.vite, jsxA11y.flatConfigs.recommended],
   },
+  // Vercel Edge 함수(api · lib · middleware)는 워크스페이스 패키지를 묶지 못한다(941244d) — @dvi/core 를 가져오지 않는다.
+  // api/switcher 가 읽는 systems/lib/services.ts 도 같다: 코어에서는 타입만(import type — 번들에서 지워진다)
+  {
+    files: ['api/**/*.ts', 'lib/**/*.ts', 'middleware.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['@dvi/*'], message: 'Edge 함수는 워크스페이스 패키지를 묶지 못한다 (941244d)' }] }] },
+  },
+  {
+    files: ['src/features/systems/lib/services.ts'],
+    rules: { '@typescript-eslint/no-restricted-imports': ['error', { patterns: [{ group: ['@dvi/*'], allowTypeImports: true, message: 'api/switcher(Edge)가 읽는 파일 — 코어에서는 타입만' }] }] },
+  },
   // 크기 · 한 가지 일
   {
     files: ['**/*.{ts,tsx}'],
