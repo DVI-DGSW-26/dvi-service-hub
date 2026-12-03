@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { useI18n } from '@/shared/i18n'
 import { eventsOn, inMonth, monthWeeks, toIso, weekdayNames, type Month } from '@/shared/lib'
 import { longToday, useTitle } from '@/shared/format'
@@ -67,7 +68,7 @@ export function MonthGrid({ month, events, today, variant, selected, onSelect, c
   return (
     <div
       className={`grid grid-cols-7 ${full ? '' : 'gap-y-0.5'} ${className}`}
-      style={{ gridTemplateRows: `repeat(${weeks.length}, minmax(0, 1fr))` }}
+      style={{ gridTemplateRows: `repeat(${weeks.length}, minmax(0, 1fr))`, '--weeks': weeks.length } as CSSProperties}
     >
       {weeks.flat().map((date) => {
         const iso = toIso(date)
@@ -79,9 +80,10 @@ export function MonthGrid({ month, events, today, variant, selected, onSelect, c
         const name = [longToday(date, lang), items.length ? f(t.calendar.dayCount, { count: items.length }) : ''].filter(Boolean).join(', ')
 
         // 이번 달이 아닌 날 — 클래식은 칸째 흐리게, 디비전은 흐리지 않고 fg-muted 글자로(흐리면 2.15:1 이라 날짜를 읽기 어렵다)
+        // 홈 카드의 날짜 동그라미는 줄 높이(달력 높이 100cqh ÷ 주 수)에서 점 자리(0.5rem)를 뺀 만큼까지 줄어든다 — 휴대폰 크게(4×4)는 줄이 낮아 찌그러졌다
         const number = (
           <span
-            className={`grid place-items-center rounded-full font-semibold tabular-nums ${full ? 'size-7 text-sm' : 'size-7 text-[13px] fit:size-6'} ${
+            className={`grid place-items-center rounded-full font-semibold tabular-nums ${full ? 'size-7 text-sm' : 'size-[min(1.75rem,calc(100cqh/var(--weeks)-0.5rem))] flex-none text-[13px] fit:size-6'} ${
               isToday ? 'bg-accent-fill text-white' : sunday && own ? 'text-danger' : own ? '' : 'dv:text-fg-muted'
             }`}
           >
@@ -117,7 +119,7 @@ export function MonthGrid({ month, events, today, variant, selected, onSelect, c
             onClick={() => onSelect(iso)}
             aria-label={name}
             aria-pressed={isSelected}
-            className={`flex min-h-0 cursor-pointer flex-col gap-1 overflow-hidden border-t border-line p-1 text-left transition-colors sm:p-1.5 ${
+            className={`flex min-h-0 cursor-pointer flex-col gap-1 overflow-hidden border-t border-line p-1 text-left transition-colors max-sm:gap-0.5 max-sm:py-0.5 sm:p-1.5 ${
               isSelected ? 'bg-accent-soft' : 'hover:bg-subtle'
             } ${own ? '' : 'opacity-35 dv:opacity-100'}`}
           >

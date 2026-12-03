@@ -168,14 +168,16 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
       icon={CalendarHeart}
       meta={
         <>
-          {/* 좁은 화면 보통(4×3)은 이번 주만 보여 주고 날짜는 옆 '오늘' 표시에 있다 — 좁은 칸에서는 월을 빼 제목 줄이 세 줄로 늘어 다가오는 일정을 밀어내지 않게 */}
-          <span className={size === 'm' ? 'contents @max-[24rem]:hidden' : 'contents'}>
+          {/* 좁은 화면 보통(4×3) · 크게(4×4)는 날짜가 옆 '오늘' 표시에 있다 — 좁은 칸에서는 월을 빼 제목 줄이 두세 줄로 늘어 달력 · 다가오는 일정을 밀어내지 않게 */}
+          <span className={size === 'm' || size === 'l' ? 'contents @max-[24rem]:hidden' : 'contents'}>
             <CountTag>{monthTitle(month, locale)}</CountTag>
           </span>
-          {/* 오늘 — 달력 칸의 파란 테두리와 같은 날 */}
-          <SourceTag>
-            {t.calendar.today} {shortDate(today, lang)}
-          </SourceTag>
+          {/* 오늘 — 달력 칸의 파란 테두리와 같은 날. 폭 360px 휴대폰의 크게(4×4)는 빼서 제목 줄을 한 줄로 — 오늘은 달력에 동그라미로 있다 */}
+          <span className={size === 'l' ? 'contents @max-[21rem]:hidden' : 'contents'}>
+            <SourceTag>
+              {t.calendar.today} {shortDate(today, lang)}
+            </SourceTag>
+          </span>
         </>
       }
       toolbar={
@@ -192,13 +194,14 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
           </button>
         </div>
       }
-      className={`fit:overflow-hidden ${size === 'm' ? '@container' : ''} ${className}`}
+      className={`fit:overflow-hidden ${size === 'm' || size === 'l' ? '@container' : ''} ${className}`}
     >
       {error ? (
         <LoadError error={error} />
       ) : (
         // 넓은 화면 칸 판은 본문 높이(@container)가 낮으면 달력 한 달 대신 이번 주 한 줄 — 여섯 주가 들어가지 않아 날짜가 겹친다
-        <div className={`flex min-h-0 flex-1 flex-col ${size ? '' : '[container-type:size]'}`}>
+        // 좁은 화면 크게(4×4)도 같다 — 휴대폰 폭에서는 본문이 낮아 날짜 칸을 줄인다(MonthGrid)
+        <div className={`flex min-h-0 flex-1 flex-col ${size && size !== 'l' ? '' : '[container-type:size]'}`}>
           <WeekdayRow className="mb-1 [@container(max-width:240px)]:text-[11px]" />
           {loading ? (
             <Skeleton className={`h-56 fit:h-auto fit:flex-1 ${size ? 'h-auto flex-1' : ''}`} />
@@ -206,14 +209,14 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
             <WeekStrip events={events} now={now} today={today} onSelect={openAt} />
           ) : (
             <>
-              <MonthGrid month={month} events={events} today={today} variant="compact" onSelect={openAt} className={`fit:min-h-0 fit:flex-1 ${size ? 'min-h-0 flex-1' : SHORT_HIDE}`} />
+              <MonthGrid month={month} events={events} today={today} variant="compact" onSelect={openAt} className={`fit:min-h-0 fit:flex-1 ${size ? 'min-h-0 flex-1 [container-type:size]' : SHORT_HIDE}`} />
               {!size && <WeekStrip events={events} now={now} today={today} onSelect={openAt} className={`hidden ${SHORT_SHOW}`} />}
             </>
           )}
           {size === 'm' ? (
             <div className="mt-2 flex min-h-0 flex-1 flex-col border-t border-line pt-2">{loading ? <Skeleton className="h-5 w-2/3" /> : upcoming}</div>
           ) : (
-            <div className="mt-3 flex min-w-0 items-center gap-2.5 border-t border-line pt-3 fit:mt-2 fit:pt-2 [@container(max-height:185px)]:mt-1 [@container(max-height:185px)]:pt-1.5">
+            <div className="mt-3 flex min-w-0 items-center gap-2.5 border-t border-line pt-3 fit:mt-2 fit:pt-2 [@container(max-height:185px)]:mt-1 [@container(max-height:185px)]:pt-1.5 max-sm:[@container(max-height:240px)]:mt-1.5 max-sm:[@container(max-height:240px)]:pt-1.5">
               {loading ? (
                 <Skeleton className="h-5 w-2/3" />
               ) : next ? (
