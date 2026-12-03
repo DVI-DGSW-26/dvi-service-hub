@@ -150,7 +150,8 @@ function Created({ credential }: { credential: Credential }) {
   const { t, lang } = useI18n()
   return (
     <p className="mt-1 text-sm text-muted">
-      <span className="mr-2 font-semibold">{t.account.signIn.created}</span>
+      {/* 사이에 띄어쓰기를 둔다 — 여백(mr)만 두면 'Added' 와 날짜가 한 낱말이 되어 낱말 가운데서 꺾였다(Septembe / r) */}
+      <span className="mr-1 font-semibold">{t.account.signIn.created}</span>{' '}
       {dateTime(credential.createdDate, credential.createdTime, lang)}
     </p>
   )

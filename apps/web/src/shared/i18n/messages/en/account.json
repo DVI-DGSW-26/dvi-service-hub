@@ -16,7 +16,7 @@
   "signIn": {
     "title": "Sign-in methods",
     "description": "Manage how you sign in. Changes open the company sign-in page and bring you back here.",
-    "manage": "Manage in company sign-in",
+    "manage": "Manage",
     "basic": "Basic authentication",
     "secondFactor": "Two-factor authentication",
     "created": "Added",

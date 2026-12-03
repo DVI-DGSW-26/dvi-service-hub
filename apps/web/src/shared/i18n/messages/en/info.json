@@ -4,7 +4,7 @@
   "news": "Company news",
   "moreNews": { "one": "Show {count} more ({left} left)", "other": "Show {count} more ({left} left)" },
   "org": {
-    "open": "Organization chart",
+    "open": "View chart",
     "eyebrow": "Organization chart",
     "title": "Organization chart",
     "summary": "{teams} teams · {units} units under the CEO",
