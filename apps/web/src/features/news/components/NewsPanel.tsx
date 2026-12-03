@@ -111,13 +111,14 @@ export function NewsPanel({ size, className = '' }: { size?: StackSize; classNam
       ) : top ? (
         // 한 화면 모드: 칸이 넓고 낮아 위에 그림을 깔면 띠처럼 잘린다. 그림을 왼쪽에 제 비율(16:10)로 두고
         // (높이 = 남는 높이와 칸 폭 48% 에 맞는 높이(30cqw) 중 작은 쪽), 아주 낮으면 작은 그림으로 줄이고, 아주 좁으면 그림을 빼 제목에 폭을 준다.
-        // 아주 낮으면(130px 아래) 그림 · 요약을 빼고 제목은 한 줄 — 맨 위 소식이 제 높이를 지키고 목록이 줄을 덜 보인다
+        // 아주 낮으면(130px 아래) 그림 · 요약을 빼고 제목은 한 줄.
+        // 맨 위 소식은 글 높이 아래로 줄지 않는다(min-h-min) — 줄면 가운데 정렬된 글이 위 머리줄 · 아래 목록을 덮는다. 모자란 높이는 목록이 줄을 덜 보여 내준다(docs/widget-overflow.md)
         <div className={`fit:flex fit:min-h-0 fit:flex-1 fit:flex-col fit:[container-type:size] ${size ? 'flex min-h-0 flex-1 flex-col' : ''}`}>
           <button
             type="button"
             onClick={() => setOpen(0)}
             aria-haspopup="dialog"
-            className={`group block w-full cursor-pointer text-left transition-[scale] duration-150 active:scale-[0.99] fit:flex fit:min-h-0 fit:flex-1 fit:items-center fit:gap-4 [@container(max-height:130px)]:min-h-min! ${beside ? 'flex flex-none items-center gap-3' : ''}`}
+            className={`group block w-full cursor-pointer text-left transition-[scale] duration-150 active:scale-[0.99] fit:flex fit:min-h-min fit:flex-1 fit:items-center fit:gap-4 ${beside ? 'flex flex-none items-center gap-3' : ''}`}
           >
             <span className={`block overflow-hidden rounded-2xl ring-1 ring-line dv:rounded-lg dv:[@container(max-height:220px)]:rounded-lg fit:aspect-[16/10] fit:h-full fit:max-h-[30cqw] fit:flex-none [@container(max-height:220px)]:h-auto [@container(max-height:220px)]:w-28 [@container(max-height:220px)]:rounded-xl fit:[@container(max-width:260px)]:hidden [@container(max-height:130px)]:hidden! ${beside ? 'w-32 flex-none rounded-xl dv:rounded-lg' : ''}`}>
               <NewsThumb item={top} className={`w-full fit:aspect-auto fit:h-full transition-transform duration-300 group-hover:scale-[1.03] ${beside ? 'aspect-[16/10]' : size === 'l' ? 'aspect-[16/7]' : 'aspect-[2/1]'}`} />
