@@ -60,7 +60,7 @@ function useScrolled(px: number) {
  * 휴대폰의 .app-bar 규칙(styles/layout.css, 레이어 밖)은 클래식 전용이라 붙이지 않는다
  */
 const DV_HEADER =
-  'sidebar-scope sticky top-0 z-20 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-3 bg-surface px-4 pt-[env(safe-area-inset-top)] md:h-[calc(6rem+env(safe-area-inset-top))] md:gap-6 md:px-6'
+  'sidebar-scope sticky top-0 z-20 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-2 bg-surface px-4 pt-[env(safe-area-inset-top)] sm:gap-3 md:h-[calc(6rem+env(safe-area-inset-top))] md:gap-6 md:px-6'
 
 /** 본문 위에 떠 있는 유리 상단 바. 본문이 그 아래로 흘러 지나간다. 휴대폰에서는 화면 맨 위에 붙는다(styles/layout.css 의 .app-bar) */
 export function TopBar({ me, meLoading, page, query, onQueryChange, theme, onEditWidgets, onCustomize, editing }: TopBarProps) {
@@ -168,7 +168,7 @@ export function TopBar({ me, meLoading, page, query, onQueryChange, theme, onEdi
       </div>
       {dv ? (
         // 디비전은 화면 제목을 헤더 h1 하나에만 둔다(본문 PageTitle 의 h1 은 숨는다)
-        <h1 className="min-w-0 truncate text-xl font-semibold md:text-3xl md:font-bold">{t.layout.pages[page]}</h1>
+        <h1 className="min-w-0 truncate text-lg font-semibold sm:text-xl md:text-3xl md:font-bold">{t.layout.pages[page]}</h1>
       ) : (
         // 지금 어디에 있는지 — 어느 화면이든 늘 보인다(휴대폰에서 큰 제목 아래로 숨기면 화면마다 달라 보였다)
         <p className="min-w-0 truncate leading-tight">
@@ -242,7 +242,7 @@ export function TopBar({ me, meLoading, page, query, onQueryChange, theme, onEdi
             <button
               type="button"
               onClick={onEditWidgets}
-              className="mr-1 flex h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold text-muted ring-1 ring-line transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-95 dv:h-9 dv:flex-none dv:gap-1.5 dv:rounded-md dv:whitespace-nowrap dv:ring-line-strong"
+              className="mr-1 flex h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm max-sm:mr-0 max-sm:px-2.5 font-semibold text-muted ring-1 ring-line transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-95 dv:h-9 dv:flex-none dv:gap-1.5 dv:rounded-md dv:whitespace-nowrap dv:ring-line-strong"
             >
               <PencilRuler className="size-[18px]" aria-hidden="true" />
               <span className="max-sm:sr-only">{t.widgets.edit}</span>
