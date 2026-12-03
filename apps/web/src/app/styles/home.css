@@ -14,25 +14,54 @@
     overflow: hidden;
     pointer-events: none;
   }
-  .wallpaper > img {
+  .wallpaper img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: filter 300ms ease;
   }
   .wallpaper::after {
     content: '';
     position: absolute;
     inset: 0;
     background: color-mix(in oklch, var(--color-bg) 55%, transparent);
-    transition: background-color 300ms ease;
   }
-  /* 홈 밖(업무시스템 · 사내정보 · 설정) — 목록 · 글을 읽는 화면이라 색만 은은하게 남긴다. 그림 하나만 한 번 흐려 두는 것이라 패널 흐림처럼 무겁지 않다 */
-  .wallpaper[data-muted] > img {
+  /*
+   * 홈 밖(업무시스템 · 사내정보 · 설정) — 목록 · 글을 읽는 화면이라 색만 은은하게 남긴다. 그림을 한 번 흐려 둔 겹을 위에 얹고 투명도만 바꾼다
+   * (흐림 값을 바꾸면 매 프레임 화면 전체를 다시 흐린다). 탭을 미는 동안은 useSwipeTabs 가 --wall-muted · --wall-shown 을 손 위치에 맞춰 적는다.
+   * 전에는 홈에서 옆 탭으로 천천히 밀면 옆 화면이 선명한 배경 위에 있다가, 넘어간 뒤에 배경이 흐려지며 밝아져 화면이 한 번 번쩍였다
+   */
+  .wallpaper {
+    opacity: var(--wall-shown, 1);
+    transition: opacity 300ms ease;
+  }
+  .wallpaper-muted {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: var(--color-bg);
+    opacity: var(--wall-muted, 0);
+    transition: opacity 300ms ease;
+    will-change: opacity;
+  }
+  .wallpaper-muted > img {
     filter: blur(24px) saturate(0.8);
   }
-  .wallpaper[data-muted]::after {
-    background-color: color-mix(in oklch, var(--color-bg) 80%, transparent);
+  .wallpaper-muted::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: color-mix(in oklch, var(--color-bg) 80%, transparent);
+  }
+  .wallpaper[data-muted] {
+    --wall-muted: 1;
+  }
+  /* 설정 › 상세에서 '다른 화면에도 배경'을 끄면 홈 밖에서는 숨긴다 */
+  .wallpaper[data-off] {
+    --wall-shown: 0;
+  }
+  .wallpaper[data-swiping],
+  .wallpaper[data-swiping] > .wallpaper-muted {
+    transition: none;
   }
   /* 인사 카드 그림 위치 조정 중(decor/components/Wallpaper.tsx) — 다른 위젯은 흐려 카드만 보이게 */
   [data-adjust='hero'] .widget-board > :not([data-type='hero']) {
@@ -48,10 +77,10 @@
       color-mix(in oklch, var(--color-bg) 25%, transparent) 100%
     );
   }
-  :root:not([data-glass='off']):has(.wallpaper) {
+  :root:not([data-glass='off']):has(.wallpaper:not([data-off])) {
     --glass-bg: oklch(1 0 0 / 0.8);
   }
-  :root[data-theme='dark']:not([data-glass='off']):has(.wallpaper) {
+  :root[data-theme='dark']:not([data-glass='off']):has(.wallpaper:not([data-off])) {
     --glass-bg: oklch(0.21 0.008 var(--accent-h) / 0.8);
   }
   /*
@@ -63,28 +92,28 @@
     --glass-bg-chrome: oklch(1 0 0 / 0.5);
     --glass-bg-strong: oklch(1 0 0 / 0.72);
   }
-  :root[data-glass-tint='clear']:not([data-glass='off']):has(.wallpaper) {
+  :root[data-glass-tint='clear']:not([data-glass='off']):has(.wallpaper:not([data-off])) {
     --glass-bg: oklch(1 0 0 / 0.6);
   }
   :root[data-glass-tint='solid']:not([data-glass='off']) {
     --glass-bg-chrome: oklch(1 0 0 / 0.92);
     --glass-bg-strong: oklch(1 0 0 / 0.96);
   }
-  :root[data-glass-tint='solid']:not([data-glass='off']):has(.wallpaper) {
+  :root[data-glass-tint='solid']:not([data-glass='off']):has(.wallpaper:not([data-off])) {
     --glass-bg: oklch(1 0 0 / 0.94);
   }
   :root[data-theme='dark'][data-glass-tint='clear']:not([data-glass='off']) {
     --glass-bg-chrome: oklch(0.21 0.008 var(--accent-h) / 0.5);
     --glass-bg-strong: oklch(0.23 0.008 var(--accent-h) / 0.78);
   }
-  :root[data-theme='dark'][data-glass-tint='clear']:not([data-glass='off']):has(.wallpaper) {
+  :root[data-theme='dark'][data-glass-tint='clear']:not([data-glass='off']):has(.wallpaper:not([data-off])) {
     --glass-bg: oklch(0.21 0.008 var(--accent-h) / 0.6);
   }
   :root[data-theme='dark'][data-glass-tint='solid']:not([data-glass='off']) {
     --glass-bg-chrome: oklch(0.21 0.008 var(--accent-h) / 0.92);
     --glass-bg-strong: oklch(0.23 0.008 var(--accent-h) / 0.98);
   }
-  :root[data-theme='dark'][data-glass-tint='solid']:not([data-glass='off']):has(.wallpaper) {
+  :root[data-theme='dark'][data-glass-tint='solid']:not([data-glass='off']):has(.wallpaper:not([data-off])) {
     --glass-bg: oklch(0.21 0.008 var(--accent-h) / 0.94);
   }
 
