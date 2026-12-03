@@ -13,6 +13,7 @@
 //   partial    캘린더에서 플로우 일정만 502 — 경조사 · 행사는 오고, 캘린더에 못 받은 쪽 안내가 뜬다
 //   crash      소식 하나의 날짜가 빠져 온다 — 소식 위젯만 안내로 바뀌고 홈의 다른 위젯은 그대로인지 본다
 //   readonly   쓰기 롤이 없는 사람 — 공지 · 점검 작성 버튼이 안 보인다. 허브 관리자도 아니다(서비스 관리 버튼이 없고 /admin 은 403)
+//   long       허브 응답의 제목 · 요약 · 본문 · 이름 · 설명이 아주 길다 — 좁고 낮은 위젯 칸에서 글이 넘치지 않는지 본다(docs/widget-overflow.md)
 //   예) http://localhost:5173/?mock=slow,empty#/
 
 import { AxiosError, AxiosHeaders, CanceledError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
@@ -24,7 +25,7 @@ import { mockMe } from './info'
 import { HttpError, bad, blank, done, ok, requireText, type Params, type Result } from './respond'
 import { findService, servicesRoute } from './services'
 
-type Scenario = 'empty' | 'error' | 'forbidden' | 'slow' | 'readonly' | 'crash' | 'partial'
+type Scenario = 'empty' | 'error' | 'forbidden' | 'slow' | 'readonly' | 'crash' | 'partial' | 'long'
 const scenarios = new Set((new URLSearchParams(location.search).get('mock') ?? '').split(',').filter(Boolean) as Scenario[])
 
 // 새로 고침하면 처음 상태로 돌아간다
@@ -344,6 +345,14 @@ function wait(config: InternalAxiosRequestConfig) {
   })
 }
 
+/** long 상황 — 글 칸(제목 · 요약 · 본문 · 이름 · 설명)마다 긴 꼬리를 붙인다. 빈 글은 비워 둔다(제목 없는 소식 등) */
+const LONG = ' 그리고 칸 폭을 한참 넘는 아주 긴 글이 이어져서 말줄임으로 끝나는지 보는 목업 문장입니다'
+function lengthen(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(lengthen)
+  if (!v || typeof v !== 'object') return v
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === 'string' && x && /^(title|summary|body|name|description)$/.test(k) ? x + LONG : lengthen(x)]))
+}
+
 function adapterFor(route: (method: string, path: string, params: Params, input: Record<string, unknown>) => Result): AxiosAdapter {
   return async (config) => {
     await wait(config)
@@ -353,7 +362,8 @@ function adapterFor(route: (method: string, path: string, params: Params, input:
     const headers = new AxiosHeaders({ 'content-type': 'application/json' })
     try {
       const { status, body } = route(method, path, (config.params ?? {}) as Params, input)
-      return { data: body, status, statusText: 'OK', headers, config, request: {} } satisfies AxiosResponse
+      const data = scenarios.has('long') && route === hubRoute ? lengthen(body) : body
+      return { data, status, statusText: 'OK', headers, config, request: {} } satisfies AxiosResponse
     } catch (e) {
       if (!(e instanceof HttpError)) throw e
       const data: Record<string, unknown> = { code: e.code, status: e.status, message: e.message }
@@ -368,5 +378,5 @@ export function installMockApi() {
   hub.defaults.adapter = adapterFor(hubRoute)
   auth.defaults.adapter = adapterFor(authRoute)
   const on = [...scenarios].join(', ') || '기본'
-  apiLog.hint(`목업 API 로 엽니다 (상황: ${on}). 주소에 ?mock=empty · error · forbidden · slow · readonly · crash · partial 를 붙여 바꿀 수 있습니다.`)
+  apiLog.hint(`목업 API 로 엽니다 (상황: ${on}). 주소에 ?mock=empty · error · forbidden · slow · readonly · crash · partial · long 을 붙여 바꿀 수 있습니다.`)
 }
