@@ -52,18 +52,7 @@ export function WidgetCell({ c, index, list, stack, look, overlay, def, size, ed
       data-size={size}
       data-stack={stack}
       data-type={c.i}
-      // 좁은 화면 크기 바꾸기의 이어 그리기(StackBoard 의 morph) — 위젯마다 이름이 하나씩 있어야 한다
-      style={
-        stack
-          ? ({
-              ...style,
-              gridColumn: `span ${STACK_CELLS[stack][0]}`,
-              gridRow: `span ${STACK_CELLS[stack][1]}`,
-              viewTransitionName: `w-${c.i.replace(/[^\w-]/g, '_')}`,
-              viewTransitionClass: 'stack-widget',
-            })
-          : style
-      }
+      style={stack ? { ...style, gridColumn: `span ${STACK_CELLS[stack][0]}`, gridRow: `span ${STACK_CELLS[stack][1]}` } : style}
       className={`${className} rounded-3xl dv:rounded-xl ${editing || stack ? 'cursor-grab touch-manipulation select-none [-webkit-touch-callout:none]' : ''}`}
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 편집 중에는 위젯에 초점을 두고 화살표로 옮긴다
       tabIndex={editing ? 0 : undefined}

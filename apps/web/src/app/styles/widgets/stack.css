@@ -11,6 +11,10 @@
     position: relative;
     z-index: 10;
   }
+  /* 테두리를 끄는 동안 — 위로 늘린 위젯이 상단바(z-20) 아래로 들어가지 않게. 놓으면 다시 10 이라 스크롤하면 상단바 아래로 간다 */
+  .widget-board > [data-resizing] {
+    z-index: 30;
+  }
   /* 좁은 화면 편집에서 길게 눌러 든 위젯 — 살짝 커지고 그림자를 단 채 다른 위젯 위로(StackBoard 가 손 위치를 translate 로 붙인다) */
   .widget-board > [data-lifted] {
     position: relative;
@@ -35,70 +39,18 @@
   }
 }
 
-/*
- * 좁은 화면 위젯 크기 바꾸기(StackBoard 의 morph) — 칸이 늘고 주는 모습을 이어 그린다. 옆 위젯은 새 자리로 미끄러진다.
- * 내용은 늘이지 않고 왼쪽 위에 붙인 채 칸 모양으로 잘라 보인다 — 글자가 찌그러지지 않게. 화면 전체는 찍지 않는다(바뀌는 건 위젯뿐)
- */
+/* 테마를 바꾸는 순간만 화면 전체를 찍어 겹쳐 넘긴다(usePortalTheme 의 switchTheme). 다른 때는 찍지 않는다 */
 :root {
   view-transition-name: none;
 }
-/* 테마를 바꾸는 순간만 화면 전체를 찍어 겹쳐 넘긴다(usePortalTheme 의 switchTheme) */
 :root.theme-fade {
   view-transition-name: root;
 }
 ::view-transition-group(root) {
   animation-duration: 0.35s;
 }
-/* 테마를 넘길 때는 위젯도 화면 한 장에 같이 찍는다 — 이름이 남으면 따로 찍혀 열린 시트(dialog) · 그 막 위로 올라온다.
-   이름은 WidgetCell 의 인라인 style 이라 !important 로 이긴다 */
-:root.theme-fade :is([data-stack], .stack-frame) {
-  view-transition-name: none !important;
-}
-::view-transition-group(.stack-widget) {
-  animation-duration: 300ms;
-  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
-}
-::view-transition-image-pair(.stack-widget) {
-  overflow: clip;
-  border-radius: 1.5rem;
-}
-::view-transition-old(.stack-widget),
-::view-transition-new(.stack-widget) {
-  width: 100%;
-  height: 100%;
-  object-fit: none;
-  object-position: left top;
-}
-/* 고른 위젯의 테두리는 따로 찍어(위젯 그림처럼 잘리지 않게) 같은 빠르기로 — 그림 대신 칸 자체에 선을 그어, 바뀌는 동안에도 위젯 크기와 꼭 맞는다.
-   손잡이 · 크기 표시는 바뀌는 0.3초 동안 숨는다 */
-.stack-frame {
-  view-transition-name: stack-frame;
-  /* 위젯보다 6px 바깥. 손잡이를 끄는 동안 그 변만 손 위치까지(--pull-*, StackFrame) — 놓으면 위젯 크기로 돌아온다 */
-  inset: calc(-0.375rem - var(--pull-t, 0px)) calc(-0.375rem - var(--pull-r, 0px)) calc(-0.375rem - var(--pull-b, 0px)) calc(-0.375rem - var(--pull-l, 0px));
-  transition: inset 300ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-/* 끄는 동안은 손에 붙는다 — 크기가 바뀌는 0.3초 동안 따로 찍혀 멈춰 있지 않게 이름도 뺀다 */
-.stack-frame[data-pulling] {
-  view-transition-name: none;
-  transition: none;
-}
-::view-transition-group(stack-frame) {
-  box-sizing: border-box;
-  border: 2px solid var(--color-accent);
-  border-radius: 30px;
-  animation-duration: 300ms;
-  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
-}
-::view-transition-old(stack-frame),
-::view-transition-new(stack-frame) {
-  animation: none;
-  opacity: 0;
-}
 
-/* 디비전 — 위젯 칸 모서리가 12px(rounded-xl)이라 놓일 자리 · 넘어가는 그림도 같게 */
+/* 디비전 — 위젯 칸 모서리가 12px(rounded-xl)이라 놓일 자리도 같게 */
 :root[data-design='dvision'] .stack-slot {
-  border-radius: 0.75rem;
-}
-:root[data-design='dvision']::view-transition-image-pair(.stack-widget) {
   border-radius: 0.75rem;
 }
