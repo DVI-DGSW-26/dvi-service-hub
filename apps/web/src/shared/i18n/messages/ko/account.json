@@ -25,20 +25,20 @@
     "deleteLabel": "{name} 삭제",
     "password": {
       "title": "비밀번호",
-      "description": "비밀번호를 입력해 로그인합니다.",
+      "description": "비밀번호를 입력해 로그인해요.",
       "mine": "내 비밀번호",
       "change": "변경"
     },
     "otp": {
       "title": "OTP 앱",
-      "description": "인증 앱(Google OTP 등)의 6자리 코드를 입력합니다.",
+      "description": "인증 앱(Google OTP 등)의 6자리 코드를 입력해요.",
       "add": "OTP 앱 등록",
       "empty": "등록한 OTP 앱이 없어요.",
       "defaultLabel": "OTP"
     },
     "passkey": {
       "title": "패스키 (지문 · 얼굴)",
-      "description": "기기의 지문 · 얼굴 인식으로 로그인합니다.",
+      "description": "기기의 지문 · 얼굴 인식으로 로그인해요.",
       "add": "패스키 등록",
       "empty": "등록한 패스키가 없어요.",
       "defaultLabel": "패스키"
