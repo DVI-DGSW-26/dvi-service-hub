@@ -2,7 +2,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use tauri::webview::NewWindowResponse;
-use tauri::{Manager, Url, WebviewWindowBuilder};
+use tauri::window::Color;
+use tauri::{Manager, Theme, Url, WebviewWindowBuilder};
 
 /// 앱 안에서 여는 곳: 허브, 통합 로그인(Keycloak), Keycloak 이 넘기는 Google 로그인. 로그인 · 로그아웃 · 계정 콘솔이 같은 쿠키 저장소에서 끝난다.
 /// Google 은 Android WebView 와 달리 WebView2(UA 가 Edge 와 같다)는 막지 않았다(2026-12-03 확인, README)
@@ -31,7 +32,9 @@ fn main() {
         .setup(|app| {
             // 창은 tauri.conf.json 의 설정(create: false)으로 여기서 만든다 — 이동 · 새 창 처리를 붙이려고
             let config = app.config().app.windows[0].clone();
-            WebviewWindowBuilder::from_config(app.handle(), &config)?
+            let window = WebviewWindowBuilder::from_config(app.handle(), &config)?
+                // 바탕을 칠한 뒤에 보인다 — 허브가 오기 전 흰 창이 번쩍이지 않게
+                .visible(false)
                 .on_navigation(|url| {
                     let ok = in_app(url);
                     if !ok {
@@ -49,6 +52,10 @@ fn main() {
                     }
                 })
                 .build()?;
+            // 허브의 로고 화면(apps/web/index.html 의 #boot)과 같은 바탕 — 허브가 뜨면 그 로고가 같은 바탕 위에 이어진다
+            let dark = window.theme()? == Theme::Dark;
+            window.set_background_color(Some(if dark { Color(0x0d, 0x0e, 0x12, 255) } else { Color(0xf3, 0xf4, 0xf7, 255) }))?;
+            window.show()?;
             Ok(())
         })
         .run(tauri::generate_context!())
