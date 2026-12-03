@@ -235,7 +235,7 @@ function NoticeTicker({ compact = false, className = '' }: { compact?: boolean; 
             <button type="button" onClick={() => step(-1)} aria-label={t.home.notice.prev} className={arrow}>
               <ChevronLeft className="size-5" aria-hidden="true" />
             </button>
-            <span className="w-10 text-center text-sm text-muted tabular-nums @max-[320px]:w-7">
+            <span className="min-w-10 text-center text-sm whitespace-nowrap text-muted tabular-nums @max-[320px]:min-w-7">
               {index + 1}/{notices.length}
             </span>
             <button type="button" onClick={() => step(1)} aria-label={t.home.notice.next} className={arrow}>

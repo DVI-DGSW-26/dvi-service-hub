@@ -53,7 +53,8 @@ export function Pager({ index, count, onChange, prevLabel, nextLabel }: { index:
       <button type="button" onClick={() => step(-1)} aria-label={prevLabel} className={NAV}>
         <ChevronLeft className="size-5" aria-hidden="true" />
       </button>
-      <span className="w-12 text-center text-[15px] font-medium text-muted tabular-nums dv:text-sm">
+      {/* 두 자리 넘는 쪽수도 한 줄로 — 폭은 늘어나되 꺾이지 않게 */}
+      <span className="min-w-12 text-center text-[15px] font-medium whitespace-nowrap text-muted tabular-nums dv:text-sm">
         {index + 1} / {count}
       </span>
       <button type="button" onClick={() => step(1)} aria-label={nextLabel} className={NAV}>
