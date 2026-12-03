@@ -13,9 +13,14 @@ import { NAV_ITEMS } from '../lib/navItems'
 // 아래 내비 바(앱은 그 뒤까지 그린다) · 홈 표시줄 위에 띄운다 — 바를 그 아래로 늘리면 3버튼 내비 바를 덮는다(S26).
 // 높이는 그대로라 탭 바 위에 놓는 것들(bottom-[calc(5.25rem+inset)])은 고치지 않는다
 const BAR = 'tab-bar glass-chrome fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 rounded-[22px] p-1.5 lg:hidden dv:rounded-2xl'
-/** 탭 한 칸 — 아이콘 위 · 글자 아래. 꾸미기 단추(DecorMenu)는 휴대폰에서 글자를 숨기므로 여기서는 다시 보인다 */
-const ITEM =
-  'flex min-h-12 w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-2xl dv:rounded-xl text-[11px] font-semibold dv:text-xs transition-[background-color,color,scale] duration-150 active:scale-95 [&>span]:not-sr-only'
+/**
+ * 탭 한 칸의 모양 — 아이콘 위 · 글자 아래. 글자는 rem 이라 글자 크기 설정을 따르고, 넘치면 말줄임 대신 줄 간격을 좁혀 낱말 사이에서 두 줄로 감싼다(낱말 가운데서는 꺾지 않는다).
+ * 칸은 h-full 로 줄(grid)의 높이를 채워, 한 칸만 두 줄이 돼도 네 칸 높이가 같다
+ */
+const CELL =
+  'flex h-full min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-2xl text-center text-[0.6875rem]/[1.15] font-semibold [overflow-wrap:normal] dv:rounded-xl dv:text-xs/[1.15]'
+/** 편집 탭 바 한 칸. 꾸미기 단추(DecorMenu)는 휴대폰에서 글자를 숨기므로 여기서는 다시 보인다 */
+const ITEM = `${CELL} cursor-pointer transition-[background-color,color,scale] duration-150 active:scale-95 [&>span]:not-sr-only`
 
 /**
  * 좁은 화면 홈 편집 중의 탭 바 — 같은 자리 · 같은 네 칸을 배경 · 인사 카드 이미지 · 기본 배치 · 완료로 바꿔 쓴다.
@@ -25,7 +30,8 @@ export function EditTabBar({ decor, onReset, onDone }: { decor: Decor; onReset: 
   const { t } = useI18n()
   return (
     <div role="toolbar" aria-label={t.widgets.dock} className={BAR}>
-      <ul className="grid grid-cols-4">
+      {/* [&>li]:grid — 꾸미기 메뉴는 단추를 한 겹 감싸서, 감싼 칸도 줄 높이를 채워야 네 칸 높이가 같다 */}
+      <ul className="grid grid-cols-4 [&>li]:grid">
         <li>
           <DecorMenu kind="wallpaper" decor={decor} className={`${ITEM} text-muted`} />
         </li>
@@ -89,12 +95,14 @@ export function TabBar({ page }: { page: Page }) {
                     aria-current={p === page ? 'page' : undefined}
                     // 앱처럼 — 지금 탭을 한 번 더 누르면 맨 위로(같은 주소라 화면 이동이 일어나지 않는다)
                     onClick={() => p === page && scrollTo({ top: 0, behavior: 'smooth' })}
-                    className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl dv:rounded-xl text-[11px] font-semibold dv:text-xs transition-[color,scale] duration-150 ${
+                    // 탭 글자는 짧은 이름(layout.tabs) — 화면낭독기에는 온전한 이름을 읽힌다(짧은 이름이 그 앞부분이라 음성 명령도 맞는다)
+                    aria-label={t.layout.pages[p]}
+                    className={`${CELL} transition-[color,scale] duration-150 ${
                       dragging ? 'cursor-grabbing' : 'active:scale-95'
                     } ${on ? 'text-white dv:text-brand-fg' : 'text-muted dv:text-fg-muted'}`}
                   >
                     <I className="size-5" strokeWidth={on ? 2.4 : 2} aria-hidden="true" />
-                    {t.layout.pages[p]}
+                    {t.layout.tabs[p]}
                   </a>
                 </li>
               )

@@ -8,6 +8,12 @@
     "info": "Company info",
     "account": "Settings"
   },
+  "tabs": {
+    "home": "Home",
+    "systems": "Systems",
+    "info": "Company",
+    "account": "Settings"
+  },
   "sidebar": {
     "expand": "Expand sidebar",
     "collapse": "Collapse sidebar",

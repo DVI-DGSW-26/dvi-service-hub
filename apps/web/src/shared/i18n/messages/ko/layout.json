@@ -8,6 +8,12 @@
     "info": "사내정보",
     "account": "설정"
   },
+  "tabs": {
+    "home": "포털 홈",
+    "systems": "업무시스템",
+    "info": "사내정보",
+    "account": "설정"
+  },
   "sidebar": {
     "expand": "사이드바 펼치기",
     "collapse": "사이드바 접기",
