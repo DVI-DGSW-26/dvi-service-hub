@@ -201,7 +201,7 @@ export default function App() {
         </main>
 
         {/* 휴대폰은 앱처럼 바닥글 없이 — 탭 바가 화면 끝이다 */}
-        <footer className={`${dv ? 'px-6 pb-6 text-fg-subtle' : 'px-1 pt-8 text-muted'} text-xs max-sm:hidden ${home ? 'board-fit:hidden' : ''}`}>© DVISION · DVI Portal</footer>
+        <footer className={`${dv ? 'px-6 pb-6 text-fg-muted' : 'px-1 pt-8 text-muted'} text-xs max-sm:hidden ${home ? 'board-fit:hidden' : ''}`}>© DVISION · DVI Portal</footer>
       </div>
 
       {!editing ? <TabBar page={route.page} /> : !board && !adjusting && !picking && <EditTabBar decor={decor} onReset={widgets.reset} onDone={stopEditing} />}
