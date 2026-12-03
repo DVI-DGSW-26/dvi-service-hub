@@ -19,7 +19,7 @@
         // 화면 디자인(클래식 · 디비전) — 허브에서 고른 것을 그대로 (shared/lib/design.ts)
         var d
         try { d = localStorage.getItem('portal-design') } catch (e) {}
-        document.documentElement.dataset.design = d === 'dvision' ? 'dvision' : 'classic'
+        document.documentElement.dataset.design = d === 'classic' ? 'classic' : 'dvision'
       })()
     </script>
     <!-- 허브와 같이 글꼴 CSS 는 첫 화면을 막지 않게 -->

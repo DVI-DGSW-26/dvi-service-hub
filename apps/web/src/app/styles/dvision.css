@@ -1,6 +1,6 @@
 /*
  * 디비전 디자인 — docs/DVISION_DESIGN_MASTER_PROMPT.pdf(v1.3) 의 공통 디자인. <html data-design='dvision'> 일 때만 쓴다.
- * 클래식(data-design='classic', 기본값)은 이 파일의 어떤 규칙에도 걸리지 않는다 — 클래식 화면은 바꾸지 않는다.
+ * 클래식(data-design='classic', 기본값은 디비전)은 이 파일의 어떤 규칙에도 걸리지 않는다 — 클래식 화면은 바꾸지 않는다.
  *
  * 쓰는 법
  * 1. 클래식 토큰(bg · fg · muted · line · subtle · raised · surface · accent* · ok · live · warn · danger)은 디비전에서
