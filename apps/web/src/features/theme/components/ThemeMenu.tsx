@@ -19,6 +19,7 @@ export function ThemeMenu({ theme, onCustomize }: { theme: PortalTheme; onCustom
         <PopoverPanel label={t.theme.title} onClose={close} className="w-[min(312px,calc(100vw-24px))] p-4 dv:w-[min(340px,calc(100vw-24px))]">
           <ThemeSettings
             theme={theme}
+            inSheet
             onCustomize={() => {
               close()
               onCustomize()

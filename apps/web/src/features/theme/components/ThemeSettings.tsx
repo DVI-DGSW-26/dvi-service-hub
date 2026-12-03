@@ -1,5 +1,5 @@
 import { Check, ChevronLeft, ChevronRight, Image, Monitor, Moon, SlidersHorizontal, Sun } from 'lucide-react'
-import { useId, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import type { PortalTheme } from '../hooks/usePortalTheme'
 import { LANGS, useI18n } from '@/shared/i18n'
@@ -7,7 +7,7 @@ import { ACCENTS, CARD_SEE_DEFAULT, GLASS_SEE_DEFAULT, MOTIONS, WALL_VEIL_DEFAUL
 import { DESIGNS, KEYS, inApp, motionOff, readPref } from '@/shared/lib'
 import { EASE, PHONE } from '@/shared/constants'
 import { useMedia } from '@/shared/hooks'
-import { DV_MODAL_HEAD, DV_MODAL_TITLE, Modal, Segmented, Slider } from '@/shared/ui'
+import { DV_MODAL_HEAD, DV_MODAL_TITLE, Modal, Segmented, Slider, useBackToClose } from '@/shared/ui'
 
 const MODES: { value: ThemeMode; icon: typeof Sun }[] = [
   { value: 'light', icon: Sun },
@@ -28,9 +28,10 @@ function Saved() {
 
 /**
  * 디자인(클래식 · 디비전) · 화면 모드 · 언어 · 강조 색 · 유리 효과 · 애니메이션 · 상세 설정 · 홈 배경 바로가기. 상단 바의 테마 메뉴와 설정 화면이 같이 쓴다.
- * 상세 설정은 휴대폰에서는 바텀시트(Modal)로 열고, 넓은 화면에서는 같은 칸 안에서 상세 설정 보기로 바꿔 보여 준다(뒤로 버튼으로 돌아온다)
+ * 상세 설정은 같은 칸 안에서 상세 설정 보기로 바꿔 보여 준다(뒤로 버튼 · Esc 로 돌아온다). 휴대폰 테마 메뉴(inSheet)는 그 바텀시트 한 장이 내용을 바꾸며
+ * 높이를 맞추고, 안드로이드 뒤로 가기도 먼저 테마 메뉴로 돌아온다. 시트가 아닌 휴대폰 설정 화면에서는 상세 설정만 작은 바텀시트(Modal) 한 장으로 연다
  */
-export function ThemeSettings({ theme, onCustomize }: { theme: PortalTheme; onCustomize: () => void }) {
+export function ThemeSettings({ theme, onCustomize, inSheet = false }: { theme: PortalTheme; onCustomize: () => void; inSheet?: boolean }) {
   const d = useI18n().t.theme.detail
   const phone = useMedia(PHONE)
   const [detail, setDetail] = useState(false)
@@ -38,9 +39,10 @@ export function ThemeSettings({ theme, onCustomize }: { theme: PortalTheme; onCu
   const rowRef = useRef<HTMLButtonElement>(null)
   const backRef = useRef<HTMLButtonElement>(null)
   const titleId = useId()
+  const inPlace = !phone || inSheet
   const items = <DetailItems theme={theme} onCustomize={onCustomize} />
 
-  /** 넓은 화면 — 같은 칸 안에서 보기를 바꾼다. 칸 높이는 옛 높이에서 새 높이로 맞추고, 새 보기는 들어오는 쪽에서 살짝 밀려 오며 나타난다 */
+  /** 같은 칸(넓은 화면의 칸 · 휴대폰 테마 메뉴 시트) 안에서 보기를 바꾼다. 칸 높이는 옛 높이에서 새 높이로 맞추고, 새 보기는 들어오는 쪽에서 살짝 밀려 오며 나타난다 */
   const swap = (to: boolean) => {
     const box = boxRef.current
     const from = box?.offsetHeight ?? 0
@@ -53,10 +55,27 @@ export function ThemeSettings({ theme, onCustomize }: { theme: PortalTheme; onCu
     box.animate([{ height: `${from}px` }, { height: `${box.offsetHeight}px` }], opts).onfinish = () => box.style.removeProperty('overflow')
     box.firstElementChild?.animate([{ opacity: 0, translate: `${to ? 16 : -16}px 0` }, { opacity: 1, translate: '0 0' }], opts)
   }
+  const shown = detail && inPlace
+  // 휴대폰 시트 안 상세 보기 — 뒤로 가기는 시트를 닫지 않고 테마 메뉴로 돌아온다(시트의 기록 위에 한 칸 더 쌓는다)
+  useBackToClose(shown && phone, () => swap(false))
+  // Esc 도 먼저 테마 메뉴로 — 메뉴 · 시트의 Esc 닫기보다 먼저 받아 막는다(상자에 단 리스너가 document 보다 먼저 돈다)
+  // 렌더마다 다시 단다 — swap 이 렌더마다 새로 만들어진다
+  useEffect(() => {
+    const box = boxRef.current
+    if (!shown || !box) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      swap(false)
+    }
+    box.addEventListener('keydown', onKey)
+    return () => box.removeEventListener('keydown', onKey)
+  })
 
   return (
     <div ref={boxRef}>
-      {detail && !phone ? (
+      {shown ? (
         <div>
           <button type="button" ref={backRef} onClick={() => swap(false)} className="-mt-1 -ml-1.5 flex min-h-11 cursor-pointer items-center gap-1 rounded-lg pr-2 pl-0.5 text-sm font-semibold text-muted transition-colors hover:text-fg">
             <ChevronLeft className="size-5" aria-hidden="true" />
@@ -68,12 +87,12 @@ export function ThemeSettings({ theme, onCustomize }: { theme: PortalTheme; onCu
         </div>
       ) : (
         <div>
-          <GeneralSettings theme={theme} onCustomize={onCustomize} rowRef={rowRef} onDetail={() => (phone ? setDetail(true) : swap(true))} />
+          <GeneralSettings theme={theme} onCustomize={onCustomize} rowRef={rowRef} onDetail={() => (inPlace ? swap(true) : setDetail(true))} />
         </div>
       )}
 
-      {/* 휴대폰 — 하위 화면 대신 바텀시트. 끌어 내리기 · 뒤로 가기로 닫히고, 닫으면 초점은 '상세 설정' 줄로 돌아온다(dialog) */}
-      {phone && (
+      {/* 휴대폰 설정 화면 — 바텀시트 한 장. 끌어 내리기 · 뒤로 가기로 닫히고, 닫으면 초점은 '상세 설정' 줄로 돌아온다(dialog) */}
+      {!inPlace && (
         <Modal open={detail} onClose={() => setDetail(false)} labelledBy={titleId} compact>
           <div className={`p-6 pr-16 ${DV_MODAL_HEAD}`}>
             <h2 id={titleId} className={`text-[22px]/[1.3] font-bold tracking-[-0.025em] ${DV_MODAL_TITLE}`}>
