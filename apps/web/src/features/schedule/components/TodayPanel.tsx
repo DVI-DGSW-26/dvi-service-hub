@@ -144,9 +144,11 @@ export function TodayPanel({ size, className = '' }: { size?: StackSize; classNa
               modal.show()
             }}
             aria-haspopup="dialog"
+            title={f(t.schedule.viewAll, { count: items.length })}
             className={PANEL_LINK}
           >
-            {f(t.schedule.viewAll, { count: items.length })}
+            {/* 아주 좁은 칸은 화살표만 — Panel 의 링크와 같다 */}
+            <span className="@max-[14rem]:sr-only">{f(t.schedule.viewAll, { count: items.length })}</span>
             <ChevronRight className="size-4" aria-hidden="true" />
           </button>
         )

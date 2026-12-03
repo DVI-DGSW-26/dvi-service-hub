@@ -119,7 +119,8 @@ export function ScheduleRow({ item: s, now, className = '' }: { item: ScheduleIt
         aria-hidden="true"
       />
       <span className="min-w-0 flex-1 @max-[280px]:order-last @max-[280px]:basis-full">
-        <span className={`block text-base break-keep dv:text-sm ${done ? 'font-medium text-muted' : st === 'now' ? 'font-bold dv:font-semibold' : 'font-semibold dv:font-medium'}`}>{title(s.title)}</span>
+        {/* 홈 위젯 칸(fit)에서는 두 줄까지 — 긴 제목 하나가 좁은 칸을 다 차지하지 않게. 전체 제목은 전체 일정 창에서 */}
+        <span className={`block text-base break-keep fit:line-clamp-2 dv:text-sm ${done ? 'font-medium text-muted' : st === 'now' ? 'font-bold dv:font-semibold' : 'font-semibold dv:font-medium'}`}>{title(s.title)}</span>
       </span>
       <StatusBadge status={st} />
     </li>
