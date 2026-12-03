@@ -1,4 +1,9 @@
 {
+  "src/domains/services.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
   "src/shared/errors.ts": {
     "max-params": {
       "count": 1

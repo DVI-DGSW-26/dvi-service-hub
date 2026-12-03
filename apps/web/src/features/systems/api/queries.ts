@@ -1,39 +1,15 @@
-// 허브 서버의 기존 API 훅.
+// 허브 서버의 기존 API 훅 — API 함수 · 열쇠(queryKey) · queryOptions 는 @dvi/core 에 있다.
 
-import { queryOptions } from '@tanstack/react-query'
-import { adminServicesApi, fetchServices, meApi, type HubMe, type ServiceInput } from './hub'
-import { queryClient, useWrite } from '@/shared/api'
+import { createServiceQueries, createServicesApi, serviceKeys, type HubMe, type ServiceInput } from '@dvi/core'
+import { hubApi, queryClient, useWrite } from '@/shared/api'
 
-// 관리 목록 열쇠가 ['services'] 로 시작해서 관리 화면에서 고치면 홈 · 업무시스템 목록도 함께 다시 받는다
-const serviceKeys = { list: ['services'] as const, admin: ['services', 'admin'] as const }
-const preferenceKey = ['hub', 'me'] as const
+const servicesApi = createServicesApi(hubApi)
+const queries = createServiceQueries(servicesApi)
+const preferenceKey = serviceKeys.me
 
-export const serviceQueries = {
-  /** 서버의 서비스 목록 (GET /services). 실패하면 호출부가 내장 목록(services.ts)으로 돌아간다 */
-  list: () =>
-    queryOptions({
-      queryKey: serviceKeys.list,
-      queryFn: ({ signal }) => fetchServices({ signal }),
-      staleTime: 5 * 60_000,
-    }),
+export const serviceQueries = { list: queries.list, admin: queries.admin }
 
-  /** 서비스 관리 목록 — 숨긴 것까지. admin 만 받는다 */
-  admin: () =>
-    queryOptions({
-      queryKey: serviceKeys.admin,
-      queryFn: ({ signal }) => adminServicesApi.list({ signal }),
-    }),
-}
-
-export const preferenceQueries = {
-  /** 최근 사용 · 관리 버튼 여부 (GET /me) */
-  me: () =>
-    queryOptions({
-      queryKey: preferenceKey,
-      queryFn: ({ signal }) => meApi.get({ signal }),
-      staleTime: 5 * 60_000,
-    }),
-}
+export const preferenceQueries = { me: queries.me }
 
 /** 최근 사용에 보여줄 수 — 서버가 정하는 수와 다르면 다음에 받을 때 서버 값으로 맞춰진다 */
 const RECENT_MAX = 4
@@ -46,10 +22,10 @@ export function markUsed(id: string) {
   const me = queryClient.getQueryData<HubMe>(preferenceKey)
   if (!me) return
   queryClient.setQueryData<HubMe>(preferenceKey, { ...me, recent: [id, ...me.recent.filter((x) => x !== id)].slice(0, RECENT_MAX) })
-  meApi.markRecent(id).catch(() => queryClient.invalidateQueries({ queryKey: preferenceKey }))
+  servicesApi.markRecent(id).catch(() => queryClient.invalidateQueries({ queryKey: preferenceKey }))
 }
 
-export const useCreateService =() => useWrite((input: ServiceInput) => adminServicesApi.create(input), serviceKeys.list)
-export const useUpdateService = () => useWrite(({ id, input }: { id: string; input: ServiceInput }) => adminServicesApi.update(id, input), serviceKeys.list)
-export const useDeleteService = () => useWrite((id: string) => adminServicesApi.remove(id), serviceKeys.list)
-export const useReorderServices = () => useWrite((ids: string[]) => adminServicesApi.reorder(ids), serviceKeys.list)
+export const useCreateService =() => useWrite((input: ServiceInput) => servicesApi.admin.create(input), serviceKeys.list)
+export const useUpdateService = () => useWrite(({ id, input }: { id: string; input: ServiceInput }) => servicesApi.admin.update(id, input), serviceKeys.list)
+export const useDeleteService = () => useWrite((id: string) => servicesApi.admin.remove(id), serviceKeys.list)
+export const useReorderServices = () => useWrite((ids: string[]) => servicesApi.admin.reorder(ids), serviceKeys.list)

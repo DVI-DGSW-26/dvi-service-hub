@@ -7,8 +7,8 @@ import { clockTime, formatDate, monthDay } from '@/shared/format'
 import { toIso } from '@/shared/lib'
 import { isMini, type StackSize } from '@/shared/widget'
 import { DV_CHIP, DV_TONE, LoadError, MiniPanel, PANEL_LINK, Panel, SMALL_BODY, SkeletonList, SmallPanel, Skeleton, SourceTag } from '@/shared/ui'
-import { FLOW_OPEN_URL, type FlowPost } from '../api/flow'
-import { flowQueries } from '../api/queries'
+import type { FlowPost } from '@dvi/core'
+import { FLOW_OPEN_URL, flowQueries } from '../api/queries'
 
 /** 본인이 고칠 수 있는 사유 — 나머지(연동 미설정 · 장애)는 불러오지 못했다고만 */
 const NOTICE = ['FLOW_ACCOUNT_UNKNOWN', 'FLOW_FORBIDDEN', 'FLOW_PROJECT_NOT_FOUND'] as const

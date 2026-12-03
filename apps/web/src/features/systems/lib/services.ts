@@ -1,55 +1,9 @@
 // 서비스 목록. 새 서비스는 이 배열에 항목을 추가하면 된다.
+// api/switcher(Vercel Edge)도 이 파일을 읽는다 — @dvi/core 에서는 타입만 가져온다(번들에서 지워진다, eslint 가 막는다).
 
-export type Category = '업무' | '인사' | '정보' | '사내문화'
+import type { Service } from '@dvi/core'
 
-/** 로그인 방식. SSO 전환이 끝난 서비스는 'sso'로 바꾼다. */
-export type AuthMode = 'sso' | 'separate' | 'none'
-
-/**
- * 이 링크를 누구에게 보여줄 것인가.
- * 부서 이름으로 판단하지 않는다 — 부서가 늘 때마다 허브를 고치게 된다.
- * 토큰에 실려온 역할로만 판단한다.
- *
- *   public    로그인과 무관하게 항상 (회사 홈페이지)
- *   any       항상 표시 — 개별 로그인이라 접근 판단을 그쪽이 한다
- *   employee  realm 역할 employee — 부서가 배정된 재직자 전부
- *   client    해당 서비스의 client 역할이 있어야 보인다
- *
- * 링크를 숨기는 것은 안내이고 차단이 아니다. 실제 차단은 각 서비스가 한다.
- */
-export type Access =
-  | { type: 'public' }
-  | { type: 'any' }
-  | { type: 'employee' }
-  | { type: 'client'; client: string; role: string }
-
-export interface ServiceLink {
-  label: string
-  url: string
-}
-
-export interface Service {
-  id: string
-  name: string
-  description: string
-  category: Category
-  /** 첫 번째 링크가 카드의 기본 이동 대상 */
-  links: ServiceLink[]
-  auth: AuthMode
-  access: Access
-  /** public/logos 아래 파일 경로. 없으면 emoji를 표시 */
-  logo?: string
-  emoji: string
-  /** 아직 개발 중인 서비스. 카드에 로그인 방식 대신 '개발 중'을 표시한다 */
-  inDevelopment?: boolean
-  /**
-   * 이 서비스 화면에 붙는 "서비스 이동" 버튼(switcher.js)의 자리.
-   * 서비스의 버튼 · 탭바를 가리면 여기서 고친다 — 그 서비스 코드를 다시 고치지 않아도 된다(새 switcher 태그는 달아야 한다).
-   *   position  왼쪽(기본) / 오른쪽 아래
-   *   offset    화면 아래에서 버튼까지 px (기본 20). 하단 탭바가 있으면 그 높이 + 20
-   */
-  switcher?: { position?: 'left' | 'right'; offset?: number }
-}
+export type { Access, AuthMode, Category, Service, ServiceLink } from '@dvi/core'
 
 export const services: Service[] = [
   // 회사 홈페이지는 목록에 두지 않는다 — 대외 공개 사이트라 로그인이 필요한

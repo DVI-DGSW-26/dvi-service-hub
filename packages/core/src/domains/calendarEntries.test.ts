@@ -1,8 +1,8 @@
-// lib/entries.ts — pnpm test
+// calendarEntries.ts — pnpm test
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { entryRangeError, mergeCalendar, settleCalendar } from './entries.ts'
+import { entryRangeError, mergeCalendar, settleCalendar } from './calendarEntries.ts'
 
 const flowEvent = { id: '7', kind: 'event' as const, title: 'A', date: '2026-11-10', source: 'flow' as const }
 const hubEntry = { id: '9', kind: 'CONGRATS' as const, title: 'B', date: '2026-11-03' }

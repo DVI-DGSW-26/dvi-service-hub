@@ -4,7 +4,7 @@ import { addMonths, monthKey, monthOf, toIso } from '@/shared/lib'
 import { shortDate } from '@/shared/format'
 import { calendarQueries, useCreateCalendarEntry, useDeleteCalendarEntry } from '../api/queries'
 import { ENTRY_TONE } from '../lib/constants'
-import { entryRangeError, type CalendarMonth } from '../lib/entries'
+import { entryRangeError, type CalendarMonth } from '@dvi/core'
 import type { CalendarEntryKind, CalendarEvent } from '@/shared/types'
 import { Badge, DatePicker, Field, Segmented, ComposeModal, DeletableItem, LoadError, TextField, isHttpUrl, useComposeForm } from '@/shared/ui'
 

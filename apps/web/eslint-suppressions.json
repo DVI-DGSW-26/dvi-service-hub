@@ -52,11 +52,6 @@
       "count": 1
     }
   },
-  "src/features/systems/api/hub.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/features/systems/components/ServiceWidget.tsx": {
     "max-lines-per-function": {
       "count": 1

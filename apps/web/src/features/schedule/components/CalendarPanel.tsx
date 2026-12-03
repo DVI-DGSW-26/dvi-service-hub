@@ -7,7 +7,7 @@ import { dtf, eventsOn, lazyPreload, monthKey, monthOf, monthTitle, toIso, whenI
 import { longToday, shortDate, useTitle } from '@/shared/format'
 import { isMini, type StackSize } from '@/shared/widget'
 import { calendarQueries } from '../api/queries'
-import type { CalendarMonth } from '../lib/entries'
+import type { CalendarMonth } from '@dvi/core'
 import { useCanWrite } from '@/features/systems'
 import type { CalendarEvent } from '@/shared/types'
 import { CountTag, DV_BUTTON, DV_CHIP, DV_SIZE, DV_TONE, MiniPanel, Panel, SMALL_BODY, SmallPanel, SourceTag, LoadError, Skeleton } from '@/shared/ui'

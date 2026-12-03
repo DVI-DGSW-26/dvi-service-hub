@@ -1,4 +1,4 @@
-// lib/todayRows.ts — pnpm test
+// todayRows.ts — pnpm test
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'

@@ -8,8 +8,7 @@ import { clockTime, nowMinutes, useTitle } from '@/shared/format'
 import { isMini, type StackSize } from '@/shared/widget'
 import { scheduleQueries } from '../api/queries'
 import { MiniPanel, PANEL_LINK, Panel, SMALL_BODY, SmallPanel, SourceTag, LoadError, Skeleton, SkeletonList } from '@/shared/ui'
-import { statusOf } from '../lib/status'
-import { todayRows } from '../lib/todayRows'
+import { statusOf, todayRows } from '@dvi/core'
 import { NowGuide, ScheduleRow } from './ScheduleRow'
 
 // 첫 화면 번들에서 빼고 한가할 때 미리 받는다 — 처음 누를 때 받고 기다리느라 늦게 열렸다

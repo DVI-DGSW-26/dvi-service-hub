@@ -1,4 +1,4 @@
-import type { CalendarEntry, CalendarEntryKind, CalendarEvent } from '../../../shared/types/index.ts' // Node 테스트(entries.test.ts)도 읽어 상대 경로
+import type { CalendarEntry, CalendarEntryKind, CalendarEvent } from '../shared/types.ts'
 
 /** 경조사 · 행사 점 색 — 행사는 기본 색(accent), 경사는 분홍, 조사는 회색 */
 const KIND_COLOR: Partial<Record<CalendarEntryKind, string>> = { CONGRATS: '#E5578A', CONDOLENCE: '#7A7F87' }

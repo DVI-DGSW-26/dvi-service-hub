@@ -3,7 +3,7 @@ import { useI18n } from '@/shared/i18n'
 import { clockTime, duration, monthDay,  useTitle } from '@/shared/format'
 import type { ScheduleItem } from '@/shared/types'
 import { DV_CHIP, DV_TONE } from '@/shared/ui'
-import { endOf, startOf, statusOf, type ScheduleStatus } from '../lib/status'
+import { endOf, startOf, statusOf, type ScheduleStatus } from '@dvi/core'
 
 /**
  * 상태 표시 — 색만으로 구분하지 않고 글자로 적되(사전 schedule.status), 무게를 셋으로 나눈다.

@@ -6,7 +6,7 @@ import { longToday, shortDate, toMinutes } from '@/shared/format'
 import { scheduleQueries } from '../api/queries'
 import type { ScheduleItem } from '@/shared/types'
 import { DV_MODAL_EYEBROW, DV_MODAL_HEAD, DV_MODAL_TITLE, SearchBox, Modal, SourceTag, Skeleton } from '@/shared/ui'
-import { statusOf } from '../lib/status'
+import { statusOf } from '@dvi/core'
 import { NowGuide, ScheduleRow } from './ScheduleRow'
 
 interface TodayModalProps {

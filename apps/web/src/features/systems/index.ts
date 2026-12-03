@@ -1,5 +1,5 @@
 export { serviceQueries } from './api/queries'
-export type { AdminService, HubMe } from './api/hub'
+export type { AdminService, HubMe } from '@dvi/core'
 export { ServiceLogo } from './components/ServiceCard'
 export { ServiceWidget } from './components/ServiceWidget'
 export type { WidgetView } from './components/ServiceWidget'
