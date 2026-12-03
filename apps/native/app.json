@@ -12,6 +12,7 @@
       "versionCode": 1
     },
     "plugins": [
+      "./plugins/withReleaseSigning.js",
       [
         "expo-font",
         {
