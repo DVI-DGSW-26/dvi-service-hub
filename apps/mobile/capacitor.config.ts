@@ -17,6 +17,8 @@ const config: CapacitorConfig = {
     // 허브가 첫 화면을 그리면 웹(useAppStart)이 내린다 — 그 전에 빈 WebView 가 보이지 않게.
     // 웹이 못 부르는 경우(통합 로그인 화면 · 연결 실패)를 위해 이만큼(ms) 지나면 저절로 내린다
     SplashScreen: { launchAutoHide: true, launchShowDuration: 2000 },
+    // 바 뒤로 그리기 · 바 높이 넘기기는 앱의 EdgeToEdge 가 한다 — Capacitor 는 WebView 140 아래에서 창에 여백을 주는데 그 여백이 사라져 상단 바가 상태 표시줄과 겹쳤다
+    SystemBars: { insetsHandling: 'disable' },
   },
 }
 

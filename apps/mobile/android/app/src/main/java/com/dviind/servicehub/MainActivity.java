@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(EdgeToEdge.class);
         registerPlugin(HubThemePlugin.class);
         registerPlugin(IntentLinks.class);
         registerPlugin(AppUpdatePlugin.class);
