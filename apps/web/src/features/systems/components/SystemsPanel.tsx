@@ -1,12 +1,12 @@
 import { LayoutGrid } from 'lucide-react'
-import { hrefOf } from '@/shared/hooks'
+import { hrefOf, useClipRows } from '@/shared/hooks'
 import type { Service } from '../lib/services'
 import { markUsed } from '../api/queries'
 import { useI18n } from '@/shared/i18n'
 import { isMini, type StackSize } from '@/shared/widget'
 import { CardPages } from './CardPages'
 import { ServiceCard, ServiceLogo } from './ServiceCard'
-import { ServiceCardSkeleton } from './ServiceSkeleton'
+import { ServiceDenseSkeleton, ServiceIconSkeleton } from './ServiceSkeleton'
 import { CountTag, Panel, SmallPanel, Skeleton, SkeletonText } from '@/shared/ui'
 
 interface SystemsPanelProps {
@@ -68,6 +68,7 @@ function Tile({ service: s, named, bare = false }: { service: Service; named: bo
 
 export function SystemsPanel({ loading = false, services, stack, className = '' }: SystemsPanelProps) {
   const { t, f, rich } = useI18n()
+  const skeletonRows = useClipRows<HTMLUListElement>(loading)
 
   // 작은 칸 — 로고(넓게 4×2 는 이름까지)를 칸마다 정해진 수씩 페이지로, 옆 · 위아래로 쓸어 넘긴다(점은 자리가 없어 없다)
   const small = stack && stack in SMALL ? SMALL[stack as keyof typeof SMALL] : undefined
@@ -115,14 +116,14 @@ export function SystemsPanel({ loading = false, services, stack, className = '' 
       className={className}
     >
       {loading ? (
+        // 실제 목록과 같은 grid(넓은 화면 작은 카드 · 보통 로고 칸 · 크게 두 열)에 자리만 — 다 들어가지 않는 줄은 통째로 숨긴다
         <ul
-          className="grid grid-cols-[repeat(auto-fill,minmax(min(240px,100%),1fr))] gap-3 fit:flex-1 auto-rows-fr fit:gap-2.5"
+          ref={skeletonRows}
+          className={`grid min-h-0 flex-1 content-start overflow-hidden p-1 -m-1 ${stack === 'm' ? TILE_GRID : stack === 'l' ? LARGE[1] : `auto-rows-fr ${DENSE_GRID}`}`}
           aria-busy="true"
           aria-label={t.home.systems.loading}
         >
-          {Array.from({ length: SKELETON_COUNT }, (_, i) => (
-            <ServiceCardSkeleton key={i} />
-          ))}
+          {Array.from({ length: stack === 'm' ? 8 : SKELETON_COUNT }, (_, i) => (stack === 'm' ? <ServiceIconSkeleton key={i} /> : <ServiceDenseSkeleton key={i} />))}
         </ul>
       ) : services.length === 0 ? (
         <div className="grid flex-1 place-items-center rounded-2xl border border-dashed border-line px-4 py-12 text-center dv:rounded-lg dv:py-10">

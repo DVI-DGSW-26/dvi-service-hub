@@ -33,6 +33,15 @@ export function NewsPanel({ size, className = '' }: { size?: StackSize; classNam
   const beside = size === 'm' || size === 'w'
   const top = shown.at(0)
   const listed = shown.slice(1)
+  // 넓은 화면 · 보통 · 크게의 틀 — 불러오는 동안(자리표시)과 받은 뒤가 같은 class 를 쓴다(칸이 줄 때 같은 규칙으로 줄고 숨는다)
+  const BOX = `fit:flex fit:min-h-0 fit:flex-1 fit:flex-col fit:[container-type:size] ${size ? 'flex min-h-0 flex-1 flex-col' : ''}`
+  const TOP = `block w-full text-left fit:flex fit:min-h-min fit:flex-1 fit:items-center fit:gap-4 ${beside ? 'flex flex-none items-center gap-3' : ''}`
+  const THUMB_BOX = `block overflow-hidden rounded-2xl ring-1 ring-line dv:rounded-lg dv:[@container(max-height:220px)]:rounded-lg fit:aspect-[16/10] fit:h-full fit:max-h-[30cqw] fit:flex-none [@container(max-height:220px)]:h-auto [@container(max-height:220px)]:w-28 [@container(max-height:220px)]:rounded-xl fit:[@container(max-width:260px)]:hidden [@container(max-height:130px)]:hidden! ${beside ? 'w-32 flex-none rounded-xl dv:rounded-lg' : ''}`
+  const THUMB = `w-full fit:aspect-auto fit:h-full ${beside ? 'aspect-[16/10]' : size === 'l' ? 'aspect-[16/7]' : 'aspect-[2/1]'}`
+  const TEXT = `block min-w-0 fit:mt-0 ${beside ? '' : 'mt-3'}`
+  const SUMMARY_HIDE = `[@container(max-height:130px)]:hidden! ${size ? 'max-sm:hidden' : ''}`
+  const LIST = `mt-3 divide-y divide-line border-t border-line fit:mt-2 tall:mt-4 ${size ? 'min-h-0 flex-1 overflow-hidden' : 'flex-none fit:min-h-0 fit:shrink fit:overflow-hidden'}`
+  const ROW = 'flex w-full gap-3 py-3 text-left fit:py-2.5 tall:py-3.5'
   const modal = <NewsModal news={shown} index={open} onIndexChange={setOpen} viewAll={{ href: hrefOf('info'), count: total }} />
 
   // 아주 작은 칸 — 아이콘, 한 줄 띠면 가장 최근 소식 제목. 누르면 펼쳐 보기
@@ -101,10 +110,26 @@ export function NewsPanel({ size, className = '' }: { size?: StackSize; classNam
       className={`fit:overflow-hidden ${className}`}
     >
       {loading ? (
-        <div className="space-y-3">
-          <Skeleton className="aspect-[2/1]" />
-          <Skeleton className="h-5 w-2/3" />
-          <Skeleton className="h-4" />
+        // 불러오는 동안도 실제와 같은 틀 — 그림 자리 · 글 줄이 칸 크기에 따라 같은 규칙으로 줄고 숨는다
+        <div className={BOX} role="status" aria-label={t.common.loading}>
+          <div className={TOP}>
+            <div className={THUMB_BOX}>
+              <Skeleton className={`rounded-none dv:rounded-none ${THUMB}`} />
+            </div>
+            <div className={`${TEXT} flex-1 space-y-2`}>
+              <Skeleton className="h-5 w-4/5 rounded-md" />
+              <Skeleton className={`h-4 rounded-md ${SUMMARY_HIDE}`} />
+              <Skeleton className="h-3 w-1/4 rounded-md" />
+            </div>
+          </div>
+          <ul ref={rows} className={LIST}>
+            {[0, 1].map((i) => (
+              <li key={i} className={`${ROW} items-center`}>
+                <Skeleton className="h-4 flex-1 rounded-md" />
+                <Skeleton className="h-3 w-16 flex-none rounded-md" />
+              </li>
+            ))}
+          </ul>
         </div>
       ) : error ? (
         <LoadError error={error} />
@@ -113,19 +138,14 @@ export function NewsPanel({ size, className = '' }: { size?: StackSize; classNam
         // (높이 = 남는 높이와 칸 폭 48% 에 맞는 높이(30cqw) 중 작은 쪽), 아주 낮으면 작은 그림으로 줄이고, 아주 좁으면 그림을 빼 제목에 폭을 준다.
         // 아주 낮으면(130px 아래) 그림 · 요약을 빼고 제목은 한 줄.
         // 맨 위 소식은 글 높이 아래로 줄지 않는다(min-h-min) — 줄면 가운데 정렬된 글이 위 머리줄 · 아래 목록을 덮는다. 모자란 높이는 목록이 줄을 덜 보여 내준다(docs/widget-overflow.md)
-        <div className={`fit:flex fit:min-h-0 fit:flex-1 fit:flex-col fit:[container-type:size] ${size ? 'flex min-h-0 flex-1 flex-col' : ''}`}>
-          <button
-            type="button"
-            onClick={() => setOpen(0)}
-            aria-haspopup="dialog"
-            className={`group block w-full cursor-pointer text-left transition-[scale] duration-150 active:scale-[0.99] fit:flex fit:min-h-min fit:flex-1 fit:items-center fit:gap-4 ${beside ? 'flex flex-none items-center gap-3' : ''}`}
-          >
-            <span className={`block overflow-hidden rounded-2xl ring-1 ring-line dv:rounded-lg dv:[@container(max-height:220px)]:rounded-lg fit:aspect-[16/10] fit:h-full fit:max-h-[30cqw] fit:flex-none [@container(max-height:220px)]:h-auto [@container(max-height:220px)]:w-28 [@container(max-height:220px)]:rounded-xl fit:[@container(max-width:260px)]:hidden [@container(max-height:130px)]:hidden! ${beside ? 'w-32 flex-none rounded-xl dv:rounded-lg' : ''}`}>
-              <NewsThumb item={top} className={`w-full fit:aspect-auto fit:h-full transition-transform duration-300 group-hover:scale-[1.03] ${beside ? 'aspect-[16/10]' : size === 'l' ? 'aspect-[16/7]' : 'aspect-[2/1]'}`} />
+        <div className={BOX}>
+          <button type="button" onClick={() => setOpen(0)} aria-haspopup="dialog" className={`group cursor-pointer transition-[scale] duration-150 active:scale-[0.99] ${TOP}`}>
+            <span className={THUMB_BOX}>
+              <NewsThumb item={top} className={`transition-transform duration-300 group-hover:scale-[1.03] ${THUMB}`} />
             </span>
-            <span className={`block min-w-0 fit:mt-0 ${beside ? '' : 'mt-3'}`}>
+            <span className={TEXT}>
               <span className="line-clamp-2 font-bold group-hover:text-accent dv:text-base dv:font-semibold [@container(max-height:130px)]:line-clamp-1">{title(top.title)}</span>
-              <span className={`mt-1 line-clamp-2 text-sm/relaxed text-muted tall:line-clamp-3 dv:[@container(max-width:300px)_and_(min-height:221px)]:line-clamp-3 [@container(max-height:220px)]:line-clamp-1 [@container(max-height:130px)]:hidden! ${size ? 'max-sm:hidden' : ''}`}>
+              <span className={`mt-1 line-clamp-2 text-sm/relaxed text-muted tall:line-clamp-3 dv:[@container(max-width:300px)_and_(min-height:221px)]:line-clamp-3 [@container(max-height:220px)]:line-clamp-1 ${SUMMARY_HIDE}`}>
                 {top.summary}
               </span>
               <span className="mt-1.5 block text-[13px] text-muted tabular-nums dv:text-xs">{formatDate(top.date, lang)}</span>
@@ -133,15 +153,10 @@ export function NewsPanel({ size, className = '' }: { size?: StackSize; classNam
           </button>
 
           {listed.length > 0 && (
-            <ul ref={rows} className={`mt-3 divide-y divide-line border-t border-line fit:mt-2 tall:mt-4 ${size ? 'min-h-0 flex-1 overflow-hidden' : 'flex-none fit:min-h-0 fit:shrink fit:overflow-hidden'}`}>
+            <ul ref={rows} className={LIST}>
               {listed.map((n, i) => (
                 <li key={n.id}>
-                  <button
-                    type="button"
-                    onClick={() => setOpen(i + 1)}
-                    aria-haspopup="dialog"
-                    className="group flex w-full cursor-pointer items-baseline gap-3 py-3 text-left fit:py-2.5 tall:py-3.5"
-                  >
+                  <button type="button" onClick={() => setOpen(i + 1)} aria-haspopup="dialog" className={`group cursor-pointer items-baseline ${ROW}`}>
                     <span className="min-w-0 flex-1 truncate text-[15px] font-semibold group-hover:text-accent dv:text-sm dv:font-medium">{title(n.title)}</span>
                     <span className="flex-none text-[13px] text-muted tabular-nums dv:text-xs">{formatDate(n.date, lang)}</span>
                   </button>

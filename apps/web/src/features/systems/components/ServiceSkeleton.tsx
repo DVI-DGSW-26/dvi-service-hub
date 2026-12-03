@@ -31,6 +31,26 @@ export function ServiceCardSkeleton({ variant = 'compact' }: { variant?: 'compac
   )
 }
 
+/** 홈 위젯의 작은 카드(ServiceCard dense) 자리 — 로고와 이름 한 줄. 칸 높이를 나눠 채운다 */
+export function ServiceDenseSkeleton() {
+  return (
+    <li className="flex min-h-12 items-center gap-2.5 rounded-2xl bg-subtle p-2 ring-1 ring-line dv:rounded-xl" aria-hidden="true">
+      <Skeleton className="size-8 flex-none" />
+      <Skeleton className="h-4 w-2/3 rounded-md" />
+    </li>
+  )
+}
+
+/** 홈 위젯 보통(4×3)의 로고 칸 자리 — 로고(md)와 이름 한 줄 */
+export function ServiceIconSkeleton() {
+  return (
+    <li className="flex flex-col items-center justify-center gap-1.5 py-1" aria-hidden="true">
+      <Skeleton className="size-11 flex-none" />
+      <Skeleton className="h-3 w-10 flex-none rounded-md" />
+    </li>
+  )
+}
+
 export function ServiceRowSkeleton() {
   return (
     <li className="flex items-center gap-4 px-4 py-3.5 sm:px-5" aria-hidden="true">
