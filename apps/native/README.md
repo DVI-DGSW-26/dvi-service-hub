@@ -4,7 +4,7 @@
 
 ## 실행
 
-Metro 는 8088 포트에서 뜹니다. 목업 데이터로 보려면 `pnpm --filter @dvi/native mock`, 실제 허브에 붙이려면 `pnpm --filter @dvi/native start` 를 씁니다. 목업에서는 로그인 없이 김지현 계정으로 홈이 보이고, 인사 문구는 웹 목업과 비교하기 쉽도록 늘 첫 번째 것을 고릅니다.
+Metro 는 8088 포트에서 뜹니다. 목업 데이터로 보려면 `pnpm --filter @dvi/native mock`(앱까지 빌드해 깔려면 `pnpm --filter @dvi/native android:mock`), 실제 허브에 붙이려면 `pnpm --filter @dvi/native start` 를 씁니다. 목업에서는 로그인 없이 김지현 계정으로 홈이 보이고, 인사 문구는 웹 목업과 비교하기 쉽도록 늘 첫 번째 것을 고릅니다.
 
 debug 앱은 기본으로 8081 포트를 찾습니다. 에뮬레이터에서는 앱의 Dev 메뉴에서 번들 주소를 `10.0.2.2:8088` 로 바꾸거나, 앱 설정 파일의 `debug_http_host` 를 같은 값으로 적어 둡니다.
 

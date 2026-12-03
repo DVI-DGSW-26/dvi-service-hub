@@ -7,6 +7,7 @@
     "start": "expo start --port 8088",
     "mock": "EXPO_PUBLIC_MOCK=1 expo start --port 8088",
     "android": "expo run:android --port 8088",
+    "android:mock": "EXPO_PUBLIC_MOCK=1 expo run:android --port 8088",
     "prebuild": "expo prebuild --platform android --clean",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"src/**/*.test.ts\""
