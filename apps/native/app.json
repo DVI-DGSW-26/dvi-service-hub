@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "DVI 허브 RN",
+    "slug": "dvi-hub-native",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "scheme": "com.dviind.servicehub",
+    "backgroundColor": "#f4f5f8",
+    "android": {
+      "package": "com.dviind.servicehub.rn",
+      "versionCode": 1
+    },
+    "plugins": [
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Pretendard-Regular.otf",
+            "./assets/fonts/Pretendard-Medium.otf",
+            "./assets/fonts/Pretendard-SemiBold.otf",
+            "./assets/fonts/Pretendard-Bold.otf"
+          ]
+        }
+      ]
+    ]
+  }
+}

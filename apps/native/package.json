@@ -1,0 +1,34 @@
+{
+  "name": "@dvi/native",
+  "private": true,
+  "version": "0.1.0",
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start --port 8088",
+    "mock": "EXPO_PUBLIC_MOCK=1 expo start --port 8088",
+    "android": "expo run:android --port 8088",
+    "prebuild": "expo prebuild --platform android --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@dvi/core": "workspace:*",
+    "@tanstack/react-query": "^5.107.1",
+    "expo": "~58.1.1",
+    "expo-crypto": "~58.0.9",
+    "expo-font": "~58.0.12",
+    "expo-status-bar": "~58.0.5",
+    "expo-system-ui": "~58.0.7",
+    "expo-web-browser": "~58.1.0",
+    "lucide-react-native": "^1.86.0",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "15.16.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  }
+}

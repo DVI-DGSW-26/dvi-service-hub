@@ -1,0 +1,6 @@
+# expo prebuild 가 만드는 네이티브 프로젝트 — app.json · plugins/ 에서 다시 만든다
+/android
+/ios
+.expo
+*.apk
+*.aab
