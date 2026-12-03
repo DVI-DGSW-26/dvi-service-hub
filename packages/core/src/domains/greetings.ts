@@ -1,6 +1,15 @@
-import { interpolate, type Messages } from '@/shared/i18n'
-import type { GreetingContext } from './greetingContext'
-import { isHoliday, lunarHoliday, holidayMonthDay as monthDay } from '@dvi/core'
+import { interpolate } from '../i18n/interpolate.ts'
+import type { Messages } from '../i18n/messages/ko.ts'
+import { isHoliday, lunarHoliday, monthDay } from '../format/holidays.ts'
+
+/**
+ * 인사 문구를 고를 때 쓰는 이 사람의 상황 — 방문 기록 · 날씨.
+ * 값을 모으고 저장하는 일은 앱이 한다(웹은 features/hero/lib/greetingContext.ts 가 localStorage 에)
+ */
+export interface GreetingContext {
+  visit?: 'firstVisit' | 'firstLoginToday' | 'returnVisit' | 'longAbsence' | 'longSession'
+  weather: ('sunny' | 'cloudy' | 'rainy' | 'snowy' | 'hot' | 'cold' | 'dusty')[]
+}
 
 /**
  * 인사 카드 문구 고르기. 문구는 사전(@dvi/core 의 i18n/messages/<lang>/greetings/)에 있고, 여기서는 지금에 맞는 것만 추린다.

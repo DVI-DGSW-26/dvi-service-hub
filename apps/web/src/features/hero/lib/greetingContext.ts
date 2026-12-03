@@ -1,16 +1,13 @@
+import type { GreetingContext } from '@dvi/core'
 import { KEYS, readPref, readPrefJson as readJson, writePref } from '@/shared/lib'
 
 /**
- * 인사 문구를 고를 때 쓰는 이 사람의 상황 — 방문 기록 · 날씨. 둘 다 이 브라우저에만 남긴다.
+ * 인사 문구를 고를 때 쓰는 이 사람의 상황(@dvi/core 의 GreetingContext) — 방문 기록 · 날씨. 둘 다 이 브라우저에만 남긴다.
  * 화면을 열 때 남아 있는 값으로 고르고(readGreetingContext), 새 값은 그 뒤에 적는다(noteGreetingVisit) —
  * 날씨가 늦게 와도 보던 인사가 바뀌지 않는다. 새 날씨는 다음에 열 때 쓰인다.
  */
-type Visit = 'firstVisit' | 'firstLoginToday' | 'returnVisit' | 'longAbsence' | 'longSession'
-type Weather = 'sunny' | 'cloudy' | 'rainy' | 'snowy' | 'hot' | 'cold' | 'dusty'
-export interface GreetingContext {
-  visit?: Visit
-  weather: Weather[]
-}
+type Visit = NonNullable<GreetingContext['visit']>
+type Weather = GreetingContext['weather'][number]
 
 /** 이만큼 안 왔으면 '오랜만이에요' */
 const LONG_ABSENCE_MS = 14 * 86_400_000
