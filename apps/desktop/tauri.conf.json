@@ -1,0 +1,39 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "DVI 서비스 허브",
+  "mainBinaryName": "dvi-service-hub",
+  "version": "0.1.0",
+  "identifier": "com.dviind.servicehub",
+  "build": {
+    "devUrl": "https://service-hub.dvi-ind.com",
+    "frontendDist": "https://service-hub.dvi-ind.com"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "DVI 서비스 허브",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 400,
+        "minHeight": 600,
+        "center": true,
+        "create": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "windows": {
+      "nsis": {
+        "languages": ["Korean"],
+        "installMode": "currentUser"
+      }
+    }
+  }
+}
