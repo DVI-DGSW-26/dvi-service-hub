@@ -47,7 +47,9 @@ export function PopoverPanel({ label, onClose, className = '', children }: { lab
           <span className="h-1.5 w-10 rounded-full bg-fg/25" />
         </div>
       )}
-      {children}
+      {/* 시트는 안쪽 칸이 스크롤한다 — dialog 가 스크롤하면 유리 흐림 층(::before)이 같이 밀려 올라가고, 스크롤 막기가 dialog 자신을 못 본다.
+          칸을 패널 여백 쪽으로 8px 넓혀 고른 색의 링 · 초점 테두리가 잘리지 않게 */}
+      {sheet ? <div className="-mx-2 -mb-2 min-h-0 overflow-y-auto overscroll-contain px-2 pb-2">{children}</div> : children}
     </Tag>
   )
 }
