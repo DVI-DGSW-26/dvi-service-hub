@@ -22,7 +22,7 @@
     "green": "Green",
     "teal": "Teal"
   },
-  "glass": { "label": "Glass effect", "hint": "Turn off for solid surfaces", "dvisionHint": "DVISION design always uses solid surfaces" },
+  "glass": { "label": "Glass effect", "hint": "Turn off for solid surfaces" },
   "motion": { "label": "Animations", "hint": "Choose Light if things stutter — skips heavy motion like widget resizing", "levels": { "full": "On", "lite": "Light", "off": "Off" } },
   "customize": "Change home background · images",
   "savedLocally": "Settings are saved in this browser."

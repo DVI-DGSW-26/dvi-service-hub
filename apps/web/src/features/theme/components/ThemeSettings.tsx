@@ -61,14 +61,8 @@ export function ThemeSettings({ theme, onCustomize }: { theme: PortalTheme; onCu
       </div>
 
       <div className="mt-5 space-y-4 border-t border-line pt-4">
-        {/* 디비전은 유리 없이 불투명한 면만 쓴다 — 고른 값은 남겨 두고 클래식으로 돌아오면 다시 쓴다 */}
-        <SwitchRow
-          label={t.theme.glass.label}
-          hint={dvision ? t.theme.glass.dvisionHint : t.theme.glass.hint}
-          on={theme.glass && !dvision}
-          onChange={theme.setGlass}
-          disabled={dvision}
-        />
+        {/* 디비전은 유리 없이 불투명한 면만 써서 스위치가 할 일이 없다 — 숨기고, 고른 값은 남겨 두어 클래식으로 돌아오면 다시 쓴다 */}
+        {!dvision && <SwitchRow label={t.theme.glass.label} hint={t.theme.glass.hint} on={theme.glass} onChange={theme.setGlass} />}
         <div>
           <span className="block text-sm font-semibold">{t.theme.motion.label}</span>
           <span className="mb-2 block text-xs text-muted">{t.theme.motion.hint}</span>
@@ -97,7 +91,7 @@ export function ThemeSettings({ theme, onCustomize }: { theme: PortalTheme; onCu
 }
 
 /** 이름 · 설명 + 켜고 끄는 스위치 한 줄 */
-function SwitchRow({ label, hint, on, onChange, disabled = false }: { label: string; hint: string; on: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
+function SwitchRow({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: (on: boolean) => void }) {
   const labelId = useId()
   return (
     <div className="flex items-center justify-between gap-3">
@@ -112,9 +106,8 @@ function SwitchRow({ label, hint, on, onChange, disabled = false }: { label: str
         role="switch"
         aria-checked={on}
         aria-labelledby={labelId}
-        disabled={disabled}
         onClick={() => onChange(!on)}
-        className={`relative h-7 w-12 flex-none cursor-pointer rounded-full transition-colors duration-200 disabled:cursor-not-allowed dv:disabled:bg-surface-3 ${on ? 'bg-accent-fill' : 'bg-fg/20'}`}
+        className={`relative h-7 w-12 flex-none cursor-pointer rounded-full transition-colors duration-200 ${on ? 'bg-accent-fill' : 'bg-fg/20'}`}
       >
         <span
           className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow-[0_2px_4px_oklch(0_0_0/0.25)] transition-transform duration-200 ${on ? 'translate-x-5' : ''}`}
