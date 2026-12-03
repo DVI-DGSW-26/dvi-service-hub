@@ -25,7 +25,8 @@ export function Brand({ compact = false, collapsed = false }: { compact?: boolea
   return (
     <a href={hrefOf('home')} className="flex min-w-0 items-center gap-3 rounded-xl">
       <span className="grid size-10 flex-none place-items-center rounded-xl bg-white shadow-[0_2px_8px_oklch(0_0_0/0.12)] ring-1 ring-black/5">
-        <img src="/favicon.svg" alt="" width={30} height={30} />
+        {/* 이름 글자를 빼면(compact) 로고가 링크의 이름 — 화면 낭독기가 이름 없는 링크로 읽지 않게 */}
+        <img src="/favicon.svg" alt={compact ? 'DVI Portal' : ''} width={30} height={30} />
       </span>
       {!compact && (
         <span className={`leading-tight ${fade(collapsed)}`}>
