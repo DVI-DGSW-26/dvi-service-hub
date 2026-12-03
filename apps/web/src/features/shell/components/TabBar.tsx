@@ -91,7 +91,7 @@ export function TabBar({ page }: { page: Page }) {
                     onClick={() => p === page && scrollTo({ top: 0, behavior: 'smooth' })}
                     className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl dv:rounded-xl text-[11px] font-semibold dv:text-xs transition-[color,scale] duration-150 ${
                       dragging ? 'cursor-grabbing' : 'active:scale-95'
-                    } ${on ? 'text-white dv:text-brand-fg' : 'text-muted dv:text-fg-subtle'}`}
+                    } ${on ? 'text-white dv:text-brand-fg' : 'text-muted dv:text-fg-muted'}`}
                   >
                     <I className="size-5" strokeWidth={on ? 2.4 : 2} aria-hidden="true" />
                     {t.layout.pages[p]}
