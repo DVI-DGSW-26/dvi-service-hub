@@ -39,7 +39,8 @@
 
   --color-danger-fg: #c42b30;
   --color-danger-line: #f7c8ca;
-  --color-danger-hover: #cc3a3f;
+  /* 흰 글자를 얹는 빨강의 hover — 채움(#d6383d)보다 진하게, 흰 글자 5.85:1 */
+  --color-danger-hover: #bd2d33;
   --color-warn-fill: #c0801f;
   --color-warn-fg: #a3610b;
   --color-warn-line: #ecd9bc;
@@ -77,7 +78,8 @@
     --color-warn-soft: #fdf3e1;
     --color-danger: #c42b30;
     --color-danger-soft: #fdecec;
-    --color-danger-fill: #e5484d;
+    /* PDF 는 #e5484d 지만 흰 글자가 3.91:1 이라 같은 색조로 밝기만 낮췄다 — 흰 글자 4.67:1. 다크도 이 값을 쓴다 */
+    --color-danger-fill: #d6383d;
 
     /* 유리 재질을 쓰는 곳도 불투명한 surface 로 — 그림자 · 광택 · 흐림 없음 */
     --glass-bg: var(--color-surface);
@@ -109,7 +111,7 @@
     --color-brand-line: color-mix(in srgb, var(--color-brand) 40%, transparent);
 
     --color-danger-fg: #ff8f8a;
-    --color-danger-hover: #ef6a6e;
+    --color-danger-hover: #bd2d33;
     --color-danger-line: color-mix(in srgb, #e5484d 40%, transparent);
     --color-warn-fg: #f6c46e;
     --color-warn-line: color-mix(in srgb, #c0801f 40%, transparent);
