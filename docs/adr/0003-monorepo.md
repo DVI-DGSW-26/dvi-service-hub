@@ -4,7 +4,7 @@
   같은 날 `apps/mobile` 은 배포된 허브를 띄우는 Capacitor 껍데기로 다시 만들기로 했다(ADR 0007). 그래서 지금 이 문서에서 살아 있는 결정은
   "apps/web · apps/mobile 두 앱을 pnpm 워크스페이스 하나로 묶는다" 뿐이다. 껍데기 앱은 웹 코드를 가져오지 않으므로 공용 패키지는 없다.
   web 과 앱이 실제로 같이 쓰는 코드가 생기면 그때 `packages/` 를 새로 만든다(지운 core 는 git 기록과 wip/mobile-login 에 있다)
-- 날짜: 2026-11-19 (상태 고침 2026-12-02)
+- 날짜: 2026-11-19 (상태 고침 2026-12-02, 2026-12-03 다시 들임 — 맨 아래 절)
 - 관련: ADR 0002(기능 모듈), Expo 문서 [Work with monorepos](https://docs.expo.dev/guides/monorepos/)
 
 ## 맥락
@@ -61,3 +61,20 @@ packages/
   앱 쪽 React 버전과 섞이고, Expo 문서의 권장 모양(`apps/*`)에서 벗어난다.
 - **저장소를 둘로** — 공용 코드를 npm 패키지로 내보내고 버전을 맞춰야 한다. 혼자 · 소수가 만드는 단계에는 무겁다.
 - **core 를 tsc 로 빌드해 dist 를 내보내기** — 소비자 설정이 단순해지지만 고칠 때마다 빌드해야 하고, 지금 쓰는 도구는 모두 .ts 를 읽는다.
+
+## 다시 들임 (2026-12-03, T.md Phase 03)
+
+`docs/QA/T.md` 의 Phase 03(Shared Core) 실험으로 `packages/core`(`@dvi/core`) 를 다시 만들었다. 이번에는 위 결정과 다른 점이 있다.
+
+- 진입점은 하나(`exports` 의 `.` 이 `src/index.ts`)다. 예전처럼 쪼개지 않은 대신 두 가지를 막았다.
+  Edge 함수(`api/` · `lib/` · `middleware.ts`)는 웹 eslint 가 `@dvi/*` 가져오기를 막는다. `api/switcher` 가 읽는
+  `src/features/systems/lib/services.ts` 는 코어에서 타입만 가져오며(번들에서 지워진다), 이것도 eslint 가 지킨다.
+  Node 테스트 가운데 코어 전체를 읽게 되는 `src/shared/api/http.test.ts` 는 로더 훅에서 사전 JSON 을 json 으로 읽게 했다.
+- 이번에는 API 호출과 TanStack Query 의 열쇠 · queryOptions 도 옮겼다. 코어는 http 라이브러리를 모르고 `Http`(get · post · put ·
+  delete, 응답의 data 만 돌려줌)를 주입받는다. 웹은 `hubApi`(axios · `/api/hub` 쿠키 세션)를 넣는다. 다른 앱은 자기 주소 · 인증으로
+  감싼 클라이언트를 넣으면 된다. 로그인 정보(`/api/auth/me`)는 세션 갱신 방식이 앱마다 달라 부르는 함수(`fetchMe`)를 앱이 넣는다.
+- 웹에 남긴 것: 화면 · 훅 · DOM · localStorage 에 묶인 코드, axios 와 세션 갱신(`shared/api/http.ts` · `session.ts`), axios 오류를
+  `ApiError` 로 바꾸는 `toApiError`, 쓰기 훅(`useWrite`), 내장 서비스 목록, 위젯 배치 계산.
+- 코어 안의 의존 방향은 `index → domains → format → i18n · shared` 이고 `packages/core/eslint.config.js` 의 boundaries 가 지킨다.
+  `tsconfig` 의 lib 에 DOM 이 없어 `window` · `document` · `localStorage` 를 쓰면 typecheck 가 걸린다.
+- Vercel 의 `ignoreCommand` 가 `packages/` 의 변경도 본다. Root Directory 밖 파일 포함 설정은 위 결과 절의 첫 항목대로 켜져 있어야 한다.
