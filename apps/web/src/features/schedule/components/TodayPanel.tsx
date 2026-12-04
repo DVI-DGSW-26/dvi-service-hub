@@ -164,7 +164,7 @@ export function TodayPanel({ size, className = '' }: { size?: StackSize; classNa
           <NowGuide items={items} now={now} date={date} compact className="mb-3 fit:mb-1.5 fit:py-2" />
           <ol ref={rows} className="@container min-h-0 flex-1 space-y-1.5 overflow-hidden fit:space-y-0.5" aria-label={more ? f(t.schedule.listLabel, { count: items.length, shown: shown.length }) : undefined}>
             {shown.map((s) => (
-              <ScheduleRow key={s.id} item={s} now={now} className="fit:py-1.5" />
+              <ScheduleRow key={s.id} item={s} now={now} clamp className="fit:py-1.5" />
             ))}
           </ol>
         </>

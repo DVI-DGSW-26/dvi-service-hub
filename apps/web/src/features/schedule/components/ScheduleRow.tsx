@@ -104,7 +104,7 @@ function TimeCell({ item: s }: { item: ScheduleItem }) {
  * 색 막대는 플로우 일정 색 — 플로우가 분류 이름을 주지 않아 색으로 구분한다.
  * 목록이 아주 좁으면(@container 280px 아래, 홈 위젯 칸) 제목이 한두 글자씩 꺾이지 않게 위 줄에 시각 · 상태, 아래 줄에 제목을 폭 가득.
  */
-export function ScheduleRow({ item: s, now, className = '' }: { item: ScheduleItem; now: number; className?: string }) {
+export function ScheduleRow({ item: s, now, clamp = false, className = '' }: { item: ScheduleItem; now: number; clamp?: boolean; className?: string }) {
   const title = useTitle()
   const st = statusOf(s, now)
   const done = st === 'done'
@@ -119,8 +119,9 @@ export function ScheduleRow({ item: s, now, className = '' }: { item: ScheduleIt
         aria-hidden="true"
       />
       <span className="min-w-0 flex-1 @max-[280px]:order-last @max-[280px]:basis-full">
-        {/* 홈 위젯 칸(fit)에서는 두 줄까지 — 긴 제목 하나가 좁은 칸을 다 차지하지 않게. 전체 제목은 전체 일정 창에서 */}
-        <span className={`block text-base break-keep fit:line-clamp-2 dv:text-sm ${done ? 'font-medium text-muted' : st === 'now' ? 'font-bold dv:font-semibold' : 'font-semibold dv:font-medium'}`}>{title(s.title)}</span>
+        {/* 홈 위젯(clamp, 넓은 칸 · 휴대폰 칸 모두)에서는 두 줄까지 — 긴 제목 하나가 칸을 다 차지하지 않게. 전체 제목은 전체 일정 창에서.
+            fit: 변형은 넓은 칸에서만 걸렸고, 창(dialog)도 위젯 안에 그려져 선택자로 걸면 창 제목까지 잘린다. block 과 line-clamp 는 함께 두지 않는다(block 이 이긴다) */}
+        <span className={`${clamp ? 'line-clamp-2' : 'block'} text-base break-keep dv:text-sm ${done ? 'font-medium text-muted' : st === 'now' ? 'font-bold dv:font-semibold' : 'font-semibold dv:font-medium'}`}>{title(s.title)}</span>
       </span>
       <StatusBadge status={st} />
     </li>
