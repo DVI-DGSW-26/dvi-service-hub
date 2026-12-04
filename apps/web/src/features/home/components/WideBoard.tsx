@@ -90,6 +90,19 @@ export function WideBoard({ layout, pageCount, width, colW, rowH, editing, viewR
   // 그 페이지 판 하나만(key) — 다 다시 만들면 모든 위젯이 새로 마운트돼 페이지가 넘어가는 동안 버벅인다
   const [revs, setRevs] = useState<Record<number, number>>({})
   const rebuild = (p: number) => setRevs((r) => ({ ...r, [p]: (r[p] ?? 0) + 1 }))
+  // 끄는 중에 편집이 끝나면(Esc 등) react-grid-layout 은 멈춤 콜백(onDragStop · onResizeStop) 없이 손잡이를 떼어 낸다 —
+  // 놓으면 될 크기(live) · 손에 붙인 위치와 크기(인라인)가 남는다. 저장하지 않고 걷어 그 페이지 판을 저장된 배치로 다시 만든다
+  if (!editing && live) setLive(null)
+  useEffect(() => {
+    if (editing || !active.current) return
+    active.current = null
+    draggingRef.current = false
+    clearTimeout(flip.current)
+    edgeRef.current = 0
+    onEdge(0)
+    drawGuides([])
+    setRevs((r) => ({ ...r, [layout.page]: (r[layout.page] ?? 0) + 1 }))
+  }, [editing, draggingRef, onEdge, drawGuides, layout.page])
 
   const { pages, page } = layout
   // 넓은 화면은 보고 있는 페이지와 그 양옆만 위젯을 그린다 — 메모리 · 데이터 구독이 위젯 전체가 아니라 보이는 만큼만.
