@@ -89,13 +89,17 @@
   :root:not([data-design='dvision']):not([data-glass='off']) {
     --see-c: max(var(--glass-see, 0), 0);
     --see-s: max(calc(var(--glass-see, 0) * -1), 0);
-    --veil: var(--wall-veil, 0.55);
+    /* 배경이 없으면 저장된 배경 선명도는 쓰지 않는다 — 슬라이더가 꺼져 되돌릴 수 없는데 상단 바만 더 불투명해졌다 */
+    --veil: 0.55;
     --floor: calc(1.041 - 0.538 * var(--veil));
     --floor-chrome: calc(0.995 - 0.538 * var(--veil));
     --glass-bg-chrome: oklch(1 0 0 / max(var(--floor-chrome), calc(0.7 - var(--see-c) * (0.7 - clamp(0, var(--floor-chrome), 0.7)) + var(--see-s) * 0.22)));
     --glass-bg-strong: oklch(1 0 0 / max(var(--floor), calc(0.86 - var(--see-c) * (0.86 - clamp(0, var(--floor), 0.86)) + var(--see-s) * 0.1)));
     /* 비칠수록 뒤 흐림도 줄인다(최대 40%) — 맑은 유리 */
     --glass-frost: calc(1 - 0.4 * var(--see-c));
+  }
+  :root:not([data-design='dvision']):not([data-glass='off']):has(.wallpaper) {
+    --veil: var(--wall-veil, 0.55);
   }
   :root:not([data-design='dvision']):not([data-glass='off']):has(.wallpaper:not([data-off])) {
     --glass-bg: oklch(1 0 0 / max(var(--floor), calc(0.8 - var(--see-c) * (0.8 - clamp(0, var(--floor), 0.8)) + var(--see-s) * 0.14)));
