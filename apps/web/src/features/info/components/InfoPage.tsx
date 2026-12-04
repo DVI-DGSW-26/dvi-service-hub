@@ -136,9 +136,11 @@ function OrgPanel({ onOpen, className = '' }: { onOpen: (team?: string) => void;
           type="button"
           onClick={() => onOpen()}
           aria-haspopup="dialog"
+          title={t.info.org.open}
           className={PANEL_LINK}
         >
-          {t.info.org.open}
+          {/* 좁은 머리줄(360px 휴대폰 클래식)은 화살표만 — 글자까지 두면 영어 제목(Organization chart)이 말줄임으로 잘린다. Panel 의 링크와 같은 방식 */}
+          <span className="@max-[19rem]:sr-only">{t.info.org.open}</span>
           <ChevronRight className="size-4" aria-hidden="true" />
         </button>
       }
