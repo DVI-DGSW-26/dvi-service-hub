@@ -109,6 +109,14 @@
   :root[data-theme='dark']:not([data-design='dvision']):not([data-glass='off']):has(.wallpaper:not([data-off])) {
     --glass-bg: oklch(0.21 0.008 var(--accent-h) / max(var(--floor), calc(0.8 - var(--see-c) * (0.8 - clamp(0, var(--floor), 0.8)) + var(--see-s) * 0.14)));
   }
+  /* OS 의 '투명도 줄이기' — 위 비침 값이 theme.css(@layer base)의 불투명 면을 이겨서 여기서 다시 불투명하게. 위 규칙들보다 앞서야 해 !important */
+  @media (prefers-reduced-transparency: reduce) {
+    :root:not([data-design='dvision']) {
+      --glass-bg: var(--glass-solid) !important;
+      --glass-bg-chrome: var(--glass-solid) !important;
+      --glass-bg-strong: var(--glass-solid) !important;
+    }
+  }
 
   /* 인사 카드: 옅은 하늘색에서 흰색으로 — 오른쪽 건물 그림이 배경에 녹아든다 */
   .hero {
