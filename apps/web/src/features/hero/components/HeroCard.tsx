@@ -283,7 +283,7 @@ function NoticeTicker({ compact = false, className = '' }: { compact?: boolean; 
       />
       {composer.mounted && (
         <Suspense>
-          <NoticeComposer key={composer.key} open={composer.open} onClose={composer.close} items={notices} />
+          <NoticeComposer key={composer.key} open={composer.open} onClose={composer.close} items={notices} error={error} />
         </Suspense>
       )}
     </div>
