@@ -129,7 +129,7 @@
   :is([data-peek='on'], [data-peek='on'] :has([data-peek-keep]))::after {
     opacity: 0 !important;
   }
-  [data-peek='on'] :not(:has([data-peek-keep]), [data-peek-keep]) {
+  [data-peek='on'] :not(:has([data-peek-keep]), [data-peek-keep], [data-peek-keep] *) {
     opacity: 0.06;
   }
   dialog[data-peek='on']::backdrop {

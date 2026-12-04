@@ -22,9 +22,10 @@ interface SliderProps {
  */
 function peek(input: HTMLInputElement) {
   const scope = input.closest<HTMLElement>('dialog, .popover-panel, .glass')
-  if (!scope) return
+  const keep = input.closest<HTMLElement>('[data-slider-track]')
+  if (!scope || !keep) return
   const root = document.documentElement
-  input.dataset.peekKeep = ''
+  keep.dataset.peekKeep = ''
   scope.dataset.peek = 'on'
   root.dataset.peek = ''
   const end = () => {
@@ -36,7 +37,7 @@ function peek(input: HTMLInputElement) {
     window.setTimeout(() => {
       if (scope.dataset.peek !== 'off') return
       delete scope.dataset.peek
-      delete input.dataset.peekKeep
+      delete keep.dataset.peekKeep
     }, 250)
   }
   addEventListener('pointerup', end)
@@ -45,7 +46,7 @@ function peek(input: HTMLInputElement) {
 
 /**
  * 끌어서 값을 고르는 막대 — 네이티브 range 라 키보드 화살표 · Home · End 와 화면 낭독기 값 읽기가 그대로 된다.
- * 끄는 동안 onChange 가 계속 불려 바로 반영되고, 둘레가 비켜 뒤 화면이 보인다(peek). 막대 칸 높이는 44px, 기본값 버튼은 이미 기본값이면 꺼진다
+ * 끄는 동안 onChange 가 계속 불려 바로 반영되고, 둘레가 비켜 뒤 화면이 보인다(peek). 막대는 44px 높이의 두꺼운 막대, 기본값 버튼은 이미 기본값이면 꺼진다
  */
 export function Slider({ label, hint, value, onChange, defaultValue, valueText, ends, resetLabel, off }: SliderProps) {
   const id = useId()
@@ -67,20 +68,38 @@ export function Slider({ label, hint, value, onChange, defaultValue, valueText, 
       <span id={`${id}-hint`} className="block text-xs text-muted">
         {off ?? hint}
       </span>
-      <input
-        id={id}
-        type="range"
-        min={0}
-        max={100}
-        value={value}
-        disabled={!!off}
-        aria-describedby={`${id}-hint`}
-        aria-valuetext={valueText}
-        onChange={(e) => onChange(e.currentTarget.valueAsNumber)}
-        onPointerDown={(e) => peek(e.currentTarget)}
-        className="block h-11 w-full cursor-pointer accent-(--color-accent-fill) disabled:cursor-default disabled:opacity-40 dv:accent-(--color-brand)"
-      />
-      <span className={`-mt-2 flex justify-between text-[11px] text-muted dv:text-xs ${off ? 'opacity-60' : ''}`} aria-hidden="true">
+      {/*
+        두꺼운 막대 — 채워진 만큼이 값이다(휴대폰 제어 센터의 밝기 막대처럼). 채움 끝의 흰 손잡이가 손 밑에 온다.
+        실제 입력은 위에 덮은 투명한 네이티브 range 가 받는다(키보드 · 화면 낭독기 그대로). 그 손잡이 폭을 그린 손잡이 칸(1.75rem)과 같게 해
+        누른 자리와 손잡이 가운데가 맞는다
+      */}
+      <div
+        data-slider-track
+        className={`relative mt-2 h-11 overflow-hidden rounded-xl bg-subtle ring-1 ring-line ring-inset transition-shadow dv:rounded-lg dv:bg-surface-2 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-accent ${off ? 'opacity-40' : ''}`}
+      >
+        <div
+          aria-hidden="true"
+          data-slider-fill
+          className="absolute inset-y-0 left-0 rounded-[inherit] bg-accent-fill shadow-[inset_0_1px_0_oklch(1_0_0/0.25)] dv:bg-brand dv:shadow-none"
+          style={{ width: `calc(1.75rem + (100% - 1.75rem) * ${value / 100})` }}
+        >
+          <span className="absolute top-1/2 right-3 h-5 w-1 -translate-y-1/2 rounded-full bg-white shadow-[0_1px_2px_oklch(0_0_0/0.3)]" />
+        </div>
+        <input
+          id={id}
+          type="range"
+          min={0}
+          max={100}
+          value={value}
+          disabled={!!off}
+          aria-describedby={`${id}-hint`}
+          aria-valuetext={valueText}
+          onChange={(e) => onChange(e.currentTarget.valueAsNumber)}
+          onPointerDown={(e) => peek(e.currentTarget)}
+          className="absolute inset-0 m-0 h-full w-full cursor-pointer appearance-none bg-transparent opacity-0 disabled:cursor-default [&::-moz-range-thumb]:h-11 [&::-moz-range-thumb]:w-7 [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:h-11 [&::-webkit-slider-thumb]:w-7 [&::-webkit-slider-thumb]:appearance-none"
+        />
+      </div>
+      <span className={`mt-1.5 flex justify-between text-[11px] text-muted dv:text-xs ${off ? 'opacity-60' : ''}`} aria-hidden="true">
         <span>{ends[0]}</span>
         <span>{ends[1]}</span>
       </span>
