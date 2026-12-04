@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react'
-import { createContext, use, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
+import { createContext, use, useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
 import { useI18n } from '@/shared/i18n'
 import { Field, controlClass } from './Field'
 import { Modal } from './Modal'
@@ -30,6 +30,8 @@ interface PendingDelete {
   id: string
   title: string
   run: () => Promise<void>
+  /** 누른 휴지통 — 묻기를 거두면 초점을 여기로 돌린다 */
+  trigger?: HTMLElement
 }
 // 작성 모달 밖에서는 쓰지 않는다 — 기본값의 ask 는 아무것도 하지 않는다
 /** 붙는 순간 한 번 초점 — 함수가 늘 같아 다시 그려도 초점을 빼앗지 않는다 */
@@ -56,6 +58,26 @@ export function ComposeModal({ open, onClose, eyebrow, title, description, aside
     setPending(p)
     setFailedId(null)
   }
+  // 묻기를 거둔다(취소 · Esc) — 지우는 중에는 결과를 기다린다. 버튼 줄이 바뀌어 초점이 빠지지 않게 누른 휴지통으로 돌린다
+  const cancelAsk = () => {
+    if (deleting || !pending) return
+    pending.trigger?.focus()
+    setPending(null)
+  }
+  // 묻는 중의 Esc 는 시트를 닫지 않고 묻기만 거둔다 — 적던 글이 사라지지 않게. 시트(dialog)의 Esc 닫기보다 먼저 받아 막는다
+  const formRef = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    const dialog = formRef.current?.closest('dialog')
+    if (!pending || !dialog) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      cancelAsk()
+    }
+    dialog.addEventListener('keydown', onKey)
+    return () => dialog.removeEventListener('keydown', onKey)
+  })
   const submit = (e: SubmitEvent) => {
     e.preventDefault()
     if (!submitting && !pending) onSubmit()
@@ -80,7 +102,7 @@ export function ComposeModal({ open, onClose, eyebrow, title, description, aside
 
   return (
     <Modal open={open} onClose={onClose} labelledBy={titleId} wide className="lg:h-[70dvh]">
-      <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
+      <form ref={formRef} onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
         <div className="flex-none border-b border-line p-6 pr-16 sm:p-8 sm:pr-20 dv:px-6 dv:py-5 dv:pr-16 dv:sm:px-6 dv:sm:py-5 dv:sm:pr-16">
           <p className="text-[15px] font-semibold text-accent dv:text-xs dv:font-medium dv:text-fg-muted">{eyebrow}</p>
           <h2 id={titleId} className="mt-2 text-[clamp(22px,2.4vw,28px)]/[1.3] font-bold tracking-[-0.025em] dv:mt-1 dv:text-xl dv:font-semibold dv:tracking-normal">
@@ -106,7 +128,7 @@ export function ComposeModal({ open, onClose, eyebrow, title, description, aside
             <p role="alert" className="mr-auto min-w-0 text-[15px] font-semibold text-danger dv:text-sm dv:font-medium dv:text-danger-fg">
               {failedId === pending.id ? t.compose.deleteError : t.compose.confirmDelete}
             </p>
-            <button type="button" onClick={() => !deleting && setPending(null)} aria-disabled={deleting || undefined} className={`flex-none ${CANCEL} aria-disabled:cursor-wait aria-disabled:opacity-60`}>
+            <button type="button" onClick={cancelAsk} aria-disabled={deleting || undefined} className={`flex-none ${CANCEL} aria-disabled:cursor-wait aria-disabled:opacity-60`}>
               {t.compose.cancel}
             </button>
             <button
@@ -161,7 +183,7 @@ export function DeletableItem({ title, onDelete, children }: { title: string; on
         <div className="min-w-0 flex-1">{children}</div>
         <button
           type="button"
-          onClick={() => ask({ id, title, run: onDelete })}
+          onClick={(e) => ask({ id, title, run: onDelete, trigger: e.currentTarget })}
           aria-label={f(t.compose.deleteNamed, { title })}
           aria-pressed={asking}
           aria-disabled={deleting || undefined}
