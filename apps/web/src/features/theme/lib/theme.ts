@@ -1,6 +1,7 @@
 // 테마 설정(화면 모드 · 강조색 · 유리 효과 · 애니메이션). 이 브라우저의 localStorage 에만 저장한다.
 
 import { KEYS, applyDesign, inApp, native, readPref, savedDesign } from '@/shared/lib'
+import { GLASS_LEGACY, glassSee, parseLevel, wallVeil } from './levels'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 
@@ -47,6 +48,34 @@ export function applyGlass(on: boolean) {
   document.documentElement.dataset.glass = on ? 'on' : 'off'
 }
 
+/** 루트에 수 하나를 CSS 변수로 적는다. null 이면 지워 CSS 의 기본값(지금 모습)을 쓴다 */
+function setRootVar(name: string, v: number | null) {
+  const s = document.documentElement.style
+  if (v === null) s.removeProperty(name)
+  else s.setProperty(name, String(v))
+}
+
+/**
+ * 유리 비침(설정 › 상세, 클래식) — 0~100, 가운데 50이 지금 모습이고 오른쪽일수록 유리 면 뒤가 더 비친다.
+ * 기본은 값을 적지 않는다. 예전 세 단계 저장값(비치게 · 또렷하게)은 양 끝으로 옮겨 읽는다. 값은 styles/home.css 가 --glass-see 로 쓴다
+ */
+export const GLASS_SEE_DEFAULT = 50
+export const savedGlassSee = () => parseLevel(readPref(KEYS.glassTint), GLASS_SEE_DEFAULT, GLASS_LEGACY)
+export const applyGlassSee = (level: number) => setRootVar('--glass-see', level === GLASS_SEE_DEFAULT ? null : glassSee(level))
+
+/** 카드 비침(설정 › 상세, 디비전) — 0~100, 기본 0은 지금처럼 불투명한 카드. 배경을 골랐을 때만 쓰인다(styles/dvision.css 의 --card-see) */
+export const CARD_SEE_DEFAULT = 0
+export const savedCardSee = () => parseLevel(readPref(KEYS.cardSee), CARD_SEE_DEFAULT)
+export const applyCardSee = (level: number) => setRootVar('--card-see', level === CARD_SEE_DEFAULT ? null : level / 100)
+
+/** 배경 선명도(설정 › 상세) — 0~100, 가운데 50이 지금 모습. 홈 배경을 덮는 바탕색 겹(--wall-veil)을 옅게 · 진하게 한다(styles/home.css) */
+export const WALL_VEIL_DEFAULT = 50
+export const savedWallVeil = () => parseLevel(readPref(KEYS.wallVeil), WALL_VEIL_DEFAULT)
+export const applyWallVeil = (level: number) => setRootVar('--wall-veil', level === WALL_VEIL_DEFAULT ? null : wallVeil(level))
+
+/** 홈 밖(업무시스템 · 사내정보 · 설정)에도 고른 배경을 흐리게 깔지 — 기본은 깐다(지금 모습) */
+export const savedWallpaperPages = () => readPref(KEYS.wallpaperPages) !== 'off'
+
 /** 애니메이션 정도 — 가볍게는 무거운 것(위젯 크기 · 메뉴 방울 필터 · 어두운 막 흐림)만 빼고, 끄기는 styles/base.css 가 transition · animation 을 모두 없앤다(JS 애니메이션은 motionOff() 를 본다) */
 export type Motion = 'full' | 'lite' | 'off'
 export const MOTIONS: Motion[] = ['full', 'lite', 'off']
@@ -87,5 +116,8 @@ export function applySavedPrefs() {
   applyDesign(savedDesign())
   applyAccent(readPref(KEYS.accent) ?? ACCENTS[0].id)
   applyGlass(savedGlass())
+  applyGlassSee(savedGlassSee())
+  applyCardSee(savedCardSee())
+  applyWallVeil(savedWallVeil())
   applyMotion(savedMotion())
 }

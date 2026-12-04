@@ -22,8 +22,36 @@
     "green": "Green",
     "teal": "Teal"
   },
-  "glass": { "label": "Glass effect", "hint": "Turn off for solid surfaces", "dvisionHint": "DVISION design always uses solid surfaces" },
-  "motion": { "label": "Animations", "hint": "Choose Light if things stutter — skips heavy motion like widget resizing", "levels": { "full": "On", "lite": "Light", "off": "Off" } },
-  "customize": "Change home background · images",
-  "savedLocally": "Settings are saved in this browser."
+  "glass": { "label": "Glass effect", "hint": "Turn off for solid surfaces" },
+  "motion": { "label": "Animations", "hint": "If things stutter, choose Light. It skips heavy motion like widget resizing.", "levels": { "full": "On", "lite": "Light", "off": "Off" } },
+  "customize": "Background and images",
+  "detail": {
+    "open": "More settings",
+    "back": "Back",
+    "reset": "Default",
+    "veil": {
+      "label": "Background clarity",
+      "hint": "How clearly your home background shows",
+      "ends": ["Faint", "Vivid"]
+    },
+    "glass": {
+      "label": "Glass see-through",
+      "hint": "How much shows through glass surfaces",
+      "ends": ["Solid", "Clearer"],
+      "off": "Turn on Glass effect to use this"
+    },
+    "card": {
+      "label": "Card see-through",
+      "hint": "How much your background shows through cards",
+      "ends": ["Opaque", "Clearer"]
+    },
+    "noWallpaper": "Pick a background to use this",
+    "pickWallpaper": "Choose background",
+    "wallpaper": {
+      "label": "Background on other pages",
+      "hint": "Shows your home background, blurred, on Systems, Company info and Settings"
+    }
+  },
+  "savedLocally": "Settings are saved in this browser.",
+  "savedOnDevice": "Settings are saved on this device."
 }

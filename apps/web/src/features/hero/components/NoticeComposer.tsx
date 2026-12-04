@@ -2,7 +2,7 @@ import { useI18n } from '@/shared/i18n'
 import { shortDate } from '@/shared/format'
 import { useCreateNotice, useDeleteNotice } from '../api/queries'
 import type { Notice } from '@/shared/types'
-import { ComposeModal, DV_CHIP, DV_TILE, DV_TONE, DeletableItem, TextField, isHttpUrl, useComposeForm } from '@/shared/ui'
+import { ComposeModal, DV_CHIP, DV_TILE, DV_TONE, DeletableItem, LoadError, TextField, isHttpUrl, useComposeForm } from '@/shared/ui'
 
 /** 서버 한도 (명세 2.2) */
 const MAX = { title: 100, summary: 150, body: 5000, url: 500 }
@@ -14,10 +14,12 @@ interface NoticeComposerProps {
   onClose: () => void
   /** 이미 올라온 공지 — 왼쪽 목록 */
   items: Notice[]
+  /** 목록을 받지 못했을 때의 오류 — 받은 글이 없으면 '등록된 글이 없어요' 대신 이유와 다시 시도를 보인다(경조사 시트와 같다) */
+  error?: unknown
 }
 
 /** 전사 공지 작성 (notice:write · admin). 날짜는 등록한 날로 붙는다 */
-export function NoticeComposer({ open, onClose, items }: NoticeComposerProps) {
+export function NoticeComposer({ open, onClose, items, error: listError }: NoticeComposerProps) {
   const { t, lang } = useI18n()
   const c = t.compose.notice
   const compose = useComposeForm(blank)
@@ -68,6 +70,8 @@ export function NoticeComposer({ open, onClose, items }: NoticeComposerProps) {
               </DeletableItem>
             ))}
           </ul>
+        ) : listError ? (
+          <LoadError error={listError} className="px-2 text-sm" />
         ) : (
           <p className="px-2 text-sm text-muted">{c.listEmpty}</p>
         )

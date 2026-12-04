@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ACCENTS, applyAccent, applyGlass, applySystemBars, applyMotion, resolveMode, savedGlass, savedMotion, type Motion, type ThemeMode } from '../lib/theme'
+import { ACCENTS, CARD_SEE_DEFAULT, GLASS_SEE_DEFAULT, WALL_VEIL_DEFAULT, applyAccent, applyCardSee, applyWallVeil, applyGlass, applyGlassSee, applySystemBars, applyMotion, resolveMode, savedCardSee, savedGlass, savedGlassSee, savedMotion, savedWallVeil, savedWallpaperPages, type Motion, type ThemeMode } from '../lib/theme'
 import { KEYS, currentDesign, motionOff, readPref, setDesign as saveDesign, useDesign, writePref, type Design } from '@/shared/lib'
 
 /**
@@ -38,6 +38,10 @@ export function usePortalTheme() {
   const [accent, setAccentState] = useState(() => readPref(KEYS.accent) ?? ACCENTS[0].id)
   const [glass, setGlassState] = useState(savedGlass)
   const [motion, setMotionState] = useState(savedMotion)
+  const [glassSee, setGlassSeeState] = useState(savedGlassSee)
+  const [cardSee, setCardSeeState] = useState(savedCardSee)
+  const [wallVeil, setWallVeilState] = useState(savedWallVeil)
+  const [wallpaperPages, setWallpaperPagesState] = useState(savedWallpaperPages)
   const design = useDesign()
 
   // '시스템'이면 OS 설정이 바뀔 때 따라간다
@@ -83,7 +87,31 @@ export function usePortalTheme() {
     setMotionState(m)
   }
 
-  return { mode, setMode, design, setDesign, accent, setAccent, glass, setGlass, motion, setMotion }
+  // 슬라이더는 끄는 동안 계속 부른다 — 화면에 바로 입히고, 기본값이면 저장값을 지운다
+  const setGlassSee = (v: number) => {
+    applyGlassSee(v)
+    writePref(KEYS.glassTint, v === GLASS_SEE_DEFAULT ? null : String(v))
+    setGlassSeeState(v)
+  }
+
+  const setCardSee = (v: number) => {
+    applyCardSee(v)
+    writePref(KEYS.cardSee, v === CARD_SEE_DEFAULT ? null : String(v))
+    setCardSeeState(v)
+  }
+
+  const setWallVeil = (v: number) => {
+    applyWallVeil(v)
+    writePref(KEYS.wallVeil, v === WALL_VEIL_DEFAULT ? null : String(v))
+    setWallVeilState(v)
+  }
+
+  const setWallpaperPages = (on: boolean) => {
+    writePref(KEYS.wallpaperPages, on ? null : 'off')
+    setWallpaperPagesState(on)
+  }
+
+  return { mode, setMode, design, setDesign, accent, setAccent, glass, setGlass, glassSee, setGlassSee, cardSee, setCardSee, wallVeil, setWallVeil, wallpaperPages, setWallpaperPages, motion, setMotion }
 }
 
 export type PortalTheme = ReturnType<typeof usePortalTheme>

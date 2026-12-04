@@ -56,7 +56,8 @@ export function CardPages({ count, label, perPage: fixed, grid = CARD_GRID, dots
               onClick={() => go(k)}
               aria-label={f(t.widgets.page, { page: k + 1, total: pageCount })}
               aria-current={k === page ? 'page' : undefined}
-              className="grid h-4 w-5 cursor-pointer place-items-center"
+              // 누르는 칸은 24px(WCAG 2.5.8) — 위아래는 -my-1 로 줄 높이 16px 를 그대로 둔다(위젯 안 자리를 더 먹지 않게)
+              className="-my-1 grid size-6 cursor-pointer place-items-center"
             >
               <span className={`block h-1.5 rounded-full transition-[width,background-color] ${k === page ? 'w-4 bg-fg/70' : 'w-1.5 bg-fg/25 hover:bg-fg/45'}`} />
             </button>

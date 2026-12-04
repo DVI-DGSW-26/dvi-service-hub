@@ -4,8 +4,8 @@ import type { Service } from '@/features/systems'
 import { SignInMethods } from './SignInMethods'
 import { DeviceList } from './DeviceList'
 import { ThemeSettings } from '@/features/theme'
-import { ServiceLogo } from '@/features/systems'
-import { Badge, PageTitle, CountTag, PANEL_LINK, Panel, LoadError, Skeleton, SkeletonText } from '@/shared/ui'
+import { ServiceLogo, services as catalog } from '@/features/systems'
+import { Badge, PageTitle, CountTag, PANEL_LINK, Panel, LoadError, Skeleton, SkeletonLine, SkeletonText } from '@/shared/ui'
 import { hrefOf } from '@/shared/hooks'
 import type { PortalTheme } from '@/features/theme'
 import { ACCOUNT_URL } from '../lib/account'
@@ -84,11 +84,15 @@ export function AccountPage({ me, loading, services, theme, onCustomize }: Accou
           >
             <p className="mb-3 text-sm text-muted">{t.account.services.hint}</p>
             {loading ? (
-              <div className="grid grid-cols-2 gap-2" role="status" aria-label={t.common.loading}>
-                {Array.from({ length: 6 }, (_, i) => (
-                  <Skeleton key={i} className="h-11" />
+              // 받은 뒤와 같은 줄(작은 로고 · 이름) — 권한으로 거르기 전 전체 서비스 수만큼. 큰 상자 6개였을 때는 받은 뒤(9줄)보다 100px 남짓 낮았다
+              <ul className="grid grid-cols-2 gap-2" role="status" aria-label={t.common.loading}>
+                {catalog.map((s) => (
+                  <li key={s.id} className="flex min-h-11 items-center gap-2.5 px-2 py-1.5 text-sm" aria-hidden="true">
+                    <Skeleton className="size-7 flex-none rounded-lg" />
+                    <SkeletonText className="h-[0.9em] w-16" />
+                  </li>
                 ))}
-              </div>
+              </ul>
             ) : (
               <ul className="grid grid-cols-2 gap-2">
                 {services.map((s) => (
@@ -138,23 +142,29 @@ function ProfileCard({ me, loading }: { me: Me | null; loading: boolean }) {
   const dept = useDepartment()
   if (loading) {
     return (
+      // 받은 뒤와 같은 틀 — 이름 · 이메일 줄은 같은 글자 class 의 SkeletonLine, 배지 두 개(좁으면 받은 뒤처럼 두 줄로 꺾인다),
+      // 항목 이름과 아래 안내는 고정 문구라 그대로. 막대 높이로 그렸을 때는 휴대폰에서 받은 뒤보다 50px 남짓 낮아 아래 칸이 밀려 내려갔다
       <section className="glass rounded-3xl p-6 sm:p-8 dv:rounded-xl dv:p-5 dv:sm:p-5" role="status" aria-label={t.account.profile.loading}>
         <div className="flex items-center gap-5">
           <Skeleton className="size-20 flex-none rounded-full" />
           <div className="min-w-0 flex-1">
-            <Skeleton className="h-7 w-32 rounded-lg" />
-            <Skeleton className="mt-2.5 h-4 w-56 max-w-full rounded-md" />
-            <Skeleton className="mt-3 h-6 w-24 rounded-md" />
+            <SkeletonLine className="text-[clamp(22px,2.2vw,26px)]/tight dv:text-xl" width="w-32" />
+            <SkeletonLine className="mt-1 text-[15px] dv:text-sm" width="w-56 max-w-full" />
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              <Skeleton className="h-5 w-24 rounded-md dv:h-6" />
+              <Skeleton className="h-5 w-28 rounded-md dv:h-6" />
+            </div>
           </div>
         </div>
         <div className="mt-6 grid gap-4 border-t border-line pt-5 sm:grid-cols-3">
-          {Array.from({ length: 3 }, (_, i) => (
-            <div key={i}>
-              <Skeleton className="h-3.5 w-12 rounded-md" />
-              <Skeleton className="mt-2 h-5 w-28 rounded-md" />
+          {[t.account.profile.name, t.account.profile.email, t.account.profile.department].map((label) => (
+            <div key={label}>
+              <p className="text-sm text-muted dv:font-medium">{label}</p>
+              <SkeletonLine className="mt-1 text-base" width="w-28" />
             </div>
           ))}
         </div>
+        <p className="mt-4 text-sm text-muted">{t.account.profile.note}</p>
       </section>
     )
   }

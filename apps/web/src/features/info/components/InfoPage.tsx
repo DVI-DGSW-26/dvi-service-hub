@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { NewsModal, NewsThumb, NEWS_PAGE, newsQueries } from '@/features/news'
 import { OrgChartModal } from './OrgChartModal'
 import { unitCount } from '../lib/orgMatch'
-import { PANEL_LINK, Panel, LoadError, SkeletonList, PageTitle } from '@/shared/ui'
+import { PANEL_LINK, Panel, LoadError, PageTitle, Skeleton, SkeletonLine } from '@/shared/ui'
 import { orgChart } from '../lib/orgChart'
 import { hrefOf } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
@@ -53,9 +53,24 @@ export function InfoPage({ categoryId }: { categoryId?: string }) {
 
       <Panel title={t.info.news} icon={Newspaper}>
         {news.isPending ? (
-          <SkeletonList rows={3} className="h-24" />
+          // 받은 뒤와 같은 카드 틀(그림 · 제목 · 요약 두 줄 · 날짜)을 첫 화면에 보일 만큼만 — 휴대폰 두 장, 넓으면 한 줄.
+          // 한 쪽(6건)을 다 그리면 휴대폰에서 2000px 가까이 되어, 받지 못하면(오류 문구 한 줄) 화면 가득한 상자가 크게 줄었다
+          <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label={t.common.loading}>
+            {[0, 1, 2].map((i) => (
+              <li key={i} className={i === 2 ? 'max-xl:hidden' : ''} aria-hidden="true">
+                <Skeleton className="aspect-[16/9] w-full rounded-2xl dv:rounded-xl" />
+                <SkeletonLine className="mt-3 text-[17px] dv:text-base" width="w-4/5" />
+                <SkeletonLine className="mt-1 text-[15px]/relaxed dv:text-sm/relaxed" />
+                <SkeletonLine className="text-[15px]/relaxed dv:text-sm/relaxed" width="w-3/5" />
+                <SkeletonLine className="mt-1.5 text-sm" width="w-24" />
+              </li>
+            ))}
+          </ul>
         ) : news.isError ? (
           <LoadError error={news.error} />
+        ) : all.length === 0 ? (
+          // 받았는데 0건 — 빈 칸만 두면 아직 받는 중인지 고장인지 알 수 없다. 홈 위젯과 같은 문구
+          <p className="py-4 text-base text-muted dv:text-sm">{t.home.news.empty}</p>
         ) : (
           <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {all.map((n, i) => (
@@ -121,9 +136,11 @@ function OrgPanel({ onOpen, className = '' }: { onOpen: (team?: string) => void;
           type="button"
           onClick={() => onOpen()}
           aria-haspopup="dialog"
+          title={t.info.org.open}
           className={PANEL_LINK}
         >
-          {t.info.org.open}
+          {/* 좁은 머리줄(360px 휴대폰 클래식)은 화살표만 — 글자까지 두면 영어 제목(Organization chart)이 말줄임으로 잘린다. Panel 의 링크와 같은 방식 */}
+          <span className="@max-[19rem]:sr-only">{t.info.org.open}</span>
           <ChevronRight className="size-4" aria-hidden="true" />
         </button>
       }

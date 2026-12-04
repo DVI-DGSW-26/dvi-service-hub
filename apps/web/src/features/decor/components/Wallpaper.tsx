@@ -2,11 +2,26 @@ import { useEffect, useRef, type PointerEvent } from 'react'
 import type { Decor, DecorPos } from '../hooks/useDecor'
 import { panBy, placeStyle } from '../lib/wallpaper'
 
-/** 홈 배경 그림(위젯 편집의 꾸미기) — 화면에 고정해 깔고 바탕색을 반쯤 덮어 옅게. muted 면(홈 밖) 흐리고 더 덮어 글자를 방해하지 않게(styles/home.css 의 .wallpaper) */
-export function Wallpaper({ src, pos, muted = false }: { src: string; pos: DecorPos; muted?: boolean }) {
+/**
+ * 홈 배경 그림(위젯 편집의 꾸미기) — 화면에 고정해 깔고 바탕색을 반쯤 덮어 옅게. muted 면(홈 밖) 흐리고 더 덮어 글자를 방해하지 않게(styles/home.css 의 .wallpaper).
+ * 흐린 모습은 미리 흐려 둔 겹(.wallpaper-muted)의 투명도로 바꾼다 — 탭을 옆으로 미는 동안 손을 따라 조금씩 바뀌게(useSwipeTabs 가 --wall-muted · --wall-shown 을 쓴다).
+ * pagesOff(설정 › 상세에서 다른 화면 배경 끄기)면 홈 밖에서는 투명하게 숨긴다(data-off) — 없애지 않아야 밀면서 서서히 사라진다
+ */
+export function Wallpaper({ src, pos, muted = false, pagesOff = false }: { src: string; pos: DecorPos; muted?: boolean; pagesOff?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  // 화면이 바뀌면 밀던 동안 적어 둔 값을 걷는다 — 그 값이 새 화면의 값과 같아 걷어도 움직이지 않는다
+  useEffect(() => {
+    const el = ref.current
+    el?.style.removeProperty('--wall-muted')
+    el?.style.removeProperty('--wall-shown')
+    if (el) delete el.dataset.swiping
+  }, [muted, pagesOff])
   return (
-    <div aria-hidden="true" data-muted={muted || undefined} className="wallpaper">
+    <div ref={ref} aria-hidden="true" data-muted={muted || undefined} data-pages-off={pagesOff || undefined} data-off={(muted && pagesOff) || undefined} className="wallpaper">
       <img data-decor="wallpaper" src={src} alt="" style={placeStyle(pos)} />
+      <div className="wallpaper-muted">
+        <img src={src} alt="" style={placeStyle(pos)} />
+      </div>
     </div>
   )
 }

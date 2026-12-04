@@ -60,7 +60,7 @@ function useScrolled(px: number) {
  * 휴대폰의 .app-bar 규칙(styles/layout.css, 레이어 밖)은 클래식 전용이라 붙이지 않는다
  */
 const DV_HEADER =
-  'sidebar-scope sticky top-0 z-20 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-3 bg-surface px-4 pt-[env(safe-area-inset-top)] md:h-[calc(6rem+env(safe-area-inset-top))] md:gap-6 md:px-6'
+  'sidebar-scope sticky top-0 z-20 flex h-[calc(3.5rem+var(--safe-top))] items-center gap-2 bg-surface px-4 pt-[var(--safe-top)] sm:gap-3 md:h-[calc(6rem+var(--safe-top))] md:gap-6 md:px-6'
 
 /** 본문 위에 떠 있는 유리 상단 바. 본문이 그 아래로 흘러 지나간다. 휴대폰에서는 화면 맨 위에 붙는다(styles/layout.css 의 .app-bar) */
 export function TopBar({ me, meLoading, page, query, onQueryChange, theme, onEditWidgets, onCustomize, editing }: TopBarProps) {
@@ -93,7 +93,8 @@ export function TopBar({ me, meLoading, page, query, onQueryChange, theme, onEdi
       <>
         {/* 디비전은 사이드바(256px)가 자리를 먹어 xl 아래에서는 검색칸 대신 아이콘 버튼 — 화면 제목이 잘리지 않게 */}
         <SearchBox value={query} onChange={onQueryChange} hotkey className="mr-1.5 hidden w-64 md:block xl:w-96 dv:mr-1 dv:w-72 dv:md:hidden dv:xl:block dv:xl:w-72" />
-        <a href={hrefOf('systems')} aria-label={t.layout.search.label} className={`${ICON_BUTTON} md:hidden dv:md:grid dv:xl:hidden`}>
+        {/* 업무시스템 화면은 좁은 화면에서 본문 위에 검색칸이 따로 있다 — 같은 화면으로 가는 아이콘은 뺀다(클래식 · 디비전) */}
+        <a href={hrefOf('systems')} aria-label={t.layout.search.label} className={`${ICON_BUTTON} md:hidden dv:md:grid dv:xl:hidden ${page === 'systems' ? 'max-md:hidden' : ''}`}>
           <Search className="size-5" aria-hidden="true" />
         </a>
       </>
@@ -161,13 +162,13 @@ export function TopBar({ me, meLoading, page, query, onQueryChange, theme, onEdi
   }
 
   return (
-    <header data-scrolled={scrolled || undefined} className={dv ? DV_HEADER : 'app-bar glass-chrome sticky top-3 z-20 flex h-16 items-center gap-3 rounded-2xl pr-2 pl-3 sm:pl-4'}>
+    <header data-scrolled={scrolled || undefined} className={dv ? DV_HEADER : 'app-bar glass-chrome sticky top-[calc(0.75rem+var(--safe-top))] z-20 flex h-16 items-center gap-3 rounded-2xl pr-2 pl-3 sm:pl-4'}>
       <div className="lg:hidden">
         <Brand compact />
       </div>
       {dv ? (
         // 디비전은 화면 제목을 헤더 h1 하나에만 둔다(본문 PageTitle 의 h1 은 숨는다)
-        <h1 className="min-w-0 truncate text-xl font-semibold md:text-3xl md:font-bold">{t.layout.pages[page]}</h1>
+        <h1 className="min-w-0 truncate text-lg font-semibold sm:text-xl md:text-3xl md:font-bold">{t.layout.pages[page]}</h1>
       ) : (
         // 지금 어디에 있는지 — 어느 화면이든 늘 보인다(휴대폰에서 큰 제목 아래로 숨기면 화면마다 달라 보였다)
         <p className="min-w-0 truncate leading-tight">
@@ -241,7 +242,7 @@ export function TopBar({ me, meLoading, page, query, onQueryChange, theme, onEdi
             <button
               type="button"
               onClick={onEditWidgets}
-              className="mr-1 flex h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold text-muted ring-1 ring-line transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-95 dv:h-9 dv:flex-none dv:gap-1.5 dv:rounded-md dv:whitespace-nowrap dv:ring-line-strong"
+              className="mr-1 flex h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm max-sm:mr-0 max-sm:px-2.5 font-semibold text-muted ring-1 ring-line transition-[background-color,color,scale] duration-150 hover:bg-subtle hover:text-fg active:scale-95 dv:h-9 dv:flex-none dv:gap-1.5 dv:rounded-md dv:whitespace-nowrap dv:ring-line-strong"
             >
               <PencilRuler className="size-[18px]" aria-hidden="true" />
               <span className="max-sm:sr-only">{t.widgets.edit}</span>

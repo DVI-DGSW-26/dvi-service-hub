@@ -27,6 +27,29 @@ function ownsSwipe(target: EventTarget | null) {
 }
 
 /**
+ * 홈 배경(decor 의 Wallpaper)을 옆 탭 쪽으로 p(0~1)만큼 — 홈은 선명, 홈 밖은 흐리게(다른 화면 배경을 껐으면 숨김).
+ * 밀기가 끝나면(to) 그 탭 값으로 300ms 에 마저 가고, 제자리로 돌아오면(to 없음) 적어 둔 값을 걷어 원래대로 돌아간다(styles/home.css 의 transition).
+ * 넘어간 뒤 Wallpaper 가 적어 둔 값을 걷는다 — 그때는 새 화면의 값과 같다
+ */
+function blendWallpaper(from: Page, to: Page | null, p: number, live: boolean) {
+  const w = document.querySelector<HTMLElement>('.wallpaper')
+  if (!w) return
+  if (live) w.dataset.swiping = ''
+  else delete w.dataset.swiping
+  if (!to) {
+    w.style.removeProperty('--wall-muted')
+    w.style.removeProperty('--wall-shown')
+    return
+  }
+  const off = 'pagesOff' in w.dataset
+  const state = (pg: Page) => (pg === 'home' ? [0, 1] : [1, off ? 0 : 1])
+  const [m0, s0] = state(from)
+  const [m1, s1] = state(to)
+  w.style.setProperty('--wall-muted', String(m0 + (m1 - m0) * p))
+  w.style.setProperty('--wall-shown', String(s0 + (s1 - s0) * p))
+}
+
+/**
  * 좁은 화면에서 본문(#main)을 옆으로 밀어 탭을 넘긴다 — 앱의 탭처럼 본문이 손을 따라오고, 놓으면 넘어가거나 제자리로.
  * 처음 DRAG_START 만큼 움직인 방향으로 정하고, 옆이면 그때부터 화면 스크롤을 막는다. 끝 탭에서 더 밀면 고무줄처럼 조금만.
  * React 의 터치 핸들러는 passive 라 막을 수 없어 직접 건다.
@@ -73,7 +96,9 @@ export function useSwipeTabs(page: Page, enabled: boolean) {
       if (!decided) el.getAnimations().forEach((a) => a.cancel())
       // 옆에 드러나는 자리에 옆 탭 화면(SwipePeek) — 끝 탭이라 옆이 없으면 고무줄만.
       // 내려 본 자리에서 밀면 옆 화면은 상단 바 바로 아래부터 보인다
-      if (neighbor(dx)) {
+      const side = neighbor(dx)
+      blendWallpaper(pageRef.current, side?.page ?? null, Math.min(1, Math.abs(dx) / innerWidth), true)
+      if (side) {
         if (!('swiping' in el.dataset)) {
           const bar = document.querySelector('.app-bar')?.getBoundingClientRect().bottom ?? 0
           el.style.setProperty('--peek-top', `${Math.max(0, bar - el.getBoundingClientRect().top)}px`)
@@ -94,6 +119,7 @@ export function useSwipeTabs(page: Page, enabled: boolean) {
         // 밀던 쪽으로 마저 내보낸 뒤 탭을 옮긴다. 그 자리에는 옆 화면(SwipePeek)이 이미 들어와 있어,
         // 새 화면은 들어오는 움직임 없이 그 자리에 바로 바꿔 놓는다(App 의 usePageIn 이 data-swiped 를 본다) — 두 번 들어오지 않게
         const out = `translateX(${Math.sign(done.dx) * innerWidth}px)`
+        blendWallpaper(pageRef.current, next.page, 1, false)
         leaving = pageRef.current
         el.dataset.swiped = ''
         const go = () => (location.hash = hrefOf(next.page))
@@ -104,6 +130,7 @@ export function useSwipeTabs(page: Page, enabled: boolean) {
       }
       const from = el.style.transform
       el.style.transform = ''
+      blendWallpaper(pageRef.current, null, 0, false)
       // 넘어가면 자리표시는 새 화면이 그려질 때 걷힌다(App 의 usePageIn) — 제자리로 돌아오면 다 돌아온 뒤에
       const settled = () => delete el.dataset.swiping
       if (motionOff()) settled()

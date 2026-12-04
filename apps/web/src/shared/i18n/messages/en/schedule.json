@@ -1,7 +1,7 @@
 {
   "title": "Today's schedule",
   "source": "From Flow",
-  "viewAll": { "one": "See all {count}", "other": "See all {count}" },
+  "viewAll": { "one": "All {count}", "other": "All {count}" },
   "listLabel": { "one": "{shown} of {count} event today", "other": "{shown} of {count} events today" },
   "empty": "Nothing scheduled for today.",
   "status": { "done": "Done", "now": "Now", "upcoming": "Upcoming", "allDay": "All day" },

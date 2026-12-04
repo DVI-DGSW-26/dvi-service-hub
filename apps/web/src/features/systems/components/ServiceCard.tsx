@@ -62,7 +62,7 @@ export function ServiceCard({ service: s, variant = 'compact' }: ServiceCardProp
       className={`group relative flex flex-col rounded-2xl ring-1 ring-line transition-[background-color,box-shadow,translate,scale] duration-200 hover:-translate-y-0.5 hover:bg-raised hover:shadow-[0_12px_28px_-14px_oklch(0_0_0/0.22)] hover:ring-fg/15 active:scale-[0.985] has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent dv:rounded-xl dv:hover:translate-y-0 dv:hover:shadow-none dv:hover:ring-line-strong dv:active:scale-100 ${
         detailed ? 'glass dv:ring-0 dv:hover:border-line-strong dv:hover:bg-surface' : 'bg-subtle dv:hover:bg-subtle'
       } ${variant === 'compact' ? '@container' : dense ? 'min-h-12 [container-type:size]' : ''}`}
-      title={dense ? s.description : undefined}
+      title={dense ? s.description || undefined : undefined}
     >
       {/* 홈 카드가 좁으면(위젯을 줄였을 때) 로고를 위로 올리고 별은 모서리로 — 이름 · 설명이 카드 폭을 다 쓴다 */}
       {/* dense 는 칸을 채워 높아지면(5.5rem 넘게) 넓은 여백 · 큰 이름 · 설명 두 줄 */}
@@ -89,7 +89,7 @@ export function ServiceCard({ service: s, variant = 'compact' }: ServiceCardProp
               s.inDevelopment && <Badge tone="neutral">{t.systems.inDevelopment}</Badge>
             )}
           </div>
-          <p className={`mt-1 text-sm/normal text-muted ${dense ? 'line-clamp-2 [@container(max-height:5.5rem)]:hidden' : detailed ? '' : 'line-clamp-2 max-sm:line-clamp-1 fit:line-clamp-1 tall:line-clamp-2'}`}>{s.description}</p>
+          {s.description && <p className={`mt-1 text-sm/normal text-muted ${dense ? 'line-clamp-2 [@container(max-height:5.5rem)]:hidden' : detailed ? '' : 'line-clamp-2 max-sm:line-clamp-1 fit:line-clamp-1 tall:line-clamp-2'}`}>{s.description}</p>}
           {detailed && <p className="mt-1.5 text-xs text-muted">{new URL(primary.url).host}</p>}
         </div>
         {!dense && (

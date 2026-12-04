@@ -39,9 +39,10 @@
 
   --color-danger-fg: #c42b30;
   --color-danger-line: #f7c8ca;
-  --color-danger-hover: #cc3a3f;
+  /* 흰 글자를 얹는 빨강의 hover — 채움(#d6383d)보다 진하게, 흰 글자 5.85:1 */
+  --color-danger-hover: #bd2d33;
   --color-warn-fill: #c0801f;
-  --color-warn-fg: #a3610b;
+  --color-warn-fg: #9a5c0a; /* PDF #a3610b 는 warn-soft 위에서 4.47:1 이라 같은 색조로 조금 진하게 — 4.88:1 */
   --color-warn-line: #ecd9bc;
   --color-success: #23936c;
   --color-success-fg: #137a55;
@@ -73,11 +74,12 @@
     --color-live: #137a55;
     --color-live-soft: #e3f7ef;
     --color-live-fill: #23936c;
-    --color-warn: #a3610b;
+    --color-warn: #9a5c0a;
     --color-warn-soft: #fdf3e1;
     --color-danger: #c42b30;
     --color-danger-soft: #fdecec;
-    --color-danger-fill: #e5484d;
+    /* PDF 는 #e5484d 지만 흰 글자가 3.91:1 이라 같은 색조로 밝기만 낮췄다 — 흰 글자 4.67:1. 다크도 이 값을 쓴다 */
+    --color-danger-fill: #d6383d;
 
     /* 유리 재질을 쓰는 곳도 불투명한 surface 로 — 그림자 · 광택 · 흐림 없음 */
     --glass-bg: var(--color-surface);
@@ -109,7 +111,7 @@
     --color-brand-line: color-mix(in srgb, var(--color-brand) 40%, transparent);
 
     --color-danger-fg: #ff8f8a;
-    --color-danger-hover: #ef6a6e;
+    --color-danger-hover: #bd2d33;
     --color-danger-line: color-mix(in srgb, #e5484d 40%, transparent);
     --color-warn-fg: #f6c46e;
     --color-warn-line: color-mix(in srgb, #c0801f 40%, transparent);
@@ -174,8 +176,27 @@
   :root[data-design='dvision'] .liquid-blobs {
     filter: none;
   }
-  /* 홈 배경 그림은 디비전에서 깔지 않는다(바탕은 canvas). 고른 그림은 남아 있어 클래식으로 돌아오면 다시 보인다 */
-  :root[data-design='dvision'] .wallpaper {
-    display: none;
+  /* 홈 배경 그림은 디비전에서도 깐다(2026-12-03 결정) — 고르지 않으면 .wallpaper 가 없어 바탕은 canvas 그대로. 카드는 불투명한 surface 라 그림 위에서도 읽힌다 */
+  /*
+   * 카드 비침(설정 › 상세, features/theme/lib/theme.ts) — 배경을 골랐을 때만, 카드(.glass) 바탕을 --card-see 만큼 비치게 한다. 0 이면 지금처럼 불투명하다.
+   * 가장 비치는 끝은 글자 대비로 정했다(home.css 의 유리 비침과 같은 계산) — 배경 그림이 검정(라이트) · 흰색(다크)이어도 흐린 글자가 4.5:1 이상
+   */
+  :root[data-design='dvision']:has(.wallpaper:not([data-off])) .glass {
+    --veil: var(--wall-veil, 0.55);
+    --floor: clamp(0, calc(1.034 - 0.464 * var(--veil)), 1);
+    background: color-mix(in srgb, var(--color-surface) calc(100% - var(--card-see, 0) * (1 - var(--floor)) * 100%), transparent);
+  }
+  :root[data-design='dvision'][data-theme='dark']:has(.wallpaper:not([data-off])) .glass {
+    --floor: clamp(0, calc(1.196 - 1.03 * var(--veil)), 1);
+  }
+}
+@layer utilities {
+  /*
+   * 배경 그림 위에 카드 없이 바로 놓인 흐린 글자(바닥글 · 화면 설명, 클래식 · 디비전 모두) — 흐린 색(muted)은 바탕색 위에서 맞춘 색이라
+   * 라이트에서 어두운 그림(밤 · 그래파이트) 위면 2:1 안팎, 다크 프리즘 위 바닥글도 3.8:1 이었다. 그림이 깔렸을 때만 본문 글자색으로.
+   * shortcut: 배경 선명도를 기본(50)보다 많이 올리면 라이트 · 어두운 그림 위에서 다시 4.5:1 아래로 내려간다 — 카드처럼 뒤에 판을 깔아야 하면 그때 디자인과 정한다
+   */
+  :root:has(.wallpaper:not([data-off])) :is(#main + footer, #main h1 + p) {
+    color: var(--color-fg);
   }
 }

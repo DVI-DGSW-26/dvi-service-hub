@@ -15,8 +15,9 @@ import { LoadError, Skeleton } from '@/shared/ui'
 
 const OUTLINE =
   'inline-flex min-h-9 flex-none items-center rounded-xl px-3 text-sm font-semibold text-accent ring-1 ring-accent/60 transition-[background-color,scale] duration-150 hover:bg-accent-soft active:scale-[0.97] dv:rounded-md dv:bg-surface dv:text-fg-muted dv:ring-line-strong dv:hover:bg-surface-2 dv:hover:text-fg dv:active:scale-100'
+/** 지우기 — 디비전은 등록(OUTLINE)과 같은 무게의 테두리형으로. 채운 빨강이 줄마다 있으면 화면에서 지우기가 가장 눈에 띈다 */
 const DANGER =
-  'inline-flex min-h-9 flex-none items-center rounded-xl bg-danger-fill px-3 text-sm font-semibold text-white transition-[filter,scale] duration-150 hover:brightness-110 active:scale-[0.97] dv:rounded-md dv:transition-colors dv:hover:bg-danger-hover dv:hover:brightness-100 dv:active:scale-100'
+  'inline-flex min-h-9 flex-none items-center rounded-xl bg-danger-fill px-3 text-sm font-semibold text-white transition-[filter,scale] duration-150 hover:brightness-110 active:scale-[0.97] dv:rounded-md dv:bg-surface dv:text-danger-fg dv:ring-1 dv:ring-danger-fill dv:transition-colors dv:hover:bg-danger-soft dv:hover:brightness-100 dv:active:scale-100'
 /** 목록을 못 받았을 때의 안내 — 맨 위에 한 번, 내용 사이에 끼지 않게 */
 const NOTE = 'rounded-2xl bg-subtle px-4 py-3 text-sm/relaxed text-muted dv:rounded-lg'
 
@@ -149,7 +150,8 @@ function Created({ credential }: { credential: Credential }) {
   const { t, lang } = useI18n()
   return (
     <p className="mt-1 text-sm text-muted">
-      <span className="mr-2 font-semibold">{t.account.signIn.created}</span>
+      {/* 사이에 띄어쓰기를 둔다 — 여백(mr)만 두면 'Added' 와 날짜가 한 낱말이 되어 낱말 가운데서 꺾였다(Septembe / r) */}
+      <span className="mr-1 font-semibold">{t.account.signIn.created}</span>{' '}
       {dateTime(credential.createdDate, credential.createdTime, lang)}
     </p>
   )

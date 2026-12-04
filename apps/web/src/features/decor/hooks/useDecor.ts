@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { fitImage, KEYS, readPref, readPrefJson, writePref } from '@/shared/lib'
 import { CENTER, MAX_ZOOM, type DecorPos } from '../lib/wallpaper'
+import { knownImage, type DecorKind } from '../lib/presets'
 
-export type DecorKind = 'wallpaper' | 'hero'
+export type { DecorKind }
 export type { DecorPos }
 
 /** 긴 변 최대 px — 배경은 화면을 덮고, 인사 카드 그림은 카드를 덮는다 */
@@ -23,7 +24,7 @@ function loadPos(kind: DecorKind): DecorPos {
  * 위치 조정 중(adjusting)에는 그 그림의 pos 를 바꿔 보다가 완료하면 저장하고, 취소하면 저장해 둔 자리로 돌아간다
  */
 export function useDecor() {
-  const [images, setImages] = useState(() => ({ wallpaper: readPref(KEY.wallpaper), hero: readPref(KEY.hero) }))
+  const [images, setImages] = useState(() => ({ wallpaper: knownImage('wallpaper', readPref(KEY.wallpaper)), hero: knownImage('hero', readPref(KEY.hero)) }))
   const [saved, setSaved] = useState(() => ({ wallpaper: loadPos('wallpaper'), hero: loadPos('hero') }))
   const [pos, setPos] = useState(saved)
   const [adjusting, setAdjusting] = useState<DecorKind | null>(null)

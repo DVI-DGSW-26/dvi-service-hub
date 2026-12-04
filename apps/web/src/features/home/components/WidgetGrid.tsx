@@ -76,13 +76,13 @@ export function WidgetGrid({ layout, defs, ctx, editing, onEdit, onPick, onDone,
    * 위젯 하나 — 그릴 크기는 칸이 그려진 px 로 정한다(넓은 화면은 칸 폭 width, 좁은 화면은 판 폭).
    * 넓은 화면은 키보드 옮기기(onKeyDown)를, 좁은 화면은 고른 크기(stack)와 편집 중 얹을 손잡이(overlay)를 준다
    */
-  const widget = (c: Page[number], index: number, list: Page, opts: { width?: number; stack?: StackSize; overlay?: ReactNode; onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void }) => {
+  const widget = (c: Page[number], index: number, list: Page, opts: { width?: number; stack?: StackSize; look?: StackSize; overlay?: ReactNode; onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void }) => {
     const def = byType.get(c.i)
     if (!def) return null
     const { stack, overlay } = opts
     const size = sizeFor(def.sizes, opts.width ?? area.width, span(c.h, rowH))
     // 큰 화면에서 정한 배치를 작은 화면에서 보면 칸이 최소 크기보다 좁아진다 — 그때는 좁은 화면의 '작게' 모양으로
-    const look = !stack && opts.width !== undefined && opts.width < NARROW && def.stack?.includes('s') ? 's' : undefined
+    const look = opts.look ?? (!stack && opts.width !== undefined && opts.width < NARROW && def.stack?.includes('s') ? 's' : undefined)
     return (
       <WidgetCell
         key={c.i}

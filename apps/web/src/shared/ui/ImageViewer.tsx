@@ -142,7 +142,7 @@ export function ImageViewer({ src, onClose }: { src: string; onClose: () => void
         type="button"
         onClick={onClose}
         aria-label={t.common.close}
-        className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 grid size-11 cursor-pointer place-items-center rounded-full bg-white/15 text-white transition-[background-color,scale] duration-150 hover:bg-white/25 active:scale-90"
+        className="absolute top-[max(0.75rem,var(--safe-top))] right-3 grid size-11 cursor-pointer place-items-center rounded-full bg-white/15 text-white transition-[background-color,scale] duration-150 hover:bg-white/25 active:scale-90"
       >
         <X className="size-5" aria-hidden="true" />
       </button>

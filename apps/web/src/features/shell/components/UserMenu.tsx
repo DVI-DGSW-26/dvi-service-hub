@@ -26,7 +26,7 @@ export function UserMenu({ me }: { me: Me }) {
         onClick={toggle}
         aria-expanded={open}
         aria-label={f(t.layout.user.menuButton, { name: me.name })}
-        className="flex cursor-pointer items-center gap-2.5 rounded-xl py-1 pr-2 pl-1 transition-[background-color,scale] duration-150 hover:bg-subtle active:scale-[0.97] dv:rounded-lg"
+        className="flex cursor-pointer items-center gap-2.5 rounded-xl py-1 pr-2 pl-1 max-sm:pr-1 transition-[background-color,scale] duration-150 hover:bg-subtle active:scale-[0.97] dv:rounded-lg"
       >
         <span
           className="grid size-9 place-items-center rounded-full bg-accent-fill text-[15px] font-bold text-white shadow-[inset_0_1px_0_oklch(1_0_0/0.3)] dv:bg-brand-soft dv:text-sm dv:font-semibold dv:text-brand-fg dv:shadow-none"
@@ -39,7 +39,8 @@ export function UserMenu({ me }: { me: Me }) {
           {/* 부서를 받기 전이나 못 받았으면 메일 */}
           <span className="block max-w-36 truncate text-xs text-muted">{department ?? me.email}</span>
         </span>
-        <ChevronDown className={`size-4 text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        {/* 휴대폰은 화살표를 빼 화면 제목 자리를 남긴다 — 얼굴 동그라미만으로도 메뉴인 것이 보인다 */}
+        <ChevronDown className={`size-4 text-muted max-sm:hidden transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
 
       {open && (

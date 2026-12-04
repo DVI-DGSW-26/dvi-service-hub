@@ -38,14 +38,17 @@ export function Panel({ title, icon: IconC, meta, description, toolbar, action, 
       <div className={`@container flex items-start justify-between gap-3 ${description ? '' : 'mb-4 fit:mb-3'} dv:mb-0 dv:fit:mb-0 dv:min-h-12 dv:flex-none dv:items-center dv:border-b dv:border-line dv:px-5 dv:py-3`}>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            {IconC && (
-              <span className={`grid size-8 flex-none place-items-center rounded-xl bg-accent-soft text-accent ${DV_TITLE_ICON}`}>
-                <IconC className={`size-[18px] ${DV_TITLE_SVG}`} strokeWidth={2.2} aria-hidden="true" />
-              </span>
-            )}
-            <h2 id={headingId} className="min-w-0 truncate text-lg font-bold tracking-[-0.015em] dv:text-sm dv:font-semibold dv:tracking-normal">
-              {title}
-            </h2>
+            {/* 아이콘과 제목은 한 줄로 붙인다 — 따로 두면 좁은 칸에서 제목만 아랫줄로 꺾여 본문 자리를 먹는다. 모자라면 제목이 말줄임 */}
+            <span className="flex min-w-0 max-w-full items-center gap-2">
+              {IconC && (
+                <span className={`grid size-8 flex-none place-items-center rounded-xl bg-accent-soft text-accent ${DV_TITLE_ICON}`}>
+                  <IconC className={`size-[18px] ${DV_TITLE_SVG}`} strokeWidth={2.2} aria-hidden="true" />
+                </span>
+              )}
+              <h2 id={headingId} className="min-w-0 truncate text-lg font-bold tracking-[-0.015em] dv:text-sm dv:font-semibold dv:tracking-normal">
+                {title}
+              </h2>
+            </span>
             {/* 아주 좁은 칸은 표시를 뺀다 — 조작과 겹친다 */}
             {meta && <span className="contents @max-[14rem]:hidden">{meta}</span>}
           </div>
@@ -57,9 +60,11 @@ export function Panel({ title, icon: IconC, meta, description, toolbar, action, 
             {action && (
               <a
                 href={action.href}
+                title={action.label}
                 className={PANEL_LINK}
               >
-                {action.label}
+                {/* 아주 좁은 칸은 화살표만 — 글자까지 두면 제목이 한두 글자로 잘린다 */}
+                <span className="@max-[14rem]:sr-only">{action.label}</span>
                 <ChevronRight className="size-4" aria-hidden="true" />
               </a>
             )}

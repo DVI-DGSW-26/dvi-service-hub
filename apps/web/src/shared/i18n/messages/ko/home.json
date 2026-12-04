@@ -32,9 +32,15 @@
     "next": "다음 소식",
     "others": "다른 소식"
   },
-  "noDepartment": "아직 부서가 지정되지 않아 일부 서비스가 보이지 않습니다. 관리팀에 문의해주세요.",
+  "noDepartment": "아직 부서가 지정되지 않아 일부 서비스가 보이지 않아요. 관리팀에 문의해 주세요.",
   "quickLinks": {
     "title": "빠른 바로가기",
+    "items": {
+      "q-flow": { "title": "플로우 바로가기", "description": "업무 협업 · 공지 · 일정" },
+      "q-home": { "title": "회사 홈페이지", "description": "dvi-ind.com" },
+      "q-org": { "title": "조직도", "description": "부서 · 구성원 정보" },
+      "q-mail": { "title": "Gmail 바로가기", "description": "받은편지함 열기" }
+    },
     "openWith": {
       "title": "어디서 열까요?",
       "web": "웹으로 열기",

@@ -46,10 +46,10 @@ export function SearchBox({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder ?? t.layout.search.placeholder}
-        className="w-full rounded-xl bg-subtle py-2.5 pr-10 pl-10 text-[15px] text-fg ring-1 ring-line outline-none transition-[box-shadow,background-color] duration-200 placeholder:text-muted focus:bg-raised focus:ring-2 focus:ring-accent dv:h-10 dv:rounded-lg dv:bg-surface dv:py-0 dv:pl-9 dv:text-sm dv:ring-line-strong dv:placeholder:text-fg-subtle dv:hover:ring-fg-subtle dv:focus:bg-surface dv:focus:ring-2 dv:focus:ring-brand"
+        className="w-full rounded-xl bg-subtle py-2.5 pr-10 pl-10 text-[15px] text-fg ring-1 ring-line outline-none transition-[box-shadow,background-color] duration-200 placeholder:text-muted focus:bg-raised focus:ring-2 focus:ring-accent dv:h-10 dv:rounded-lg dv:bg-surface dv:py-0 dv:pl-9 dv:text-sm dv:ring-line-strong dv:placeholder:text-fg-muted dv:hover:ring-fg-subtle dv:focus:bg-surface dv:focus:ring-2 dv:focus:ring-brand"
       />
       {hotkey && !value && (
-        <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md bg-raised px-1.5 text-xs text-muted ring-1 ring-line xl:block dv:bg-surface-2 dv:text-fg-subtle">
+        <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md bg-raised px-1.5 text-xs text-muted ring-1 ring-line xl:block dv:bg-surface-2 dv:text-fg-muted">
           /
         </kbd>
       )}

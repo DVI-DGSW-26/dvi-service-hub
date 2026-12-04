@@ -205,7 +205,7 @@ export function MaintenancePanel({ size, className = '' }: { size?: StackSize; c
       {detailModal}
       {composer.mounted && (
         <Suspense>
-          <MaintenanceComposer key={composer.key} open={composer.open} onClose={composer.close} items={items} />
+          <MaintenanceComposer key={composer.key} open={composer.open} onClose={composer.close} items={items} error={error} />
         </Suspense>
       )}
     </Panel>

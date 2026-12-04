@@ -66,6 +66,8 @@ export function WideBoard({ layout, pageCount, width, colW, rowH, editing, viewR
   const { guideRef, drawGuides } = useGuides()
   /** 끌거나 크기를 바꾸는 위젯, 그때의 배치(base) · 마지막으로 놓을 수 있던 배치(last) · 크기 조절이면 잡은 변(sides) */
   const active = useRef<{ i: string; drag: boolean; base: LayoutItem[]; last: LayoutItem[]; sides: Side[]; aim?: Cell } | null>(null)
+  // 크기를 바꾸는 동안 놓으면 될 칸 수(onResize) — 위젯을 그 크기 모양으로 그린다. 저장은 놓을 때(onResizeStop)
+  const [live, setLive] = useState<{ i: string; w: number; h: number } | null>(null)
   // 우리 규칙(lib/widgetLayout.ts 의 place)을 react-grid-layout 의 compactor 로 — 끄는 동안 미리보기가 놓은 결과와 같다.
   // allowOverlap 이면 react-grid-layout 은 손 아래 칸에 위젯을 옮기기만 하고 겹친 위젯을 밀지 않는다. 비키는 것은 place 가 끌기 시작한 배치에서 매번 다시 정한다.
   // 놓을 수 없는 자리면 마지막으로 놓을 수 있던 배치를 돌려준다(놓일 자리가 거기 머문다). 끌지 않을 때는 손대지 않는다.
@@ -88,6 +90,19 @@ export function WideBoard({ layout, pageCount, width, colW, rowH, editing, viewR
   // 그 페이지 판 하나만(key) — 다 다시 만들면 모든 위젯이 새로 마운트돼 페이지가 넘어가는 동안 버벅인다
   const [revs, setRevs] = useState<Record<number, number>>({})
   const rebuild = (p: number) => setRevs((r) => ({ ...r, [p]: (r[p] ?? 0) + 1 }))
+  // 끄는 중에 편집이 끝나면(Esc 등) react-grid-layout 은 멈춤 콜백(onDragStop · onResizeStop) 없이 손잡이를 떼어 낸다 —
+  // 놓으면 될 크기(live) · 손에 붙인 위치와 크기(인라인)가 남는다. 저장하지 않고 걷어 그 페이지 판을 저장된 배치로 다시 만든다
+  if (!editing && live) setLive(null)
+  useEffect(() => {
+    if (editing || !active.current) return
+    active.current = null
+    draggingRef.current = false
+    clearTimeout(flip.current)
+    edgeRef.current = 0
+    onEdge(0)
+    drawGuides([])
+    setRevs((r) => ({ ...r, [layout.page]: (r[layout.page] ?? 0) + 1 }))
+  }, [editing, draggingRef, onEdge, drawGuides, layout.page])
 
   const { pages, page } = layout
   // 넓은 화면은 보고 있는 페이지와 그 양옆만 위젯을 그린다 — 메모리 · 데이터 구독이 위젯 전체가 아니라 보이는 만큼만.
@@ -227,25 +242,39 @@ export function WideBoard({ layout, pageCount, width, colW, rowH, editing, viewR
     // 자리표시는 react-grid-layout 이 손이 바란 자리 · 크기로 그린다 — 받아들여질 것(place, 안 되면 마지막으로 되던 것)으로 바꿔 둔다
     const ok = next.find((c) => c.i === item.i)
     if (ph && ok) Object.assign(ph, { x: ok.x, y: ok.y, w: ok.w, h: ok.h })
+    // 위젯 모양도 놓으면 될 칸 수로 — 본체는 아래에서 손에 붙이고, 그 안은 그 크기 단계의 배치 · 줄 수로 그린다
+    if (ok) setLive((v) => (v?.i === ok.i && v.w === ok.w && v.h === ok.h ? v : { i: ok.i, w: ok.w, h: ok.h }))
     const p = point(e)
     const g = grab.current
     const dx = p.clientX - g.x
     const dy = p.clientY - g.y
     const min = layout.minCells(item.i)
-    const room = reach(next, item.i)
     const cw = colW + GAP
     const rh = rowH + GAP
+    const axis = /handle-(\w+)/.exec(node.className)?.[1] ?? ''
+    // 손이 들어선 다음 칸까지 — 그 칸이 받아들여지면(이웃이 비킬 수 있으면) 변은 반 칸을 기다리지 않고 손을 따라간다.
+    // react-grid-layout 의 칸 수는 반 칸을 넘어야 바뀌어, 그 전까지 변이 칸 경계에 멈췄다 한 번에 뛰었다. 이웃은 그대로 반 칸에서 비킨다
+    const ahead = { ...item }
+    const [x0, x1] = [Math.max(0, Math.floor((g.left + dx) / cw)), Math.min(COLS, Math.ceil((g.left + g.width + dx + GAP) / cw))]
+    const [y0, y1] = [Math.max(0, Math.floor((g.top + dy) / rh)), Math.min(ROWS, Math.ceil((g.top + g.height + dy + GAP) / rh))]
+    if (axis.includes('e') && x1 > item.x + item.w) ahead.w = x1 - item.x
+    if (axis.includes('w') && x0 < item.x) [ahead.x, ahead.w] = [x0, item.x + item.w - x0]
+    if (axis.includes('s') && y1 > item.y + item.h) ahead.h = y1 - item.y
+    if (axis.includes('n') && y0 < item.y) [ahead.y, ahead.h] = [y0, item.y + item.h - y0]
+    const grows = ahead.w !== item.w || ahead.h !== item.h
+    const room = reach((grows ? place(a.base, ahead, false) : null) ?? next, item.i)
+    // 이웃은 반 칸을 넘어야 비킨다(react-grid-layout 의 칸 수) — 그 전에는 지금 그려진 이웃 변까지만. 틈의 절반에서 고무줄을 시작해 이웃 변에 닿으면 멈춘다
+    const now = reach(next, item.i)
     // 닿은 끝 너머로는 고무줄처럼 조금만(틈의 절반까지)
     const rubber = (over: number) => Math.min(GAP / 2, over / 4)
     const upTo = (want: number, edge: number) => (want <= edge ? want : edge + rubber(want - edge))
     const downTo = (want: number, edge: number) => (want >= edge ? want : edge - rubber(edge - want))
     let [l, t, r, b] = [g.left, g.top, g.left + g.width, g.top + g.height]
-    // 손잡이 쪽 — n · e · s · w 와 모서리
-    const axis = /handle-(\w+)/.exec(node.className)?.[1] ?? ''
-    if (axis.includes('e')) r = Math.max(l + span(min.w, colW), upTo(r + dx, room.x1 * cw - GAP))
-    if (axis.includes('w')) l = Math.min(r - span(min.w, colW), downTo(l + dx, room.x0 * cw))
-    if (axis.includes('s')) b = Math.max(t + span(min.h, rowH), upTo(b + dy, room.y1 * rh - GAP))
-    if (axis.includes('n')) t = Math.min(b - span(min.h, rowH), downTo(t + dy, room.y0 * rh))
+    // 손잡이 쪽 — n · e · s · w 와 모서리(axis)
+    if (axis.includes('e')) r = Math.max(l + span(min.w, colW), upTo(r + dx, Math.min(room.x1 * cw - GAP, now.x1 * cw - GAP / 2)))
+    if (axis.includes('w')) l = Math.min(r - span(min.w, colW), downTo(l + dx, Math.max(room.x0 * cw, now.x0 * cw - GAP / 2)))
+    if (axis.includes('s')) b = Math.max(t + span(min.h, rowH), upTo(b + dy, Math.min(room.y1 * rh - GAP, now.y1 * rh - GAP / 2)))
+    if (axis.includes('n')) t = Math.min(b - span(min.h, rowH), downTo(t + dy, Math.max(room.y0 * rh, now.y0 * rh - GAP / 2)))
     const style = { transform: `translate(${l}px, ${t}px)`, width: `${r - l}px`, height: `${b - t}px` }
     // react-grid-layout 이 이 뒤에 다시 그리면(칸 수가 바뀔 때) 손이 바란 크기로 덮으므로 그린 뒤에 한 번 더 — 그새 놓았으면 그만
     const apply = () => active.current === a && Object.assign(el.style, style)
@@ -255,6 +284,7 @@ export function WideBoard({ layout, pageCount, width, colW, rowH, editing, viewR
   // eslint-disable-next-line max-params -- react-grid-layout 이 정한 콜백 모양(layout, oldItem, newItem, placeholder, e, node)
   const onResizeStop = (l: Layout, _o: unknown, item: { i: string } | null, _p: unknown, _e: Event, node: HTMLElement | null) => {
     active.current = null
+    setLive(null)
     drawGuides([])
     if (!item || !layout.commitPage(clean(l), item.i)) { rebuild(page); return; }
     settle(node?.closest('.react-grid-item'), l, item.i)
@@ -331,7 +361,10 @@ export function WideBoard({ layout, pageCount, width, colW, rowH, editing, viewR
         onResizeStop={onResizeStop}
         onDrop={onDrop}
       >
-        {order.map((c, i) => renderWidget(c, i, order, { width: span(c.w, colW), onKeyDown: editing ? (e) => onKeyDown(e, c.i, order[i + 1]?.i ?? order[i - 1]?.i) : undefined }))}
+        {order.map((c, i) => {
+          const at = live?.i === c.i ? { ...c, w: live.w, h: live.h } : c
+          return renderWidget(at, i, order, { width: span(at.w, colW), onKeyDown: editing ? (e) => onKeyDown(e, c.i, order[i + 1]?.i ?? order[i - 1]?.i) : undefined })
+        })}
       </GridLayout>
       {/* 기준선 — 칸 한 개 + 틈(px)을 변수로 주고 선마다 칸 좌표(--at · --from · --to)를 붙인다 */}
       {p === page && (

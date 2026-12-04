@@ -19,16 +19,26 @@
 - `allowNavigation` 에는 `api.dvi-ind.com` 만 둔다 — 로그아웃(end_session, `id_token_hint`)을 앱 안에서 마친다. 나머지 주소는 시스템 브라우저로 열린다.
 - 로그인 창을 닫고 돌아오면 허브 화면이 없을 때 앱의 `www/index.html#login`(로그인 안내)을 띄운다. 가로챈 이동을 Capacitor 가 오류로 보고
   오류 화면을 늦게 띄우므로 `AppLogin` 이 화면이 뜰 때마다 보고 덮는다.
-- 상태 표시줄 · 아래 내비 바: 앱은 화면을 바 뒤까지 채우고(웹 `viewport-fit=cover`), 바 바탕에는 웹 배경이 비친다. 아이콘 색은 휴대폰 설정을
-  따르므로 웹 `usePortalTheme` 이 테마가 바뀔 때마다 Capacitor 8 코어 `SystemBars.setStyle` 을 부른다. 웹에 `@capacitor/core` 를 넣지 않고
-  앱이 페이지에 넣어 주는 `window.Capacitor.nativePromise` 로 부른다(웹 브라우저에서는 없어서 그냥 지나간다).
-  WebView 140 아래에서는 Capacitor 가 바 뒤로 그리지 않고 창에 여백을 줘서 바 바탕이 창 색(휴대폰 설정)이 된다 — 그래서 웹이 앱의
-  `HubTheme` 플러그인(`setBackground`)도 불러 창 색을 테마 색으로 칠한다. `SystemBars.setStyle` 이 부를 때마다(화면 설정이 바뀔 때도)
-  창 색을 기본값으로 되돌리므로, 웹은 아이콘 색을 먼저 바꾸고 바탕을 칠하며, 플러그인은 화면 설정이 바뀌면 마지막 색을 다시 칠한다.
-  2026-11-25 에뮬레이터(WebView 133)에서 새로고침 · 앱 다시 열기 · 휴대폰 다크 모드 바꾸기 모두 확인했다.
+- 상태 표시줄 · 아래 내비 바: 앱은 WebView 판과 상관없이 화면을 늘 바 뒤까지 채우고(웹 `viewport-fit=cover`), 바 바탕에는 웹 배경이 비친다.
+  바 높이는 앱의 `EdgeToEdge` 가 CSS 변수 `--safe-area-inset-top · right · bottom · left` 로 `<html>` 에 넣고(바가 바뀔 때와 문서가 바뀔 때마다),
+  웹은 그 값을 먼저 쓰고 없을 때만(웹 브라우저) `env(safe-area-inset-*)` 를 쓴다(`styles/base.css` 의 `--safe-*`). 키보드가 뜨면 앱이
+  그 높이만큼 창 아래를 비우고 아래 값은 0 이 된다. 가로 화면의 옆 내비 바 · 카메라 구멍(좌우)은 웹이 비우지 않아 앱이 창 좌우를 비우고
+  좌우 값은 늘 0 으로 넘긴다(비운 띠는 허브 바탕색). Capacitor `SystemBars` 의 바 처리는 `insetsHandling: 'disable'` 로 끈다.
+  예전에는 Capacitor 에 맡겼다. Capacitor 는 WebView 140 아래에서 바 뒤로 그리지 않고 창에 여백을 줬는데, 2026-12-03 에뮬레이터(WebView 133)에서
+  그 여백이 사라져 WebView 가 2205 에서 2400px 로 커지고 상단 바가 상태 표시줄과 겹쳤다(그때 `env()` 와 변수 둘 다 0). 새로 고침 뒤에는
+  여백이 있는데도 `env(safe-area-inset-top)` 에 카메라 구멍 높이(51px)가 잡혀 상단 바 위에 빈 띠가 생겼다. 여백이 사라진 순서는 다시 만들지
+  못했고, 여백을 아예 쓰지 않는 쪽으로 바꿨다. 140 이상에서 Capacitor 가 하던 것(바 뒤로 그리기, 시스템 바 · 카메라 구멍 높이를 변수로,
+  키보드가 뜨면 창 아래만 비우고 아래 값 0)과 같은 일을 모든 판에서 한다.
+  아이콘 색은 휴대폰 설정을 따르므로 웹 `usePortalTheme` 이 테마가 바뀔 때마다 Capacitor 8 코어 `SystemBars.setStyle` 을 부른다. 웹에
+  `@capacitor/core` 를 넣지 않고 앱이 페이지에 넣어 주는 `window.Capacitor.nativePromise` 로 부른다(웹 브라우저에서는 없어서 그냥 지나간다).
+  웹은 앱의 `HubTheme` 플러그인(`setBackground`)도 불러 창 색을 테마 색으로 칠한다 — 허브가 그려지기 전과 예전 앱(창 여백)의 바 바탕이다.
+  `SystemBars.setStyle` 이 부를 때마다(화면 설정이 바뀔 때도) 창 색을 기본값으로 되돌리므로, 웹은 아이콘 색을 먼저 바꾸고 바탕을 칠하며,
+  플러그인은 화면 설정이 바뀌면 마지막 색을 다시 칠한다.
+  2026-12-04 에뮬레이터(WebView 133)에서 처음 열기 · JS 새로 고침 · 당겨서 새로 고침 · 앱 다시 열기 · 휴대폰 다크 모드 · 키보드 · 가로 화면 ·
+  3버튼 내비게이션 모두 확인했다. WebView 140 이상 기기에서는 아직 확인하지 못했다.
 - WebView 는 쿠키를 늦게 디스크에 쓴다. 업데이트 · 시스템이 앱을 닫으면 방금 갱신한 refresh token 대신 이미 쓴 것이 남아 Keycloak 이 재사용으로
   보고 세션을 끊는다(2026-11-26 1.2.0 설치 직후 `Maximum allowed refresh token reuse exceeded`). `MainActivity.onPause` 와 업데이트 직전에 `flush` 한다.
-- 네이티브 코드는 `MainActivity` 가 WebView 설정을 하나씩 부르기만 하고, 설정마다 자기 파일에 둔다(`AppLogin` · `HubThemePlugin` · `IntentLinks`).
+- 네이티브 코드는 `MainActivity` 가 WebView 설정을 하나씩 부르기만 하고, 설정마다 자기 파일에 둔다(`AppLogin` · `EdgeToEdge` · `HubThemePlugin` · `IntentLinks`).
 - Android 뒤로 가기는 `@capacitor/app` 기본 동작(웹 기록 뒤로, 처음이면 앱 닫기) — 웹 코드는 손대지 않는다.
 - Gradle 래퍼는 9.1 — Capacitor 템플릿의 8.14 는 JDK 25(지금 Android Studio 의 JBR)에서 돌지 않는다.
 
@@ -57,6 +67,12 @@
 | `installApk` | `AppUpdate.install` | `{ url }` — 허브 주소의 APK 만 받는다 | 끝나면 앱이 다시 열린다. 오류 코드 `NO_PERMISSION`(설치 허용 꺼짐) · `CANCELLED`(확인 창에서 취소)는 웹이 조용히 넘기고, 코드 없는 실패는 '받지 못했어요' 를 보인다 | `AppUpdatePlugin.java` |
 | `setBarStyle` | `SystemBars.setStyle` | `{ style: 'DARK' \| 'LIGHT' }` | 없음. 창 바탕을 기본색으로 되돌리므로 바탕은 그 뒤에 칠한다 | Capacitor 8 코어 |
 | `setWindowBackground` | `HubTheme.setBackground` | `{ color: '#rrggbb' }` | 형식이 틀리면 거절 | `HubThemePlugin.java` |
+
+### 앱이 페이지에 넣는 값
+
+| 이름 | 누가 · 언제 | 약속 | 양쪽 이름 |
+| --- | --- | --- | --- |
+| `--safe-area-inset-top · right · bottom · left` | 앱이 `<html>` 의 style 에, 바가 바뀔 때와 문서가 바뀔 때마다 | 웹이 그 가장자리에서 비워 둘 CSS px. 새 앱은 늘 실제 바 높이(키보드가 뜨면 아래는 0, 좌우는 창이 비워 늘 0), 예전 앱(Capacitor)은 창 여백을 줄 때 0 이다. 없으면 웹은 `env()` 를 쓴다 | `EdgeToEdge.java` · `styles/base.css` 의 `--safe-*` |
 
 ### 앱이 가로채거나 받는 주소
 

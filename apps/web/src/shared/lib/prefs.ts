@@ -7,6 +7,10 @@ export const KEYS = {
   /** 화면 디자인(클래식 · 디비전) — shared/lib/design.ts. index.html 인라인 스크립트도 읽는다 */
   design: 'portal-design',
   glass: 'portal-glass',
+  /** 유리 면 뒤가 비치는 정도(설정 › 상세, 0~100) — features/theme/lib/theme.ts. 예전 'clear' · 'solid' 도 읽는다 */
+  glassTint: 'portal-glass-tint',
+  /** 디비전 카드가 배경을 비치는 정도(설정 › 상세, 0~100) */
+  cardSee: 'portal-card-see',
   motion: 'portal-motion',
   lang: 'portal-lang',
   sidebar: 'portal-sidebar',
@@ -20,6 +24,10 @@ export const KEYS = {
   /** 홈 꾸미기 그림(data URL) — decor/hooks/useDecor.ts */
   wallpaper: 'portal-wallpaper',
   wallpaperPos: 'portal-wallpaper-pos',
+  /** 홈 배경 선명도(설정 › 상세, 0~100) — 기본(50)이면 적지 않는다 */
+  wallVeil: 'portal-wallpaper-veil',
+  /** 홈 밖 화면에도 배경을 깔지(설정 › 상세) — 'off' 일 때만 적는다 */
+  wallpaperPages: 'portal-wallpaper-pages',
   heroImage: 'portal-hero-image',
   heroPos: 'portal-hero-pos',
   apiLog: 'portal-api-log',

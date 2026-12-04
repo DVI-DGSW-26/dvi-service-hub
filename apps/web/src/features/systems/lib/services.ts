@@ -57,7 +57,8 @@ export const services: Service[] = [
   {
     id: 'kwak-flow',
     name: '콱플로우',
-    description: 'TODO: 서비스 설명을 입력하세요.',
+    // 설명은 아직 정하지 않았다 — 비워 두면 카드가 설명 줄을 그리지 않는다
+    description: '',
     category: '업무',
     links: [{ label: '열기', url: 'https://dvi-frontend-nine.vercel.app/' }],
     auth: 'separate', // SSO 전환 예정 — client(quality)는 등록돼 있다

@@ -21,11 +21,11 @@
   }
   .glass-chrome {
     background: var(--glass-bg-chrome);
-    --glass-blur: 30px;
+    --glass-blur: calc(30px * var(--glass-frost, 1));
   }
   .glass-strong {
     background: var(--glass-bg-strong);
-    --glass-blur: 36px;
+    --glass-blur: calc(36px * var(--glass-frost, 1));
   }
   :root[data-glass='off'] :is(.glass-chrome, .glass-strong) {
     --glass-blur: 0px;
@@ -102,5 +102,51 @@
     mask:
       linear-gradient(#000 0 0) content-box exclude,
       linear-gradient(#000 0 0);
+  }
+}
+
+/*
+ * 슬라이더를 끄는 동안(shared/ui/Slider.tsx 의 peek) — 막대를 품은 면은 막대만 남기고 비켜서 뒤 화면(홈 배경 · 카드 · 바)이 보이게 한다.
+ * 면과 막대를 품은 칸은 바탕 · 테두리 · 그림자 · 유리 흐림을 빼고, 나머지는 거의 투명하게. 막대도 반투명한 유리가 되어 너머가 비친다. 시트 뒤 덮개는 걷고, 홈 밖 화면의 흐린 배경 겹도 걷어 홈 배경을 그대로 보인다.
+ * 유틸리티(bg-*)보다 이겨야 해서 !important. 애니메이션 끄기 · 동작 줄이기에서는 base.css 가 전환을 없애 바로 바뀐다
+ */
+@layer components {
+  /* <html> 의 data-peek 는 배경(.wallpaper) 규칙에만 — 여기에 걸면 문서 전체가 전환 대상이 되고 제 transform 전환을 잃는다 */
+  [data-peek]:not(:root),
+  [data-peek]:not(:root) * {
+    transition:
+      opacity 200ms ease,
+      background-color 200ms ease,
+      border-color 200ms ease,
+      box-shadow 200ms ease;
+  }
+  [data-peek='on'],
+  [data-peek='on'] :has([data-peek-keep]) {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  :is([data-peek='on'], [data-peek='on'] :has([data-peek-keep]))::before,
+  :is([data-peek='on'], [data-peek='on'] :has([data-peek-keep]))::after {
+    opacity: 0 !important;
+  }
+  [data-peek='on'] :not(:has([data-peek-keep]), [data-peek-keep], [data-peek-keep] *) {
+    opacity: 0.06;
+  }
+  /* 막대도 유리처럼 — 바탕은 옅게 흐린 반투명, 채움은 조금 비치게. 손잡이와 채운 길이(값)는 알아볼 수 있게 남긴다 */
+  [data-peek='on'] [data-slider-bar] {
+    background: color-mix(in oklch, var(--color-bg) 35%, transparent) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(160%);
+    backdrop-filter: blur(12px) saturate(160%);
+  }
+  [data-peek='on'] [data-slider-fill] {
+    opacity: 0.72;
+  }
+  dialog[data-peek='on']::backdrop {
+    opacity: 0 !important;
+  }
+  :root[data-peek] .wallpaper {
+    --wall-muted: 0;
+    --wall-shown: 1;
   }
 }

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Grid3x3, LayoutGrid, List, Settings2 } from 'lucide-react'
-import { Suspense, useState, type ComponentType } from 'react'
+import { Suspense, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
 import { useLazyModal } from '@/shared/hooks'
 import { LoadError, NoDepartmentNotice, SearchBox, PageTitle, Segmented } from '@/shared/ui'
 import { ServiceCard } from './ServiceCard'
@@ -62,6 +62,22 @@ export function SystemsPage({ me, loading = false, services, query, onQueryChang
   const listFailed = useQuery(serviceQueries.list()).isError
   const recent = (prefs?.recent ?? []).flatMap((id) => services.filter((s) => s.id === id))
   const admin = useLazyModal(ServiceAdmin.preload)
+  // 받기 전에는 첫 화면에 걸친 줄까지만 그린다 — 그 아래 자리표시는 보이지도 않고, 받지 못하면 크게 줄어드는 높이만 더한다
+  const listRef = useRef<HTMLUListElement>(null)
+  // 받는 동안 창 크기가 바뀌면(휴대폰 돌리기 · 창 키우기) 다 보인 채로 다시 잰다
+  useLayoutEffect(() => {
+    const list = listRef.current
+    if (!loading || !list) return
+    const clip = () => {
+      const items = [...list.children] as HTMLElement[]
+      for (const li of items) li.style.display = ''
+      const below = items.filter((li) => li.getBoundingClientRect().top >= window.innerHeight)
+      for (const li of below) li.style.display = 'none'
+    }
+    clip()
+    addEventListener('resize', clip)
+    return () => removeEventListener('resize', clip)
+  }, [loading, view])
 
   return (
     <>
@@ -140,7 +156,7 @@ export function SystemsPage({ me, loading = false, services, query, onQueryChang
           <p className="mt-1 text-sm text-muted dv:text-fg-subtle">{t.systems.empty.hint}</p>
         </div>
       ) : (
-        <ul className={FRAME[view]} aria-busy={loading || undefined}>
+        <ul ref={listRef} className={FRAME[view]} aria-busy={loading || undefined}>
           {loading
             ? Array.from({ length: SKELETON_COUNT }, (_, i) => <Skeleton key={i} />)
             : visible.map((s) =>

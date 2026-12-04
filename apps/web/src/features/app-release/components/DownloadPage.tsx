@@ -25,7 +25,7 @@ export function DownloadPage() {
   const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' })
 
   return (
-    <div className="mx-auto max-w-xl px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-10">
+    <div className="mx-auto max-w-xl px-4 pt-[max(1.25rem,var(--safe-top))] pb-10">
       <a href="/" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-muted hover:text-fg dv:rounded-md dv:hover:bg-surface-2">
         <ArrowLeft className="size-4" aria-hidden="true" />
         {d.back}

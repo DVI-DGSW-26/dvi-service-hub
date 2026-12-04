@@ -31,7 +31,7 @@ export const DV_ICON_BUTTON = `dv:size-10 dv:rounded-lg dv:[&>svg]:size-5 ${DV_B
 
 /** 입력칸 — 높이 40, 6px 모서리, 1px line-strong, 바탕 surface, 14px, 초점은 brand 테두리 + 1px brand 링 */
 export const DV_CONTROL =
-  'dv:h-10 dv:rounded-md dv:bg-surface dv:px-3 dv:py-0 dv:text-sm dv:ring-1 dv:ring-line-strong dv:placeholder:text-fg-subtle dv:hover:ring-fg-subtle dv:focus:bg-surface dv:focus:ring-2 dv:focus:ring-brand dv:aria-invalid:ring-danger-fill dv:disabled:cursor-not-allowed dv:disabled:bg-surface-2 dv:disabled:text-fg-faint'
+  'dv:h-10 dv:rounded-md dv:bg-surface dv:px-3 dv:py-0 dv:text-sm dv:ring-1 dv:ring-line-strong dv:placeholder:text-fg-muted dv:hover:ring-fg-subtle dv:focus:bg-surface dv:focus:ring-2 dv:focus:ring-brand dv:aria-invalid:ring-danger-fill dv:disabled:cursor-not-allowed dv:disabled:bg-surface-2 dv:disabled:text-fg-faint'
 
 /** 상태 배지 · 칩 — 높이 24, 좌우 8px, 12px Medium, 원형 */
 export const DV_CHIP = 'dv:h-6 dv:inline-flex dv:items-center dv:rounded-full dv:px-2 dv:py-0 dv:text-xs dv:font-medium dv:leading-5 dv:whitespace-nowrap dv:flex-none'

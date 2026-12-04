@@ -14,25 +14,55 @@
     overflow: hidden;
     pointer-events: none;
   }
-  .wallpaper > img {
+  .wallpaper img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: filter 300ms ease;
   }
   .wallpaper::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: color-mix(in oklch, var(--color-bg) 55%, transparent);
-    transition: background-color 300ms ease;
+    /* 덮개 진하기는 설정 › 상세의 배경 선명도(--wall-veil, 0.35~0.85). 옅을수록 카드 · 유리가 대비를 지키려고 불투명해진다(아래 유리 비침) */
+    background: color-mix(in oklch, var(--color-bg) calc(var(--wall-veil, 0.55) * 100%), transparent);
   }
-  /* 홈 밖(업무시스템 · 사내정보 · 설정) — 목록 · 글을 읽는 화면이라 색만 은은하게 남긴다. 그림 하나만 한 번 흐려 두는 것이라 패널 흐림처럼 무겁지 않다 */
-  .wallpaper[data-muted] > img {
+  /*
+   * 홈 밖(업무시스템 · 사내정보 · 설정) — 목록 · 글을 읽는 화면이라 색만 은은하게 남긴다. 그림을 한 번 흐려 둔 겹을 위에 얹고 투명도만 바꾼다
+   * (흐림 값을 바꾸면 매 프레임 화면 전체를 다시 흐린다). 탭을 미는 동안은 useSwipeTabs 가 --wall-muted · --wall-shown 을 손 위치에 맞춰 적는다.
+   * 전에는 홈에서 옆 탭으로 천천히 밀면 옆 화면이 선명한 배경 위에 있다가, 넘어간 뒤에 배경이 흐려지며 밝아져 화면이 한 번 번쩍였다
+   */
+  .wallpaper {
+    opacity: var(--wall-shown, 1);
+    transition: opacity 300ms ease;
+  }
+  .wallpaper-muted {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: var(--color-bg);
+    opacity: var(--wall-muted, 0);
+    transition: opacity 300ms ease;
+    will-change: opacity;
+  }
+  .wallpaper-muted > img {
     filter: blur(24px) saturate(0.8);
   }
-  .wallpaper[data-muted]::after {
-    background-color: color-mix(in oklch, var(--color-bg) 80%, transparent);
+  .wallpaper-muted::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: color-mix(in oklch, var(--color-bg) 80%, transparent);
+  }
+  .wallpaper[data-muted] {
+    --wall-muted: 1;
+  }
+  /* 설정 › 상세에서 '다른 화면에도 배경'을 끄면 홈 밖에서는 숨긴다 */
+  .wallpaper[data-off] {
+    --wall-shown: 0;
+  }
+  .wallpaper[data-swiping],
+  .wallpaper[data-swiping] > .wallpaper-muted {
+    transition: none;
   }
   /* 인사 카드 그림 위치 조정 중(decor/components/Wallpaper.tsx) — 다른 위젯은 흐려 카드만 보이게 */
   [data-adjust='hero'] .widget-board > :not([data-type='hero']) {
@@ -48,11 +78,48 @@
       color-mix(in oklch, var(--color-bg) 25%, transparent) 100%
     );
   }
-  :root:not([data-glass='off']):has(.wallpaper) {
-    --glass-bg: oklch(1 0 0 / 0.8);
+  /*
+   * 유리 비침(설정 › 상세, 클래식 — features/theme/lib/theme.ts) — --glass-see 가 0 이면 지금 모습, 1 쪽은 더 비치고 -1 쪽은 거의 불투명하다.
+   * 상단 바 · 탭 바 · 사이드바(chrome), 시트 · 메뉴(strong), 배경 위 패널(카드)의 바탕 불투명도를 '기본 → 끝값'으로 옮긴다. 배경이 없을 때 패널은 단색 바탕 위라 그대로 둔다.
+   *
+   * 비치는 쪽 끝값(floor)은 글자 대비로 정했다 — 배경 그림이 가장 나쁜 경우(라이트는 검정, 다크는 흰색)에 홈 배경 덮개(--wall-veil)를 지나
+   * 유리 면에 놓인 흐린 글자(--color-muted)가 4.5:1 이 되는 불투명도에 0.01 을 더했다. 덮개를 옅게 하면(배경 선명도) floor 가 올라가 유리가 그만큼 불투명해진다.
+   * 직선식은 덮개 0.55 의 접선이라 0.3~0.9 전체에서 실제 필요한 값보다 높다(대비 계산: 보고서). 라이트 chrome 은 지금 기본(0.7)도 4.33:1 이라 floor 를 기본에 맞춰 지금보다 나빠지지 않게만 했다
+   */
+  :root:not([data-design='dvision']):not([data-glass='off']) {
+    --see-c: max(var(--glass-see, 0), 0);
+    --see-s: max(calc(var(--glass-see, 0) * -1), 0);
+    /* 배경이 없으면 저장된 배경 선명도는 쓰지 않는다 — 슬라이더가 꺼져 되돌릴 수 없는데 상단 바만 더 불투명해졌다 */
+    --veil: 0.55;
+    --floor: calc(1.041 - 0.538 * var(--veil));
+    --floor-chrome: calc(0.995 - 0.538 * var(--veil));
+    --glass-bg-chrome: oklch(1 0 0 / max(var(--floor-chrome), calc(0.7 - var(--see-c) * (0.7 - clamp(0, var(--floor-chrome), 0.7)) + var(--see-s) * 0.22)));
+    --glass-bg-strong: oklch(1 0 0 / max(var(--floor), calc(0.86 - var(--see-c) * (0.86 - clamp(0, var(--floor), 0.86)) + var(--see-s) * 0.1)));
+    /* 비칠수록 뒤 흐림도 줄인다(최대 40%) — 맑은 유리 */
+    --glass-frost: calc(1 - 0.4 * var(--see-c));
   }
-  :root[data-theme='dark']:not([data-glass='off']):has(.wallpaper) {
-    --glass-bg: oklch(0.21 0.008 var(--accent-h) / 0.8);
+  :root:not([data-design='dvision']):not([data-glass='off']):has(.wallpaper) {
+    --veil: var(--wall-veil, 0.55);
+  }
+  :root:not([data-design='dvision']):not([data-glass='off']):has(.wallpaper:not([data-off])) {
+    --glass-bg: oklch(1 0 0 / max(var(--floor), calc(0.8 - var(--see-c) * (0.8 - clamp(0, var(--floor), 0.8)) + var(--see-s) * 0.14)));
+  }
+  :root[data-theme='dark']:not([data-design='dvision']):not([data-glass='off']) {
+    --floor: calc(1.174 - 1.122 * var(--veil));
+    --floor-strong: calc(1.193 - 1.107 * var(--veil));
+    --glass-bg-chrome: oklch(0.21 0.008 var(--accent-h) / max(var(--floor), calc(0.7 - var(--see-c) * (0.7 - clamp(0, var(--floor), 0.7)) + var(--see-s) * 0.22)));
+    --glass-bg-strong: oklch(0.23 0.008 var(--accent-h) / max(var(--floor-strong), calc(0.92 - var(--see-c) * (0.92 - clamp(0, var(--floor-strong), 0.92)) + var(--see-s) * 0.06)));
+  }
+  :root[data-theme='dark']:not([data-design='dvision']):not([data-glass='off']):has(.wallpaper:not([data-off])) {
+    --glass-bg: oklch(0.21 0.008 var(--accent-h) / max(var(--floor), calc(0.8 - var(--see-c) * (0.8 - clamp(0, var(--floor), 0.8)) + var(--see-s) * 0.14)));
+  }
+  /* OS 의 '투명도 줄이기' — 위 비침 값이 theme.css(@layer base)의 불투명 면을 이겨서 여기서 다시 불투명하게. 위 규칙들보다 앞서야 해 !important */
+  @media (prefers-reduced-transparency: reduce) {
+    :root:not([data-design='dvision']) {
+      --glass-bg: var(--glass-solid) !important;
+      --glass-bg-chrome: var(--glass-solid) !important;
+      --glass-bg-strong: var(--glass-solid) !important;
+    }
   }
 
   /* 인사 카드: 옅은 하늘색에서 흰색으로 — 오른쪽 건물 그림이 배경에 녹아든다 */

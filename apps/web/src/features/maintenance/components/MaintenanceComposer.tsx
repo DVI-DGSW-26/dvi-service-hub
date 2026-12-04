@@ -6,7 +6,7 @@ import { useI18n } from '@/shared/i18n'
 import { toIso } from '@/shared/lib'
 import { useCreateMaintenance, useDeleteMaintenance } from '../api/queries'
 import type { Maintenance, MaintenanceKind } from '@/shared/types'
-import { Badge, DatePicker, Field, Segmented, TimePicker, ComposeModal, DeletableItem, TextField, isHttpUrl, useComposeForm } from '@/shared/ui'
+import { Badge, DatePicker, Field, Segmented, TimePicker, ComposeModal, DeletableItem, LoadError, TextField, isHttpUrl, useComposeForm } from '@/shared/ui'
 import { Select, type SelectOption } from '@/shared/ui'
 import { MAINTENANCE_TONE } from '../lib/constants'
 import { maintenanceWhen } from '../lib/maintenanceWhen'
@@ -25,13 +25,15 @@ interface MaintenanceComposerProps {
   onClose: () => void
   /** 이미 올라온 안내 — 왼쪽 목록 */
   items: Maintenance[]
+  /** 목록을 받지 못했을 때의 오류 — 받은 글이 없으면 '등록된 글이 없어요' 대신 이유와 다시 시도를 보인다(경조사 시트와 같다) */
+  error?: unknown
 }
 
 /**
  * 시스템 점검 · 안내 작성. 대상 시스템을 고르면 서버가 그 서비스 주소를 링크로 붙이고, '기타' 면 주소를 직접 적는다.
  * 일정은 날짜 · 시각으로 따로 받는다 — 문구('11.16 (일) 02:00 ~ 06:00')는 화면이 만든다.
  */
-export function MaintenanceComposer({ open, onClose, items }: MaintenanceComposerProps) {
+export function MaintenanceComposer({ open, onClose, items, error: listError }: MaintenanceComposerProps) {
   const { t, lang } = useI18n()
   const c = t.compose.maintenance
   // serviceId 는 서버 목록의 id 와 글자 그대로 같아야 한다 (명세 3.2) — 서버 목록을 쓰고, 못 받으면 내장 목록
@@ -115,6 +117,8 @@ export function MaintenanceComposer({ open, onClose, items }: MaintenanceCompose
               </DeletableItem>
             ))}
           </ul>
+        ) : listError ? (
+          <LoadError error={listError} className="px-2 text-sm" />
         ) : (
           <p className="px-2 text-sm text-muted">{c.listEmpty}</p>
         )
