@@ -111,8 +111,9 @@
  * 유틸리티(bg-*)보다 이겨야 해서 !important. 애니메이션 끄기 · 동작 줄이기에서는 base.css 가 전환을 없애 바로 바뀐다
  */
 @layer components {
-  [data-peek],
-  [data-peek] * {
+  /* <html> 의 data-peek 는 배경(.wallpaper) 규칙에만 — 여기에 걸면 문서 전체가 전환 대상이 되고 제 transform 전환을 잃는다 */
+  [data-peek]:not(:root),
+  [data-peek]:not(:root) * {
     transition:
       opacity 200ms ease,
       background-color 200ms ease,
