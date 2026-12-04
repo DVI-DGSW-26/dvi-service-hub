@@ -66,6 +66,8 @@ export function WideBoard({ layout, pageCount, width, colW, rowH, editing, viewR
   const { guideRef, drawGuides } = useGuides()
   /** 끌거나 크기를 바꾸는 위젯, 그때의 배치(base) · 마지막으로 놓을 수 있던 배치(last) · 크기 조절이면 잡은 변(sides) */
   const active = useRef<{ i: string; drag: boolean; base: LayoutItem[]; last: LayoutItem[]; sides: Side[]; aim?: Cell } | null>(null)
+  // 크기를 바꾸는 동안 놓으면 될 칸 수(onResize) — 위젯을 그 크기 모양으로 그린다. 저장은 놓을 때(onResizeStop)
+  const [live, setLive] = useState<{ i: string; w: number; h: number } | null>(null)
   // 우리 규칙(lib/widgetLayout.ts 의 place)을 react-grid-layout 의 compactor 로 — 끄는 동안 미리보기가 놓은 결과와 같다.
   // allowOverlap 이면 react-grid-layout 은 손 아래 칸에 위젯을 옮기기만 하고 겹친 위젯을 밀지 않는다. 비키는 것은 place 가 끌기 시작한 배치에서 매번 다시 정한다.
   // 놓을 수 없는 자리면 마지막으로 놓을 수 있던 배치를 돌려준다(놓일 자리가 거기 머문다). 끌지 않을 때는 손대지 않는다.
@@ -227,6 +229,8 @@ export function WideBoard({ layout, pageCount, width, colW, rowH, editing, viewR
     // 자리표시는 react-grid-layout 이 손이 바란 자리 · 크기로 그린다 — 받아들여질 것(place, 안 되면 마지막으로 되던 것)으로 바꿔 둔다
     const ok = next.find((c) => c.i === item.i)
     if (ph && ok) Object.assign(ph, { x: ok.x, y: ok.y, w: ok.w, h: ok.h })
+    // 위젯 모양도 놓으면 될 칸 수로 — 본체는 아래에서 손에 붙이고, 그 안은 그 크기 단계의 배치 · 줄 수로 그린다
+    if (ok) setLive((v) => (v?.i === ok.i && v.w === ok.w && v.h === ok.h ? v : { i: ok.i, w: ok.w, h: ok.h }))
     const p = point(e)
     const g = grab.current
     const dx = p.clientX - g.x
@@ -265,6 +269,7 @@ export function WideBoard({ layout, pageCount, width, colW, rowH, editing, viewR
   // eslint-disable-next-line max-params -- react-grid-layout 이 정한 콜백 모양(layout, oldItem, newItem, placeholder, e, node)
   const onResizeStop = (l: Layout, _o: unknown, item: { i: string } | null, _p: unknown, _e: Event, node: HTMLElement | null) => {
     active.current = null
+    setLive(null)
     drawGuides([])
     if (!item || !layout.commitPage(clean(l), item.i)) { rebuild(page); return; }
     settle(node?.closest('.react-grid-item'), l, item.i)
@@ -341,7 +346,10 @@ export function WideBoard({ layout, pageCount, width, colW, rowH, editing, viewR
         onResizeStop={onResizeStop}
         onDrop={onDrop}
       >
-        {order.map((c, i) => renderWidget(c, i, order, { width: span(c.w, colW), onKeyDown: editing ? (e) => onKeyDown(e, c.i, order[i + 1]?.i ?? order[i - 1]?.i) : undefined }))}
+        {order.map((c, i) => {
+          const at = live?.i === c.i ? { ...c, w: live.w, h: live.h } : c
+          return renderWidget(at, i, order, { width: span(at.w, colW), onKeyDown: editing ? (e) => onKeyDown(e, c.i, order[i + 1]?.i ?? order[i - 1]?.i) : undefined })
+        })}
       </GridLayout>
       {/* 기준선 — 칸 한 개 + 틈(px)을 변수로 주고 선마다 칸 좌표(--at · --from · --to)를 붙인다 */}
       {p === page && (
