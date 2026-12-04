@@ -43,7 +43,7 @@ function useFitLabels(list: RefObject<HTMLUListElement | null>, key: string) {
     fit()
     const ro = new ResizeObserver(fit)
     ro.observe(ul)
-    void document.fonts?.ready.then(fit)
+    void document.fonts.ready.then(fit)
     return () => ro.disconnect()
   }, [list, key])
 }
