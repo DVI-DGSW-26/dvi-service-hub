@@ -16,6 +16,18 @@ export function SkeletonText({ className = '' }: { className?: string }) {
 }
 
 /**
+ * 글 한 줄의 자리표시. className 에 실제 글과 같은 글자 class(크기 · 줄 높이 · 위 여백)를 주면 그 줄과 높이가 같다 —
+ * 막대 높이를 따로 정하면 줄 높이와 어긋나 받은 뒤 칸이 줄거나 는다
+ */
+export function SkeletonLine({ className = '', width = 'w-full' }: { className?: string; width?: string }) {
+  return (
+    <span className={`block ${className}`} aria-hidden="true">
+      <SkeletonText className={`h-[0.9em] ${width}`} />
+    </span>
+  )
+}
+
+/**
  * 목록 자리표시. 위젯 칸 안에서는 남는 높이만 쓰고, 다 들어가지 않는 줄은 통째로 숨긴다(실제 목록과 같다 — docs/widget-overflow.md).
  * 높이가 정해지지 않은 곳(페이지 · 창)에서는 그대로 다 보인다
  */

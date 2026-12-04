@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { NewsModal, NewsThumb, NEWS_PAGE, newsQueries } from '@/features/news'
 import { OrgChartModal } from './OrgChartModal'
 import { unitCount } from '../lib/orgMatch'
-import { PANEL_LINK, Panel, LoadError, SkeletonList, PageTitle } from '@/shared/ui'
+import { PANEL_LINK, Panel, LoadError, PageTitle, Skeleton, SkeletonLine } from '@/shared/ui'
 import { orgChart } from '../lib/orgChart'
 import { hrefOf } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
@@ -53,7 +53,24 @@ export function InfoPage({ categoryId }: { categoryId?: string }) {
 
       <Panel title={t.info.news} icon={Newspaper}>
         {news.isPending ? (
-          <SkeletonList rows={3} className="h-24" />
+          // 받은 뒤와 같은 틀 — 같은 grid 에 한 쪽(NEWS_PAGE)만큼 그림 · 제목 · 요약 두 줄 · 날짜, 아래에 '더 보기'(소식은 보통 한 쪽보다 많다).
+          // 막대 세 개였을 때는 받은 뒤와 칸 높이가 크게 달랐다
+          <>
+            <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label={t.common.loading}>
+              {Array.from({ length: NEWS_PAGE }, (_, i) => (
+                <li key={i} aria-hidden="true">
+                  <Skeleton className="aspect-[16/9] w-full rounded-2xl dv:rounded-xl" />
+                  <SkeletonLine className="mt-3 text-[17px] dv:text-base" width="w-4/5" />
+                  <SkeletonLine className="mt-1 text-[15px]/relaxed dv:text-sm/relaxed" />
+                  <SkeletonLine className="text-[15px]/relaxed dv:text-sm/relaxed" width="w-3/5" />
+                  <SkeletonLine className="mt-1.5 text-sm" width="w-24" />
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 flex justify-center" aria-hidden="true">
+              <Skeleton className="h-11 w-36 dv:h-10 dv:rounded-md" />
+            </div>
+          </>
         ) : news.isError ? (
           <LoadError error={news.error} />
         ) : (
