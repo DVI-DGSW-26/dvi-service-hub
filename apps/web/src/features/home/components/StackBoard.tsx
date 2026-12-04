@@ -284,10 +284,11 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
     const first = new Map(children().map((c) => [c.dataset.type, c.getBoundingClientRect()]))
     unstick(node)
     const bottom = first.get(i)?.bottom
-    // 끄는 동안의 모양을 걷는 것과 칸을 바꾸는 것을 한 번에 그린다 — 따로면 그 사이 한 장이 옛 크기 모양으로 보인다
+    // 끄는 동안의 모양을 걷는 것과 칸을 바꾸는 것을 한 번에 그린다 — 따로면 그 사이 한 장이 옛 크기 모양으로 보인다.
+    // 크기가 그대로면(누르기만 했거나 처음 크기로 되돌려 놓았다) 저장하지 않는다 — 기본 크기를 저장값으로 굳히지 않게
     flushSync(() => {
       setLook(null)
-      layout.resize(i, s)
+      if (s !== sizeOf(i)) layout.resize(i, s)
     })
     if (side === 't' && bottom !== undefined) scrollBy({ top: node.getBoundingClientRect().bottom - bottom, behavior: 'instant' })
     if (motionOff()) return
