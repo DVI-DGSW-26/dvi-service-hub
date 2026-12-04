@@ -34,7 +34,7 @@ interface PendingDelete {
 // 작성 모달 밖에서는 쓰지 않는다 — 기본값의 ask 는 아무것도 하지 않는다
 /** 붙는 순간 한 번 초점 — 함수가 늘 같아 다시 그려도 초점을 빼앗지 않는다 */
 const focusOnMount = (el: HTMLElement | null) => el?.focus()
-const DeleteContext = createContext<{ pending: PendingDelete | null; ask: (p: PendingDelete) => void }>({ pending: null, ask: () => undefined })
+const DeleteContext = createContext<{ pending: PendingDelete | null; deleting: boolean; ask: (p: PendingDelete) => void }>({ pending: null, deleting: false, ask: () => undefined })
 
 /**
  * 글쓰기 모달 — 오늘의 일정 모달과 같은 틀(위 머리말 · 왼쪽 목록 · 오른쪽 본문)에 본문 자리로 폼을 넣는다.
@@ -44,27 +44,32 @@ export function ComposeModal({ open, onClose, eyebrow, title, description, aside
   const titleId = useId()
   const { t, f } = useI18n()
   const [pending, setPending] = useState<PendingDelete | null>(null)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteFailed, setDeleteFailed] = useState(false)
+  // 지우는 중인 글 · 지우지 못한 글의 id — 요청이 끝났을 때 그사이 묻는 글이 바뀌었으면 그 글을 닫거나 실패로 표시하지 않는다
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [failedId, setFailedId] = useState<string | null>(null)
+  const deleting = deletingId !== null
+  // 지우는 동안에는 다른 글을 묻지 않는다 — 요청은 되돌릴 수 없어 묻는 글이 바뀌면 결과가 엉뚱한 줄에 붙는다
   const ask = (p: PendingDelete) => {
+    if (deleting) return
     setPending(p)
-    setDeleteFailed(false)
+    setFailedId(null)
   }
   const submit = (e: SubmitEvent) => {
     e.preventDefault()
     if (!submitting && !pending) onSubmit()
   }
   const remove = async () => {
-    if (!pending) return
-    setDeleting(true)
-    setDeleteFailed(false)
+    if (!pending || deleting) return
+    const target = pending
+    setDeletingId(target.id)
+    setFailedId(null)
     try {
-      await pending.run()
-      setPending(null)
+      await target.run()
+      setPending((p) => (p?.id === target.id ? null : p))
     } catch {
-      setDeleteFailed(true)
+      setFailedId(target.id)
     } finally {
-      setDeleting(false)
+      setDeletingId(null)
     }
   }
   const BUTTON = 'h-11 cursor-pointer rounded-xl text-[15px] transition-[background-color,opacity,scale] duration-150 active:scale-95'
@@ -82,7 +87,7 @@ export function ComposeModal({ open, onClose, eyebrow, title, description, aside
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain @2xl:flex-row @2xl:overflow-hidden">
-          <DeleteContext value={{ pending, ask }}>
+          <DeleteContext value={{ pending, deleting, ask }}>
             <aside className="order-last flex-none border-t border-line p-4 @2xl:order-first @2xl:w-80 @2xl:overflow-y-auto @2xl:overscroll-contain @2xl:border-t-0 @2xl:border-r">
               <h3 className="px-2 text-sm font-bold text-muted dv:text-[0.6875rem] dv:font-semibold dv:tracking-wide dv:text-fg-subtle">{asideTitle}</h3>
               <p className="px-2 pt-0.5 pb-2 text-[13px] text-muted dv:text-xs dv:text-fg-subtle">{asideHint}</p>
@@ -96,9 +101,9 @@ export function ComposeModal({ open, onClose, eyebrow, title, description, aside
           // 지우기 확인 — 따로 창을 띄우지 않고 같은 자리의 버튼 줄을 바꾼다. 빈 왼쪽에 묻는 글
           <div role="group" aria-label={f(t.compose.deleteNamed, { title: pending.title })} className="flex flex-none items-center justify-end gap-2 border-t border-line px-6 py-4">
             <p role="alert" className="mr-auto min-w-0 text-[15px] font-semibold text-danger dv:text-sm dv:font-medium dv:text-danger-fg">
-              {deleteFailed ? t.compose.deleteError : t.compose.confirmDelete}
+              {failedId === pending.id ? t.compose.deleteError : t.compose.confirmDelete}
             </p>
-            <button type="button" onClick={() => setPending(null)} className={`flex-none ${CANCEL}`}>
+            <button type="button" onClick={() => !deleting && setPending(null)} aria-disabled={deleting || undefined} className={`flex-none ${CANCEL} aria-disabled:cursor-wait aria-disabled:opacity-60`}>
               {t.compose.cancel}
             </button>
             <button
@@ -143,7 +148,7 @@ export function ComposeModal({ open, onClose, eyebrow, title, description, aside
 export function DeletableItem({ title, onDelete, children }: { title: string; onDelete: () => Promise<void>; children: ReactNode }) {
   const { t, f } = useI18n()
   const id = useId()
-  const { pending, ask } = use(DeleteContext)
+  const { pending, deleting, ask } = use(DeleteContext)
   const asking = pending?.id === id
 
   return (
@@ -155,8 +160,9 @@ export function DeletableItem({ title, onDelete, children }: { title: string; on
           onClick={() => ask({ id, title, run: onDelete })}
           aria-label={f(t.compose.deleteNamed, { title })}
           aria-pressed={asking}
+          aria-disabled={deleting || undefined}
           title={t.compose.delete}
-          className={`grid size-8 flex-none cursor-pointer place-items-center rounded-lg transition-[background-color,color,scale] duration-150 hover:bg-danger-soft hover:text-danger active:scale-90 dv:size-9 dv:rounded-md dv:hover:bg-danger-soft dv:hover:text-danger-fg ${asking ? 'text-danger dv:text-danger-fg' : 'text-muted dv:text-fg-muted'}`}
+          className={`grid size-8 flex-none cursor-pointer place-items-center rounded-lg transition-[background-color,color,scale] duration-150 hover:bg-danger-soft hover:text-danger active:scale-90 dv:size-9 dv:rounded-md dv:hover:bg-danger-soft dv:hover:text-danger-fg aria-disabled:cursor-wait ${asking ? 'text-danger dv:text-danger-fg' : 'text-muted dv:text-fg-muted'}`}
         >
           <Trash2 className="size-4" aria-hidden="true" />
         </button>
