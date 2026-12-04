@@ -28,6 +28,10 @@ const HOLD = 350
 /** 끄는 위젯이 화면 위 · 아래 끝 이만큼(px) 안에 오면 화면이 따라 스크롤된다 — 끝에 가까울수록 빠르게, 맨 끝에서 초당 SCROLL_MAX(px) */
 const EDGE = 100
 const SCROLL_MAX = 1100
+/** 크기 손잡이를 끄는 동안 위젯에 붙인 모양(StackFrame)을 걷는다 — 칸에 다시 늘여진다 */
+const unstick = (node: HTMLElement) => {
+  for (const p of ['width', 'height', 'translate', 'align-self', 'justify-self']) node.style.removeProperty(p)
+}
 
 
 /**
@@ -105,6 +109,12 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
     return () => {
       document.removeEventListener('pointerdown', outside, true)
       document.removeEventListener('keydown', esc)
+      // 크기 손잡이를 끄는 중에 고르기가 풀렸다(다른 손가락 · Esc · 편집 끝) — 손잡이가 놓기 전에 사라져 resize 가 불리지 않는다. 끄던 모양을 걷고 처음 크기로
+      const node = el(picked)
+      if (node?.dataset.resizing === undefined) return
+      delete node.dataset.resizing
+      unstick(node)
+      setLook(null)
     }
      
   }, [picked])
@@ -272,7 +282,7 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
       return
     }
     const first = new Map(children().map((c) => [c.dataset.type, c.getBoundingClientRect()]))
-    for (const p of ['width', 'height', 'translate', 'align-self', 'justify-self']) node.style.removeProperty(p)
+    unstick(node)
     const bottom = first.get(i)?.bottom
     // 끄는 동안의 모양을 걷는 것과 칸을 바꾸는 것을 한 번에 그린다 — 따로면 그 사이 한 장이 옛 크기 모양으로 보인다
     flushSync(() => {
