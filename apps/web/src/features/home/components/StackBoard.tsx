@@ -19,8 +19,8 @@ interface StackBoardProps {
   onPick: (picking: boolean) => void
   /** 끌어 옮긴 위젯을 놓았다 — 놓기를 완료로 보고 편집을 끝낸다 */
   onDone: () => void
-  /** 위젯 하나 — WidgetGrid 의 것을 그대로 쓴다. stack 은 고른 크기, overlay 는 고른 위젯 위에 얹는 테두리 · 손잡이 */
-  renderWidget: (c: Item, index: number, list: Item[], opts: { stack: StackSize; overlay?: ReactNode }) => ReactNode
+  /** 위젯 하나 — WidgetGrid 의 것을 그대로 쓴다. stack 은 고른 크기(칸 수), look 은 끄는 동안 그릴 모양, overlay 는 고른 위젯 위에 얹는 테두리 · 손잡이 */
+  renderWidget: (c: Item, index: number, list: Item[], opts: { stack: StackSize; look?: StackSize; overlay?: ReactNode }) => ReactNode
 }
 
 /** 이만큼(ms) 누르고 있으면 위젯이 들린다(쉴 때는 편집이 켜지며) — 그 전에 움직이면 스크롤(터치) · 글자 고르기(마우스) */
@@ -49,6 +49,8 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
   // 끄는 동안의 순서 — 놓기 전에는 저장하지 않는다. 화면 끝 자동 스크롤(requestAnimationFrame)은 처음 렌더의 함수를 계속 불러 ref 에도 둔다
   const [preview, setPreview] = useState<string[] | null>(null)
   const order = useRef<string[] | null>(null)
+  // 크기 손잡이를 끄는 동안 놓으면 될 크기 — 칸 수는 그대로 두고 모양만 그 크기로 그린다(StackFrame)
+  const [look, setLook] = useState<{ i: string; size: StackSize } | null>(null)
   const show = (next: string[] | null) => {
     order.current = next
     setPreview(next)
@@ -265,11 +267,18 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
    */
   const resize = (i: string, s: StackSize, side: Side) => {
     const node = el(i)
-    if (!node) return
+    if (!node) {
+      setLook(null)
+      return
+    }
     const first = new Map(children().map((c) => [c.dataset.type, c.getBoundingClientRect()]))
     for (const p of ['width', 'height', 'translate', 'align-self', 'justify-self']) node.style.removeProperty(p)
     const bottom = first.get(i)?.bottom
-    flushSync(() => layout.resize(i, s))
+    // 끄는 동안의 모양을 걷는 것과 칸을 바꾸는 것을 한 번에 그린다 — 따로면 그 사이 한 장이 옛 크기 모양으로 보인다
+    flushSync(() => {
+      setLook(null)
+      layout.resize(i, s)
+    })
     if (side === 't' && bottom !== undefined) scrollBy({ top: node.getBoundingClientRect().bottom - bottom, behavior: 'instant' })
     if (motionOff()) return
     for (const c of children()) {
@@ -332,7 +341,7 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
         {items.map((c, index) => {
           const def = byType.get(c.i)
           if (!def) return null
-          return renderWidget(c, index, items, { stack: sizeOf(c.i), overlay: picked === c.i ? <StackFrame name={text(def.title, t)} sizes={def.stack ?? ['m']} current={sizeOf(c.i)} cell={cell} onResize={(next, side) => resize(c.i, next, side)} /> : undefined })
+          return renderWidget(c, index, items, { stack: sizeOf(c.i), look: look?.i === c.i ? look.size : undefined, overlay: picked === c.i ? <StackFrame name={text(def.title, t)} sizes={def.stack ?? ['m']} current={sizeOf(c.i)} cell={cell} onPreview={(size) => setLook({ i: c.i, size })} onResize={(next, side) => resize(c.i, next, side)} /> : undefined })
         })}
         {/* 옮기는 중 놓일 칸 — follow 가 자리 · 크기를 맞춘다 */}
         {preview && <div ref={slotRef} aria-hidden="true" className="stack-slot" />}

@@ -21,7 +21,7 @@ interface WidgetCellProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onKeyDow
   list: Item[]
   /** 좁은 화면에서 고른 크기 — 넓은 화면 칸 판에서는 없다 */
   stack?: StackSize
-  /** 넓은 화면에서 칸이 아주 좁을 때 그릴 좁은 화면 모양 — 칸 자리 · 끌기는 넓은 판 그대로 */
+  /** 칸 수와 따로 그릴 모양 — 넓은 화면에서 칸이 아주 좁을 때의 좁은 화면 모양, 좁은 화면에서 크기 손잡이를 끄는 동안 놓으면 될 크기 */
   look?: StackSize
   /** 편집 중 위에 얹을 크기 손잡이(StackBoard) */
   overlay?: ReactNode
@@ -72,7 +72,7 @@ export function WidgetCell({ c, index, list, stack, look, overlay, def, size, ed
     >
       <div className="widget-body relative h-full">
         <div inert={editing} className="h-full">
-          <WidgetBoundary name={name}>{def.render({ ...ctx, size, stack: stack ?? look })}</WidgetBoundary>
+          <WidgetBoundary name={name}>{def.render({ ...ctx, size, stack: look ?? stack })}</WidgetBoundary>
         </div>
         {/* 빼기는 다시 넣을 갤러리가 있을 때만(GALLERY) */}
         {editing && GALLERY && (

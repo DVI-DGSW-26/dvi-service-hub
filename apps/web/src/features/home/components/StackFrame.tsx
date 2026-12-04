@@ -25,15 +25,17 @@ interface StackFrameProps {
   current: StackSize
   /** 한 칸(+ 간격) 폭(px) */
   cell: () => number
+  /** 끄는 동안 놓으면 될 크기가 바뀌었다 — 판이 위젯을 그 크기 모양으로 그린다(칸 수는 놓을 때만) */
+  onPreview: (size: StackSize) => void
   /** 놓았다(키보드면 한 단계) — 칸 수로 정한 크기와 끈 변. 판이 그 크기로 칸을 다시 놓고 끈 모양에서 이어 내려앉힌다 */
   onResize: (size: StackSize, side: Side) => void
 }
 
 /**
  * 고른 위젯 위 — 테두리 · 그릴 수 있는 크기 쪽 변 손잡이. 테두리는 위젯 본체 안에 있어 본체와 한 몸으로 움직인다.
- * 끄는 동안은 본체(칸)가 손을 따라 늘고 준다 — 칸 수는 놓을 때만 정하고, 그동안 이웃은 그대로다(크기 표시만 반 칸마다 바뀐다)
+ * 끄는 동안은 본체(칸)가 손을 따라 늘고 준다 — 칸 수는 놓을 때만 정하고, 그동안 이웃은 그대로다. 크기 표시와 위젯 모양은 반 칸마다 놓으면 될 크기로 바뀐다
  */
-export function StackFrame({ name, sizes, current, cell, onResize }: StackFrameProps) {
+export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: StackFrameProps) {
   const { t, f } = useI18n()
   const resizing = useRef<{ x: number; y: number; w: number; h: number; to: StackSize; node: HTMLElement } | null>(null)
   // 끄는 동안 손 위치로 정해질 크기 — 놓기 전까지는 표시만
@@ -86,6 +88,7 @@ export function StackFrame({ name, sizes, current, cell, onResize }: StackFrameP
             if (next !== r.to) {
               r.to = next
               setPreview(next)
+              onPreview(next)
               if ('vibrate' in navigator) navigator.vibrate(8)
             }
             // 그릴 수 있는 가장 작은 · 큰 칸 너머로는 고무줄처럼 1/4 만
