@@ -164,11 +164,18 @@ export function useScrollTrap(ref: RefObject<HTMLElement | null>, open: boolean)
     if (!d || !open) return
     let touchX = 0
     let touchY = 0
-    // 취소할 수 없는 입력(트랙패드 관성 등)으로 밀려도 열 때 자리로 되돌린다
-    const { scrollX: x, scrollY: y } = window
+    // 취소할 수 없는 입력(트랙패드 관성 등)으로 밀려도 열 때 자리로 되돌린다.
+    // 떠 있는 동안 뒤 화면이 바뀌면(홈 위에 띄우는 상세 설정, ThemeMenu) 새 화면이 정한 첫 자리(useHashRoute 의 맨 위)를 새 기준으로 삼는다
+    let { scrollX: x, scrollY: y } = window
+    let moved = false
     const onScroll = () => {
-      if (window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y)
+      if (moved) {
+        moved = false
+        x = window.scrollX
+        y = window.scrollY
+      } else if (window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y)
     }
+    const onRoute = () => void (moved = true)
     const onWheel = (e: WheelEvent) => {
       if (!canScroll(e.target, d, Math.sign(e.deltaY))) e.preventDefault()
     }
@@ -194,8 +201,10 @@ export function useScrollTrap(ref: RefObject<HTMLElement | null>, open: boolean)
     d.addEventListener('touchmove', onTouchMove, { passive: false })
     d.addEventListener('keydown', onKey)
     addEventListener('scroll', onScroll)
+    addEventListener('hashchange', onRoute)
     return () => {
       removeEventListener('scroll', onScroll)
+      removeEventListener('hashchange', onRoute)
       d.removeEventListener('wheel', onWheel)
       d.removeEventListener('touchstart', onTouchStart)
       d.removeEventListener('touchmove', onTouchMove)

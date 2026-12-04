@@ -26,6 +26,7 @@ export function ThemeMenu({ theme, onCustomize }: { theme: PortalTheme; onCustom
     onDetailRequest(() => {
       from.current = { hash: location.hash, y: scrollY }
       setOverHome(true)
+      // 이미 열려 있으면(휴대폰 테마 시트) 홈으로 바뀌며 맨 위로 간다 — 시트가 묶어 둔 자리(useScrollTrap)도 화면이 바뀌면 새 자리를 따른다
       if (open) return
       // 홈은 맨 위부터 — 시트가 열리면 스크롤이 그 자리에 묶여(useScrollTrap) 설정 화면에서 내려온 자리로 홈이 보인다. 열기 전에 올린다
       scrollTo({ top: 0, behavior: 'instant' })
