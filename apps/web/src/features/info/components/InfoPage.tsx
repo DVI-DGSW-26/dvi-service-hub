@@ -53,24 +53,19 @@ export function InfoPage({ categoryId }: { categoryId?: string }) {
 
       <Panel title={t.info.news} icon={Newspaper}>
         {news.isPending ? (
-          // 받은 뒤와 같은 틀 — 같은 grid 에 한 쪽(NEWS_PAGE)만큼 그림 · 제목 · 요약 두 줄 · 날짜, 아래에 '더 보기'(소식은 보통 한 쪽보다 많다).
-          // 막대 세 개였을 때는 받은 뒤와 칸 높이가 크게 달랐다
-          <>
-            <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label={t.common.loading}>
-              {Array.from({ length: NEWS_PAGE }, (_, i) => (
-                <li key={i} aria-hidden="true">
-                  <Skeleton className="aspect-[16/9] w-full rounded-2xl dv:rounded-xl" />
-                  <SkeletonLine className="mt-3 text-[17px] dv:text-base" width="w-4/5" />
-                  <SkeletonLine className="mt-1 text-[15px]/relaxed dv:text-sm/relaxed" />
-                  <SkeletonLine className="text-[15px]/relaxed dv:text-sm/relaxed" width="w-3/5" />
-                  <SkeletonLine className="mt-1.5 text-sm" width="w-24" />
-                </li>
-              ))}
-            </ul>
-            <div className="mt-6 flex justify-center" aria-hidden="true">
-              <Skeleton className="h-11 w-36 dv:h-10 dv:rounded-md" />
-            </div>
-          </>
+          // 받은 뒤와 같은 카드 틀(그림 · 제목 · 요약 두 줄 · 날짜)을 첫 화면에 보일 만큼만 — 휴대폰 두 장, 넓으면 한 줄.
+          // 한 쪽(6건)을 다 그리면 휴대폰에서 2000px 가까이 되어, 받지 못하면(오류 문구 한 줄) 화면 가득한 상자가 크게 줄었다
+          <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label={t.common.loading}>
+            {[0, 1, 2].map((i) => (
+              <li key={i} className={i === 2 ? 'max-xl:hidden' : ''} aria-hidden="true">
+                <Skeleton className="aspect-[16/9] w-full rounded-2xl dv:rounded-xl" />
+                <SkeletonLine className="mt-3 text-[17px] dv:text-base" width="w-4/5" />
+                <SkeletonLine className="mt-1 text-[15px]/relaxed dv:text-sm/relaxed" />
+                <SkeletonLine className="text-[15px]/relaxed dv:text-sm/relaxed" width="w-3/5" />
+                <SkeletonLine className="mt-1.5 text-sm" width="w-24" />
+              </li>
+            ))}
+          </ul>
         ) : news.isError ? (
           <LoadError error={news.error} />
         ) : (
