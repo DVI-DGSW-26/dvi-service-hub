@@ -4,7 +4,7 @@ import { useI18n, type Lang } from '@/shared/i18n'
 import { dateTime } from '@/shared/format'
 import type { AccountSession } from '@/shared/types'
 import { accountQueries } from '../api/queries'
-import { Badge, LoadError, Skeleton } from '@/shared/ui'
+import { Badge, LoadError, Skeleton, SkeletonLine } from '@/shared/ui'
 
 /** 마지막 활동 시각. 서버가 비었거나 모양이 틀린 날짜를 주면 그 줄만 뺀다 — 날짜 서식은 잘못된 날짜에 던져 앱 화면 전체가 오류 화면이 된다 */
 function lastSeen(s: AccountSession, lang: Lang) {
@@ -24,7 +24,22 @@ export function DeviceList() {
   const d = t.account.devices
   const { data, isPending, error } = useQuery(accountQueries.sessions())
 
-  if (isPending) return <Skeleton className="h-16 rounded-2xl dv:rounded-lg" />
+  // 받은 뒤와 같은 줄(아이콘 · 이름 · 주소 · 마지막 활동) 두 개 — 지금 기기는 늘 있고 보통 하나쯤 더 있다. 상자 하나(64px)였을 때는 받은 뒤 줄보다 크게 낮았다
+  if (isPending)
+    return (
+      <ul className="-my-1 divide-y divide-line" role="status" aria-label={t.common.loading}>
+        {[0, 1].map((i) => (
+          <li key={i} className="flex items-start gap-3 py-3" aria-hidden="true">
+            <Skeleton className="size-10 flex-none dv:rounded-lg" />
+            <div className="min-w-0 flex-1">
+              <SkeletonLine className="text-[15px] dv:text-sm" width="w-40" />
+              <SkeletonLine className="mt-0.5 text-sm" width="w-32" />
+              <SkeletonLine className="mt-0.5 text-sm" width="w-48" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    )
   if (error) return <LoadError error={error} />
   if (data.length === 0) return <p className="py-6 text-center text-sm text-muted dv:py-10 dv:text-fg-subtle">{d.empty}</p>
 

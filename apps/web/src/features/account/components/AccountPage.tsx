@@ -4,7 +4,7 @@ import type { Service } from '@/features/systems'
 import { SignInMethods } from './SignInMethods'
 import { DeviceList } from './DeviceList'
 import { ThemeSettings } from '@/features/theme'
-import { ServiceLogo } from '@/features/systems'
+import { ServiceLogo, services as catalog } from '@/features/systems'
 import { Badge, PageTitle, CountTag, PANEL_LINK, Panel, LoadError, Skeleton, SkeletonText } from '@/shared/ui'
 import { hrefOf } from '@/shared/hooks'
 import type { PortalTheme } from '@/features/theme'
@@ -84,11 +84,15 @@ export function AccountPage({ me, loading, services, theme, onCustomize }: Accou
           >
             <p className="mb-3 text-sm text-muted">{t.account.services.hint}</p>
             {loading ? (
-              <div className="grid grid-cols-2 gap-2" role="status" aria-label={t.common.loading}>
-                {Array.from({ length: 6 }, (_, i) => (
-                  <Skeleton key={i} className="h-11" />
+              // 받은 뒤와 같은 줄(작은 로고 · 이름) — 권한으로 거르기 전 전체 서비스 수만큼. 큰 상자 6개였을 때는 받은 뒤(9줄)보다 100px 남짓 낮았다
+              <ul className="grid grid-cols-2 gap-2" role="status" aria-label={t.common.loading}>
+                {catalog.map((s) => (
+                  <li key={s.id} className="flex min-h-11 items-center gap-2.5 px-2 py-1.5 text-sm" aria-hidden="true">
+                    <Skeleton className="size-7 flex-none rounded-lg" />
+                    <SkeletonText className="h-[0.9em] w-16" />
+                  </li>
                 ))}
-              </div>
+              </ul>
             ) : (
               <ul className="grid grid-cols-2 gap-2">
                 {services.map((s) => (
