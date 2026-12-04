@@ -35,6 +35,12 @@
   "noDepartment": "You haven't been assigned to a department yet, so some services are hidden. Please contact the admin team.",
   "quickLinks": {
     "title": "Quick links",
+    "items": {
+      "q-flow": { "title": "Flow", "description": "Collaboration · notices · schedule" },
+      "q-home": { "title": "Company website", "description": "dvi-ind.com" },
+      "q-org": { "title": "Org chart", "description": "Teams and people" },
+      "q-mail": { "title": "Gmail", "description": "Open your inbox" }
+    },
     "openWith": {
       "title": "Where to open?",
       "web": "Open in browser",

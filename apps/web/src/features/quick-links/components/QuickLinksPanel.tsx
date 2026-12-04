@@ -1,6 +1,6 @@
 import { ChevronRight, LoaderCircle, Zap } from 'lucide-react'
 import { Suspense, useState, type MouseEvent } from 'react'
-import { quickLinks } from '../lib/quickLinks'
+import { quickLinks as defaults } from '../lib/quickLinks'
 import { isMini, type StackSize } from '@/shared/widget'
 import type { QuickLink } from '@/shared/types'
 import { useI18n } from '@/shared/i18n'
@@ -18,6 +18,9 @@ const DV_MINI = 'dv:rounded-lg dv:bg-surface-2 dv:text-fg-muted dv:hover:bg-surf
 
 export function QuickLinksPanel({ size, className = '' }: { size?: StackSize; className?: string }) {
   const { t } = useI18n()
+  // 기본 항목의 이름 · 설명은 사전에서 — 영어 화면에서도 한국어로 나왔다. 사전에 없는 id 는 적어 둔 값 그대로
+  const names: Partial<Record<string, { title: string; description: string }>> = t.home.quickLinks.items
+  const quickLinks = defaults.map((q) => ({ ...q, ...names[q.id] }))
   const org = useLazyModal(OrgChartModal.preload)
   const ask = useLazyModal()
   const [asking, setAsking] = useState<QuickLink>()
