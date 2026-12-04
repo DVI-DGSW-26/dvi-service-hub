@@ -36,7 +36,12 @@ interface PendingDelete {
 // 작성 모달 밖에서는 쓰지 않는다 — 기본값의 ask 는 아무것도 하지 않는다
 /** 붙는 순간 한 번 초점 — 함수가 늘 같아 다시 그려도 초점을 빼앗지 않는다 */
 const focusOnMount = (el: HTMLElement | null) => el?.focus()
-const DeleteContext = createContext<{ pending: PendingDelete | null; deleting: boolean; ask: (p: PendingDelete) => void }>({ pending: null, deleting: false, ask: () => undefined })
+const DeleteContext = createContext<{ pending: PendingDelete | null; deleting: boolean; ask: (p: PendingDelete) => void; cancel: () => void }>({
+  pending: null,
+  deleting: false,
+  ask: () => undefined,
+  cancel: () => undefined,
+})
 
 /**
  * 글쓰기 모달 — 오늘의 일정 모달과 같은 틀(위 머리말 · 왼쪽 목록 · 오른쪽 본문)에 본문 자리로 폼을 넣는다.
@@ -112,7 +117,7 @@ export function ComposeModal({ open, onClose, eyebrow, title, description, aside
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain @2xl:flex-row @2xl:overflow-hidden">
-          <DeleteContext value={{ pending, deleting, ask }}>
+          <DeleteContext value={{ pending, deleting, ask, cancel: cancelAsk }}>
             <aside className="order-last flex-none border-t border-line p-4 @2xl:order-first @2xl:w-80 @2xl:overflow-y-auto @2xl:overscroll-contain @2xl:border-t-0 @2xl:border-r">
               <h3 ref={listTitleRef} tabIndex={-1} className="px-2 text-sm font-bold outline-none text-muted dv:text-[0.6875rem] dv:font-semibold dv:tracking-wide dv:text-fg-subtle">{asideTitle}</h3>
               <p className="px-2 pt-0.5 pb-2 text-[13px] text-muted dv:text-xs dv:text-fg-subtle">{asideHint}</p>
@@ -174,7 +179,7 @@ export function ComposeModal({ open, onClose, eyebrow, title, description, aside
 export function DeletableItem({ title, onDelete, children }: { title: string; onDelete: () => Promise<void>; children: ReactNode }) {
   const { t, f } = useI18n()
   const id = useId()
-  const { pending, deleting, ask } = use(DeleteContext)
+  const { pending, deleting, ask, cancel } = use(DeleteContext)
   const asking = pending?.id === id
 
   return (
@@ -183,7 +188,8 @@ export function DeletableItem({ title, onDelete, children }: { title: string; on
         <div className="min-w-0 flex-1">{children}</div>
         <button
           type="button"
-          onClick={(e) => ask({ id, title, run: onDelete, trigger: e.currentTarget })}
+          // 눌림(aria-pressed) 버튼이라 한 번 더 누르면 묻기를 거둔다
+          onClick={(e) => (asking ? cancel() : ask({ id, title, run: onDelete, trigger: e.currentTarget }))}
           aria-label={f(t.compose.deleteNamed, { title })}
           aria-pressed={asking}
           aria-disabled={deleting || undefined}
