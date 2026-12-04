@@ -152,7 +152,8 @@ export function SystemsPanel({ loading = false, services, stack, className = '' 
                 <ServiceCard
                   key={s.id}
                   service={s}
-                  variant={stack && stack !== 'l' ? 'compact' : 'dense'}                />
+                  variant={stack && stack !== 'l' ? 'compact' : 'dense'}
+                />
               ),
             )
           }
