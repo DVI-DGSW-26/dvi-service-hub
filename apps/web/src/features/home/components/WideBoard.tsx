@@ -263,16 +263,18 @@ export function WideBoard({ layout, pageCount, width, colW, rowH, editing, viewR
     if (axis.includes('n') && y0 < item.y) [ahead.y, ahead.h] = [y0, item.y + item.h - y0]
     const grows = ahead.w !== item.w || ahead.h !== item.h
     const room = reach((grows ? place(a.base, ahead, false) : null) ?? next, item.i)
+    // 이웃은 반 칸을 넘어야 비킨다(react-grid-layout 의 칸 수) — 그 전에는 지금 그려진 이웃 변까지만. 틈의 절반에서 고무줄을 시작해 이웃 변에 닿으면 멈춘다
+    const now = reach(next, item.i)
     // 닿은 끝 너머로는 고무줄처럼 조금만(틈의 절반까지)
     const rubber = (over: number) => Math.min(GAP / 2, over / 4)
     const upTo = (want: number, edge: number) => (want <= edge ? want : edge + rubber(want - edge))
     const downTo = (want: number, edge: number) => (want >= edge ? want : edge - rubber(edge - want))
     let [l, t, r, b] = [g.left, g.top, g.left + g.width, g.top + g.height]
     // 손잡이 쪽 — n · e · s · w 와 모서리(axis)
-    if (axis.includes('e')) r = Math.max(l + span(min.w, colW), upTo(r + dx, room.x1 * cw - GAP))
-    if (axis.includes('w')) l = Math.min(r - span(min.w, colW), downTo(l + dx, room.x0 * cw))
-    if (axis.includes('s')) b = Math.max(t + span(min.h, rowH), upTo(b + dy, room.y1 * rh - GAP))
-    if (axis.includes('n')) t = Math.min(b - span(min.h, rowH), downTo(t + dy, room.y0 * rh))
+    if (axis.includes('e')) r = Math.max(l + span(min.w, colW), upTo(r + dx, Math.min(room.x1 * cw - GAP, now.x1 * cw - GAP / 2)))
+    if (axis.includes('w')) l = Math.min(r - span(min.w, colW), downTo(l + dx, Math.max(room.x0 * cw, now.x0 * cw - GAP / 2)))
+    if (axis.includes('s')) b = Math.max(t + span(min.h, rowH), upTo(b + dy, Math.min(room.y1 * rh - GAP, now.y1 * rh - GAP / 2)))
+    if (axis.includes('n')) t = Math.min(b - span(min.h, rowH), downTo(t + dy, Math.max(room.y0 * rh, now.y0 * rh - GAP / 2)))
     const style = { transform: `translate(${l}px, ${t}px)`, width: `${r - l}px`, height: `${b - t}px` }
     // react-grid-layout 이 이 뒤에 다시 그리면(칸 수가 바뀔 때) 손이 바란 크기로 덮으므로 그린 뒤에 한 번 더 — 그새 놓았으면 그만
     const apply = () => active.current === a && Object.assign(el.style, style)
