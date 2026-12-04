@@ -70,6 +70,10 @@ export function ThemeSettings({
     if (!(inMenu && atHome()) && openDetailOverHome()) return
     swap(true)
   }
+  // 홈 위 상세 보기로 바뀌면(detailOnly, ThemeMenu) 누른 '상세 설정' 줄이 사라져 초점이 body 로 떨어진다 — swap 처럼 뒤로 버튼으로
+  useEffect(() => {
+    if (detailOnly) backRef.current?.focus()
+  }, [detailOnly])
   // 휴대폰 시트 안 상세 보기 — 뒤로 가기는 시트를 닫지 않고 테마 메뉴로 돌아온다(시트의 기록 위에 한 칸 더 쌓는다)
   useBackToClose(detail && phone, () => swap(false))
   // Esc 도 먼저 테마 메뉴로 — 메뉴 · 시트의 Esc 닫기보다 먼저 받아 막는다(상자에 단 리스너가 document 보다 먼저 돈다)
