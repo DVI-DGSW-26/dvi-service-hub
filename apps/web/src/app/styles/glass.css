@@ -133,7 +133,7 @@
     opacity: 0.06;
   }
   /* 막대도 유리처럼 — 바탕은 옅게 흐린 반투명, 채움은 조금 비치게. 손잡이와 채운 길이(값)는 알아볼 수 있게 남긴다 */
-  [data-peek='on'] [data-slider-track] {
+  [data-peek='on'] [data-slider-bar] {
     background: color-mix(in oklch, var(--color-bg) 35%, transparent) !important;
     -webkit-backdrop-filter: blur(12px) saturate(160%);
     backdrop-filter: blur(12px) saturate(160%);

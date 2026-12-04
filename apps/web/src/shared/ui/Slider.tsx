@@ -46,7 +46,7 @@ function peek(input: HTMLInputElement) {
 
 /**
  * 끌어서 값을 고르는 막대 — 네이티브 range 라 키보드 화살표 · Home · End 와 화면 낭독기 값 읽기가 그대로 된다.
- * 끄는 동안 onChange 가 계속 불려 바로 반영되고, 둘레가 비켜 뒤 화면이 보인다(peek). 막대는 44px 높이의 두꺼운 막대, 기본값 버튼은 이미 기본값이면 꺼진다
+ * 끄는 동안 onChange 가 계속 불려 바로 반영되고, 둘레가 비켜 뒤 화면이 보인다(peek). 막대는 28px(누르는 칸 44px)이고 채운 만큼이 값이다. 기본값 버튼은 이미 기본값이면 꺼진다
  */
 export function Slider({ label, hint, value, onChange, defaultValue, valueText, ends, resetLabel, off }: SliderProps) {
   const id = useId()
@@ -69,21 +69,20 @@ export function Slider({ label, hint, value, onChange, defaultValue, valueText, 
         {off ?? hint}
       </span>
       {/*
-        두꺼운 막대 — 채워진 만큼이 값이다(휴대폰 제어 센터의 밝기 막대처럼). 채움 끝의 흰 손잡이가 손 밑에 온다.
-        실제 입력은 위에 덮은 투명한 네이티브 range 가 받는다(키보드 · 화면 낭독기 그대로). 그 손잡이 폭을 그린 손잡이 칸(1.75rem)과 같게 해
-        누른 자리와 손잡이 가운데가 맞는다
+        막대 — 채워진 만큼이 값이다(휴대폰 제어 센터의 밝기 막대처럼). 보이는 막대는 28px, 누르는 칸은 그 둘레까지 44px.
+        실제 입력은 위에 덮은 투명한 네이티브 range 가 받는다(키보드 · 화면 낭독기 그대로). 그 손잡이를 1px 로 줄여 누른 자리가 곧 채움 끝이다
       */}
-      <div
-        data-slider-track
-        className={`relative mt-2 h-11 overflow-hidden rounded-xl bg-subtle ring-1 ring-line ring-inset transition-shadow dv:rounded-lg dv:bg-surface-2 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-accent ${off ? 'opacity-40' : ''}`}
-      >
+      <div data-slider-track className="group relative h-11">
         <div
-          aria-hidden="true"
-          data-slider-fill
-          className="absolute inset-y-0 left-0 rounded-[inherit] bg-accent-fill shadow-[inset_0_1px_0_oklch(1_0_0/0.25)] dv:bg-brand dv:shadow-none"
-          style={{ width: `calc(1.75rem + (100% - 1.75rem) * ${value / 100})` }}
+          data-slider-bar
+          className={`absolute inset-x-0 top-1/2 h-7 -translate-y-1/2 overflow-hidden rounded-xl bg-subtle ring-1 ring-line ring-inset dv:rounded-lg dv:bg-surface-2 group-has-[input:focus-visible]:ring-2 group-has-[input:focus-visible]:ring-accent ${off ? 'opacity-40' : ''}`}
         >
-          <span className="absolute top-1/2 right-3 h-5 w-1 -translate-y-1/2 rounded-full bg-white shadow-[0_1px_2px_oklch(0_0_0/0.3)]" />
+          <div
+            aria-hidden="true"
+            data-slider-fill
+            className="absolute inset-y-0 left-0 bg-accent-fill shadow-[inset_0_1px_0_oklch(1_0_0/0.25)] dv:bg-brand dv:shadow-none"
+            style={{ width: `${value}%` }}
+          />
         </div>
         <input
           id={id}
@@ -96,10 +95,10 @@ export function Slider({ label, hint, value, onChange, defaultValue, valueText, 
           aria-valuetext={valueText}
           onChange={(e) => onChange(e.currentTarget.valueAsNumber)}
           onPointerDown={(e) => peek(e.currentTarget)}
-          className="absolute inset-0 m-0 h-full w-full cursor-pointer appearance-none bg-transparent opacity-0 disabled:cursor-default [&::-moz-range-thumb]:h-11 [&::-moz-range-thumb]:w-7 [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:h-11 [&::-webkit-slider-thumb]:w-7 [&::-webkit-slider-thumb]:appearance-none"
+          className="absolute inset-0 m-0 h-full w-full cursor-pointer appearance-none bg-transparent opacity-0 disabled:cursor-default [&::-moz-range-thumb]:h-11 [&::-moz-range-thumb]:w-px [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:h-11 [&::-webkit-slider-thumb]:w-px [&::-webkit-slider-thumb]:appearance-none"
         />
       </div>
-      <span className={`mt-1.5 flex justify-between text-[11px] text-muted dv:text-xs ${off ? 'opacity-60' : ''}`} aria-hidden="true">
+      <span className={`flex justify-between text-[11px] text-muted dv:text-xs ${off ? 'opacity-60' : ''}`} aria-hidden="true">
         <span>{ends[0]}</span>
         <span>{ends[1]}</span>
       </span>
