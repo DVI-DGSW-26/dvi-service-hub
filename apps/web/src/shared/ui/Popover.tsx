@@ -39,7 +39,7 @@ export function PopoverPanel({ label, onClose, className = '', children }: { lab
         const r = e.currentTarget.getBoundingClientRect()
         if (sheet && e.target === e.currentTarget && e.clientY < r.top) onClose()
       }}
-      className={`popover-panel glass-strong animate-materialize absolute top-full right-0 z-50 mt-2 origin-top-right overflow-hidden rounded-2xl text-fg dv:rounded-xl dv:shadow-lg ${className} max-sm:fixed max-sm:inset-x-3 max-sm:top-[84px] max-sm:mt-0 max-sm:w-auto max-sm:origin-top`}
+      className={`popover-panel glass-strong animate-materialize absolute top-full right-0 z-50 mt-2 flex origin-top-right sm:max-h-[calc(100dvh-6rem)] flex-col overflow-hidden rounded-2xl text-fg dv:rounded-xl dv:shadow-lg ${className} max-sm:fixed max-sm:inset-x-3 max-sm:top-[84px] max-sm:mt-0 max-sm:w-auto max-sm:origin-top`}
     >
       {/* 시트 손잡이 — 여기서는 어느 방향으로 움직여도 시트를 끈다 */}
       {sheet && (
@@ -47,9 +47,10 @@ export function PopoverPanel({ label, onClose, className = '', children }: { lab
           <span className="h-1.5 w-10 rounded-full bg-fg/25" />
         </div>
       )}
-      {/* 시트는 안쪽 칸이 스크롤한다 — dialog 가 스크롤하면 유리 흐림 층(::before)이 같이 밀려 올라가고, 스크롤 막기가 dialog 자신을 못 본다.
+      {/* 안쪽 칸이 스크롤한다 — 패널이 스크롤하면 유리 흐림 층(::before)이 같이 밀려 올라가고, 시트는 스크롤 막기가 dialog 자신을 못 본다.
+          넓은 화면 패널도 화면 높이(위 상단 바 · 아래 여백 6rem)를 넘으면 안에서 스크롤한다 — 낮은 화면에서 테마 메뉴 아래가 잘려 닿지 않았다.
           칸을 패널 여백 쪽으로 8px 넓혀 고른 색의 링 · 초점 테두리가 잘리지 않게 */}
-      {sheet ? <div className="-mx-2 -mb-2 min-h-0 overflow-y-auto overscroll-contain px-2 pb-2">{children}</div> : children}
+      <div className={`min-h-0 overflow-y-auto overscroll-contain ${sheet ? '-mx-2 -mb-2 px-2 pb-2' : '-m-2 p-2'}`}>{children}</div>
     </Tag>
   )
 }
