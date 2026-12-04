@@ -25,6 +25,9 @@ function peek(input: HTMLInputElement) {
   const keep = input.closest<HTMLElement>('[data-slider-track]')
   if (!scope || !keep) return
   const root = document.documentElement
+  // 같은 면에 남은 표시는 지운다 — 앞 막대를 놓고 250ms 안에 다른 막대를 잡으면 앞 막대의 표시가 남아 다음부터 막대 둘이 함께 남았다
+  const clearKeep = () => scope.querySelectorAll<HTMLElement>('[data-peek-keep]').forEach((n) => delete n.dataset.peekKeep)
+  clearKeep()
   keep.dataset.peekKeep = ''
   scope.dataset.peek = 'on'
   root.dataset.peek = ''
@@ -37,7 +40,7 @@ function peek(input: HTMLInputElement) {
     window.setTimeout(() => {
       if (scope.dataset.peek !== 'off') return
       delete scope.dataset.peek
-      delete keep.dataset.peekKeep
+      clearKeep()
     }, 250)
   }
   addEventListener('pointerup', end)
