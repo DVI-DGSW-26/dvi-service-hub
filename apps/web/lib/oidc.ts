@@ -124,7 +124,7 @@ const LOGO =
   '<circle cx="83.23" cy="16.77" r="6.5" fill="#fff"/><circle cx="83.23" cy="16.77" r="4" fill="#2F5BFF"/></svg>';
 
 /**
- * 오류 화면 모양 — 앱의 오류 화면(apps/mobile/www/index.html)과 같다. 색은 허브 테마(src/app/styles/theme.css)의 기본 파랑에서 왔다.
+ * 오류 화면 모양 — 앱의 오류 화면(apps/mobile/www/index.html)과 같다. 바 여백은 앱이 넣어 주는 --safe-area-inset-*(EdgeToEdge)을 먼저, 없으면 env(). 색은 허브 테마(src/app/styles/theme.css)의 기본 파랑에서 왔다.
  * 허브에서 고른 테마(localStorage 'theme')가 있으면 따르고, 없으면 시스템 설정
  */
 const PAGE_HEAD =
@@ -136,7 +136,7 @@ const PAGE_HEAD =
   ':root{--bg:oklch(.968 .004 262);--fg:oklch(.23 .01 262);--muted:oklch(.5 .012 262);--fill:oklch(.53 .2 262);color-scheme:light}' +
   '@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:oklch(.16 .008 262);--fg:oklch(.97 .003 262);--muted:oklch(.76 .01 262);color-scheme:dark}}' +
   ':root[data-theme=dark]{--bg:oklch(.16 .008 262);--fg:oklch(.97 .003 262);--muted:oklch(.76 .01 262);color-scheme:dark}' +
-  "body{margin:0;min-height:100dvh;box-sizing:border-box;display:grid;place-items:center;padding:24px max(24px,env(safe-area-inset-right)) 24px max(24px,env(safe-area-inset-left));background:var(--bg);color:var(--fg);font:15px/1.6 'Pretendard Variable',Pretendard,system-ui,-apple-system,'Segoe UI','Malgun Gothic',sans-serif;text-align:center;word-break:keep-all}" +
+  "body{margin:0;min-height:100dvh;box-sizing:border-box;display:grid;place-items:center;padding:max(24px,var(--safe-area-inset-top,env(safe-area-inset-top))) max(24px,var(--safe-area-inset-right,env(safe-area-inset-right))) max(24px,var(--safe-area-inset-bottom,env(safe-area-inset-bottom))) max(24px,var(--safe-area-inset-left,env(safe-area-inset-left)));background:var(--bg);color:var(--fg);font:15px/1.6 'Pretendard Variable',Pretendard,system-ui,-apple-system,'Segoe UI','Malgun Gothic',sans-serif;text-align:center;word-break:keep-all}" +
   'main{max-width:22rem;display:grid;justify-items:center}' +
   '.logo{display:grid;place-items:center;width:64px;height:64px;margin-bottom:24px;border-radius:18px;background:#fff;box-shadow:0 2px 8px oklch(0 0 0/.12),0 0 0 1px oklch(0 0 0/.05)}.logo svg{width:46px;height:46px}' +
   'h1{margin:0 0 8px;font-size:20px;font-weight:700;text-wrap:balance}p{margin:0 0 28px;color:var(--muted);text-wrap:balance}' +
