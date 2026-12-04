@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { PortalTheme } from '../hooks/usePortalTheme'
 import { onDetailRequest } from '../lib/detail'
 import { PHONE } from '@/shared/constants'
-import { hrefOf, useMedia, usePopover } from '@/shared/hooks'
+import { hrefOf, scrollOnArrive, useMedia, usePopover } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
 import { ICON_BUTTON, PopoverPanel, useBackToClose } from '@/shared/ui'
 import { ThemeSettings } from './ThemeSettings'
@@ -41,16 +41,12 @@ export function ThemeMenu({ theme, onCustomize }: { theme: PortalTheme; onCustom
     history.replaceState(history.state, '', hrefOf('home'))
     dispatchEvent(new HashChangeEvent('hashchange'))
   }, [open, overHome])
-  // 닫고 원래 화면으로 돌아오면 보던 자리로 — 화면을 옮기면 맨 위로 올라가서(useHashRoute)
+  // 닫고 원래 화면으로 돌아오면 보던 자리로 — 화면을 옮기면 맨 위로 올라가서(useHashRoute) 그 자리에서 대신 이 자리로 가게 한다
   useEffect(() => {
     const { hash, y } = from.current
     if (overHome || !hash) return
     from.current.hash = ''
-    const restore = () => {
-      if (location.hash === hash) window.setTimeout(() => scrollTo({ top: y, behavior: 'instant' }), 60)
-    }
-    if (location.hash === hash) restore()
-    else addEventListener('hashchange', restore, { once: true })
+    scrollOnArrive(hash, y)
   }, [overHome])
 
   return (
@@ -70,6 +66,8 @@ export function ThemeMenu({ theme, onCustomize }: { theme: PortalTheme; onCustom
               // 홈 위에 띄운 상세 보기에서 배경을 고르러 가면 홈에 머문다 — 기록 칸의 열린 표시를 지워 닫아도 그 칸이 빠지지 않게(useBackToClose).
               // 뒤로 가기는 그대로 원래 화면으로 간다
               if (overHome) history.replaceState({ ...history.state, portalModals: [] }, '')
+              // 홈에 머무니 원래 화면의 자리는 버린다 — 나중에 그 화면으로 갈 때 맨 위부터
+              from.current.hash = ''
               close()
               onCustomize()
             }}

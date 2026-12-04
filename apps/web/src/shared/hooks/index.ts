@@ -1,5 +1,5 @@
 export { useClipRows } from './useClipRows'
-export { hrefOf, useHashRoute } from './useHashRoute'
+export { hrefOf, scrollOnArrive, useHashRoute } from './useHashRoute'
 export type { Page } from './useHashRoute'
 export { useLastIndex } from './useLastIndex'
 export { useLazyModal } from './useLazyModal'
