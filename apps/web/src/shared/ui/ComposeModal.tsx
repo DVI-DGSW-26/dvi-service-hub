@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react'
-import { createContext, use, useId, useState, type ReactNode, type SubmitEvent } from 'react'
+import { createContext, use, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
 import { useI18n } from '@/shared/i18n'
 import { Field, controlClass } from './Field'
 import { Modal } from './Modal'
@@ -48,6 +48,8 @@ export function ComposeModal({ open, onClose, eyebrow, title, description, aside
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [failedId, setFailedId] = useState<string | null>(null)
   const deleting = deletingId !== null
+  // 지운 뒤 초점을 둘 곳 — 묻던 줄과 버튼 줄이 사라지므로 목록 제목으로(초점이 body 로 빠지지 않게)
+  const listTitleRef = useRef<HTMLHeadingElement>(null)
   // 지우는 동안에는 다른 글을 묻지 않는다 — 요청은 되돌릴 수 없어 묻는 글이 바뀌면 결과가 엉뚱한 줄에 붙는다
   const ask = (p: PendingDelete) => {
     if (deleting) return
@@ -66,6 +68,7 @@ export function ComposeModal({ open, onClose, eyebrow, title, description, aside
     try {
       await target.run()
       setPending((p) => (p?.id === target.id ? null : p))
+      listTitleRef.current?.focus()
     } catch {
       setFailedId(target.id)
     } finally {
@@ -89,7 +92,7 @@ export function ComposeModal({ open, onClose, eyebrow, title, description, aside
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain @2xl:flex-row @2xl:overflow-hidden">
           <DeleteContext value={{ pending, deleting, ask }}>
             <aside className="order-last flex-none border-t border-line p-4 @2xl:order-first @2xl:w-80 @2xl:overflow-y-auto @2xl:overscroll-contain @2xl:border-t-0 @2xl:border-r">
-              <h3 className="px-2 text-sm font-bold text-muted dv:text-[0.6875rem] dv:font-semibold dv:tracking-wide dv:text-fg-subtle">{asideTitle}</h3>
+              <h3 ref={listTitleRef} tabIndex={-1} className="px-2 text-sm font-bold outline-none text-muted dv:text-[0.6875rem] dv:font-semibold dv:tracking-wide dv:text-fg-subtle">{asideTitle}</h3>
               <p className="px-2 pt-0.5 pb-2 text-[13px] text-muted dv:text-xs dv:text-fg-subtle">{asideHint}</p>
               {aside}
             </aside>
@@ -109,10 +112,11 @@ export function ComposeModal({ open, onClose, eyebrow, title, description, aside
             <button
               type="button"
               onClick={() => void remove()}
-              disabled={deleting}
+              // disabled 이면 누른 버튼에서 초점이 빠져 body 로 간다 — 지우는 동안은 aria-disabled 로 막기만 한다
+              aria-disabled={deleting || undefined}
               // 휴지통을 누른 바로 다음 할 일이라 초점을 옮긴다 (autoFocus 는 모달 안에서 먹지 않았다)
               ref={focusOnMount}
-              className={`flex-none ${BUTTON} bg-danger-fill px-6 font-bold text-white hover:brightness-110 disabled:cursor-wait disabled:opacity-60 ${DV_SIZE.md} ${DV_BUTTON.danger}`}
+              className={`flex-none ${BUTTON} bg-danger-fill px-6 font-bold text-white hover:brightness-110 aria-disabled:cursor-wait aria-disabled:opacity-60 ${DV_SIZE.md} ${DV_BUTTON.danger}`}
             >
               {t.compose.delete}
             </button>
