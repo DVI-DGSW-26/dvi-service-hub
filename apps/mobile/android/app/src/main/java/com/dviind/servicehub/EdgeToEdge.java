@@ -14,7 +14,8 @@ import java.util.Locale;
  * Capacitor SystemBars 는 WebView 140 아래에서 바 뒤로 그리지 않고 창에 여백을 줬는데, 그 여백이 앱을 쓰는 중에 사라져 상단 바가
  * 상태 표시줄과 겹쳤다(2026-12-03, WebView 133). 그때도 웹의 env(safe-area-inset-top) 은 0 이었고, 새로 고침 뒤에는 여백이 있는데도
  * 카메라 구멍 높이(51px)가 잡혀 빈 띠가 생겼다. 그래서 capacitor.config 에서 SystemBars 의 바 처리를 끄고 이 한 길로 그린다(ADR 0007).
- * 키보드가 뜨면 그 높이만큼만 창 아래를 비운다 — Capacitor 가 하던 것
+ * 키보드가 뜨면 그 높이만큼만 창 아래를 비운다 — Capacitor 가 하던 것.
+ * 좌우(가로 화면의 옆 내비 바 · 카메라 구멍)는 웹이 비우지 않아 창이 비운다 — 비운 띠는 허브 바탕색(HubThemePlugin.setBackground)으로 보인다
  */
 @CapacitorPlugin(name = "EdgeToEdge")
 public class EdgeToEdge extends Plugin {
@@ -27,7 +28,8 @@ public class EdgeToEdge extends Plugin {
     public void load() {
         ViewCompat.setOnApplyWindowInsetsListener(getActivity().getWindow().getDecorView(), (v, insets) -> {
             boolean keyboard = insets.isVisible(WindowInsetsCompat.Type.ime());
-            v.setPadding(0, 0, 0, keyboard ? insets.getInsets(WindowInsetsCompat.Type.ime()).bottom : 0);
+            Insets bars = insets.getInsets(BARS);
+            v.setPadding(bars.left, 0, bars.right, keyboard ? insets.getInsets(WindowInsetsCompat.Type.ime()).bottom : 0);
             inject(insets);
             return insets;
         });
@@ -51,7 +53,7 @@ public class EdgeToEdge extends Plugin {
 
     private void inject(WindowInsetsCompat insets) {
         Insets bars = insets.getInsets(BARS);
-        // 키보드가 떠 있으면 창 아래를 이미 비웠으니 내비 바 몫은 0
+        // 키보드가 떠 있으면 창 아래를 이미 비웠으니 내비 바 몫은 0. 좌우는 창이 늘 비우니 0
         int bottom = insets.isVisible(WindowInsetsCompat.Type.ime()) ? 0 : bars.bottom;
         float d = getActivity().getResources().getDisplayMetrics().density;
         String js = String.format(
@@ -59,9 +61,9 @@ public class EdgeToEdge extends Plugin {
             "(s=>{s.setProperty('--safe-area-inset-top','%.1fpx');s.setProperty('--safe-area-inset-right','%.1fpx');" +
             "s.setProperty('--safe-area-inset-bottom','%.1fpx');s.setProperty('--safe-area-inset-left','%.1fpx')})(document.documentElement.style)",
             bars.top / d,
-            bars.right / d,
+            0f,
             bottom / d,
-            bars.left / d
+            0f
         );
         getBridge().executeOnMainThread(() -> getBridge().getWebView().evaluateJavascript(js, null));
     }
