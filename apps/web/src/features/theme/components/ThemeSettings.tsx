@@ -1,5 +1,5 @@
 import { Check, ChevronLeft, ChevronRight, Image, Monitor, Moon, SlidersHorizontal, Sun } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import type { PortalTheme } from '../hooks/usePortalTheme'
 import { LANGS, useI18n } from '@/shared/i18n'
@@ -220,29 +220,34 @@ function DetailItems({ theme, onCustomize }: { theme: PortalTheme; onCustomize: 
       ) : (
         <Slider label={d.glass.label} hint={d.glass.hint} ends={d.glass.ends} value={theme.glassSee} onChange={theme.setGlassSee} defaultValue={GLASS_SEE_DEFAULT} valueText={pct(theme.glassSee)} resetLabel={d.reset} off={theme.glass ? undefined : d.glass.off} />
       )}
-      <SwitchRow label={d.wallpaper.label} hint={d.wallpaper.hint} on={theme.wallpaperPages} onChange={theme.setWallpaperPages} />
+      <SwitchRow label={d.wallpaper.label} hint={d.wallpaper.hint} on={theme.wallpaperPages} onChange={theme.setWallpaperPages} off={wallpaper ? undefined : pick} />
     </div>
   )
 }
 
-/** 이름 · 설명 + 켜고 끄는 스위치 한 줄 */
-function SwitchRow({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: (on: boolean) => void }) {
+/** 이름 · 설명 + 켜고 끄는 스위치 한 줄. 쓸 수 없으면(off) 스위치를 끄고 설명 자리에 이유(와 갈 길)를 보인다 — Slider 와 같이 */
+function SwitchRow({ label, hint, on, onChange, off }: { label: string; hint: string; on: boolean; onChange: (on: boolean) => void; off?: ReactNode }) {
   const labelId = useId()
+  const hintId = useId()
   return (
     <div className="flex items-center justify-between gap-3">
       <span>
         <span id={labelId} className="block text-sm font-semibold">
           {label}
         </span>
-        <span className="block text-xs text-muted">{hint}</span>
+        <span id={hintId} className="block text-xs text-muted">
+          {off ?? hint}
+        </span>
       </span>
       <button
         type="button"
         role="switch"
         aria-checked={on}
         aria-labelledby={labelId}
+        aria-describedby={hintId}
+        disabled={!!off}
         onClick={() => onChange(!on)}
-        className={`relative h-7 w-12 flex-none cursor-pointer rounded-full transition-colors duration-200 ${on ? 'bg-accent-fill' : 'bg-fg/20'}`}
+        className={`relative h-7 w-12 flex-none cursor-pointer rounded-full transition-colors duration-200 disabled:cursor-default disabled:opacity-40 ${on ? 'bg-accent-fill' : 'bg-fg/20'}`}
       >
         <span
           className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow-[0_2px_4px_oklch(0_0_0/0.25)] transition-transform duration-200 ${on ? 'translate-x-5' : ''}`}
