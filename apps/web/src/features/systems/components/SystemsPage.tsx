@@ -64,11 +64,19 @@ export function SystemsPage({ me, loading = false, services, query, onQueryChang
   const admin = useLazyModal(ServiceAdmin.preload)
   // 받기 전에는 첫 화면에 걸친 줄까지만 그린다 — 그 아래 자리표시는 보이지도 않고, 받지 못하면 크게 줄어드는 높이만 더한다
   const listRef = useRef<HTMLUListElement>(null)
+  // 받는 동안 창 크기가 바뀌면(휴대폰 돌리기 · 창 키우기) 다 보인 채로 다시 잰다
   useLayoutEffect(() => {
-    if (!loading || !listRef.current) return
-    const items = [...listRef.current.children] as HTMLElement[]
-    const below = items.filter((li) => li.getBoundingClientRect().top >= window.innerHeight)
-    for (const li of below) li.style.display = 'none'
+    const list = listRef.current
+    if (!loading || !list) return
+    const clip = () => {
+      const items = [...list.children] as HTMLElement[]
+      for (const li of items) li.style.display = ''
+      const below = items.filter((li) => li.getBoundingClientRect().top >= window.innerHeight)
+      for (const li of below) li.style.display = 'none'
+    }
+    clip()
+    addEventListener('resize', clip)
+    return () => removeEventListener('resize', clip)
   }, [loading, view])
 
   return (
