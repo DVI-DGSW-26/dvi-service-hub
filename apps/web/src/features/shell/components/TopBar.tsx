@@ -93,8 +93,8 @@ export function TopBar({ me, meLoading, page, query, onQueryChange, theme, onEdi
       <>
         {/* 디비전은 사이드바(256px)가 자리를 먹어 xl 아래에서는 검색칸 대신 아이콘 버튼 — 화면 제목이 잘리지 않게 */}
         <SearchBox value={query} onChange={onQueryChange} hotkey className="mr-1.5 hidden w-64 md:block xl:w-96 dv:mr-1 dv:w-72 dv:md:hidden dv:xl:block dv:xl:w-72" />
-        {/* 업무시스템 화면은 좁은 화면에서 본문 위에 검색칸이 따로 있다 — 같은 화면으로 가는 아이콘은 디비전에서 뺀다 */}
-        <a href={hrefOf('systems')} aria-label={t.layout.search.label} className={`${ICON_BUTTON} md:hidden dv:md:grid dv:xl:hidden ${page === 'systems' ? 'dv:max-md:hidden' : ''}`}>
+        {/* 업무시스템 화면은 좁은 화면에서 본문 위에 검색칸이 따로 있다 — 같은 화면으로 가는 아이콘은 뺀다(클래식 · 디비전) */}
+        <a href={hrefOf('systems')} aria-label={t.layout.search.label} className={`${ICON_BUTTON} md:hidden dv:md:grid dv:xl:hidden ${page === 'systems' ? 'max-md:hidden' : ''}`}>
           <Search className="size-5" aria-hidden="true" />
         </a>
       </>
