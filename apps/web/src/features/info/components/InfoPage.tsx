@@ -68,6 +68,9 @@ export function InfoPage({ categoryId }: { categoryId?: string }) {
           </ul>
         ) : news.isError ? (
           <LoadError error={news.error} />
+        ) : all.length === 0 ? (
+          // 받았는데 0건 — 빈 칸만 두면 아직 받는 중인지 고장인지 알 수 없다. 홈 위젯과 같은 문구
+          <p className="py-4 text-base text-muted dv:text-sm">{t.home.news.empty}</p>
         ) : (
           <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {all.map((n, i) => (
