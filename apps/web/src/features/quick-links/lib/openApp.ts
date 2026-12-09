@@ -68,4 +68,5 @@ export function savedChoice(id: string): OpenWith | undefined {
   return v === 'web' || v === 'app' ? v : undefined
 }
 
-export const saveChoice = (id: string, how: OpenWith) => writePref(KEYS.openWith, JSON.stringify({ ...saved(), [id]: how }))
+/** how 가 없으면 그 답을 지워 다시 묻는다(설정의 '물어보기') — JSON 은 undefined 값을 빼고 쓴다 */
+export const saveChoice = (id: string, how?: OpenWith) => writePref(KEYS.openWith, JSON.stringify({ ...saved(), [id]: how }))
