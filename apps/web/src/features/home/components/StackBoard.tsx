@@ -209,11 +209,12 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
     show(layout.items.map((c) => c.i))
     // 화면 끝에 대고 있으면 따라 스크롤 — 들어간 깊이의 제곱으로 빨라지고, 프레임 간격(dt)만큼 움직여 화면 빠르기와 상관없이 고르다.
     // 스크롤된 만큼 손 아래 위젯이 바뀌니 다시 견준다
-    let last = performance.now()
+    // 간격은 프레임 시각끼리만 잰다 — 첫 프레임은 잴 앞 프레임이 없어 움직이지 않는다
+    let last = 0
     const tick = (now: number) => {
       const g = held.current
       if (!g?.moved) return
-      const dt = Math.min(now - last, 32)
+      const dt = last ? Math.min(now - last, 32) : 0
       last = now
       const depth = g.y < EDGE ? g.y - EDGE : g.y > innerHeight - EDGE ? g.y - innerHeight + EDGE : 0
       const dy = Math.sign(depth) * SCROLL_MAX * Math.min(1, Math.abs(depth) / EDGE) ** 2 * (dt / 1000)
