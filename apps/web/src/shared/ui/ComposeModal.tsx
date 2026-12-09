@@ -115,7 +115,7 @@ export function ComposeModal({ open, onClose, eyebrow, title, description, aside
   return (
     <Modal open={open} onClose={onClose} labelledBy={titleId} wide className="lg:h-[70dvh]">
       <form ref={formRef} onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
-        <div className="flex-none border-b border-line p-6 pr-16 sm:p-8 sm:pr-20 dv:px-6 dv:py-5 dv:pr-16 dv:sm:px-6 dv:sm:py-5 dv:sm:pr-16">
+        <div className="flex-none border-b border-line p-6 pr-16 sm:p-8 sm:pr-20">
           <p className="text-[15px] font-semibold text-accent dv:text-xs dv:font-medium dv:text-fg-muted">{eyebrow}</p>
           <h2 id={titleId} className="mt-2 text-[clamp(22px,2.4vw,28px)]/[1.3] font-bold tracking-[-0.025em] dv:mt-1 dv:text-xl dv:font-semibold dv:tracking-normal">
             {title}
@@ -131,7 +131,7 @@ export function ComposeModal({ open, onClose, eyebrow, title, description, aside
               {aside}
             </aside>
           </DeleteContext>
-          <div className="min-w-0 flex-1 space-y-5 p-6 sm:p-8 @2xl:overflow-y-auto @2xl:overscroll-contain dv:space-y-4 dv:sm:p-6">{children}</div>
+          <div className="min-w-0 flex-1 space-y-5 p-6 sm:p-8 @2xl:overflow-y-auto @2xl:overscroll-contain dv:space-y-4">{children}</div>
         </div>
 
         {pending ? (

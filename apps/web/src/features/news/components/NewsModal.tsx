@@ -46,7 +46,7 @@ export function NewsModal({ news, index, onIndexChange, viewAll }: NewsModalProp
               <NewsThumb item={item} large className={thumbClass} />
             )}
 
-            <div className="p-6 sm:p-8 @2xl:overflow-y-auto @2xl:overscroll-contain @2xl:p-10 @2xl:pt-14 dv:sm:p-6 dv:@2xl:p-6 dv:@2xl:pt-6 dv:@2xl:pr-16">
+            <div className="p-6 sm:p-8 @2xl:overflow-y-auto @2xl:overscroll-contain @2xl:p-10 @2xl:pt-14">
               <p className={`text-[15px] font-semibold text-accent tabular-nums ${DV_MODAL_EYEBROW}`}>{formatDate(item.date, lang)}</p>
               <h2 id={titleId} className={`mt-2 text-[clamp(22px,2.4vw,28px)]/[1.3] font-bold tracking-[-0.025em] text-balance ${DV_MODAL_TITLE}`}>
                 {title(item.title)}
@@ -101,7 +101,7 @@ export function NewsModal({ news, index, onIndexChange, viewAll }: NewsModalProp
           </div>
 
           {/* 원문 · 이전 · 다음은 창 아래에 고정 — 본문 길이에 따라 오르내리지 않게 */}
-          <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4 sm:px-8 dv:gap-2 dv:sm:px-6">
+          <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4 sm:px-8 dv:gap-2">
             <OpenLink href={item.url} label={t.home.news.original} />
             {news.length > 1 && <Pager index={shown} count={news.length} onChange={onIndexChange} prevLabel={t.home.news.prev} nextLabel={t.home.news.next} />}
           </div>

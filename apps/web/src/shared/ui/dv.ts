@@ -46,8 +46,6 @@ export const DV_TONE = {
   neutral: 'dv:bg-surface-2 dv:text-fg-muted dv:ring-1 dv:ring-line',
 } as const
 
-/** 모달 머리(PDF 7.8) — 좌우 24 · 상하 20, 오른쪽은 닫기 버튼 자리. 클래식의 p-6 pr-16 sm:p-8 sm:pr-20 옆에 */
-export const DV_MODAL_HEAD = 'dv:px-6 dv:py-5 dv:pr-16 dv:sm:px-6 dv:sm:py-5 dv:sm:pr-16'
 /** 모달 제목 위 작은 글씨(어느 패널 · 어느 서비스) — 캡션 */
 export const DV_MODAL_EYEBROW = 'dv:text-xs dv:font-medium dv:text-fg-muted'
 /** 모달 제목 — 20px SemiBold */

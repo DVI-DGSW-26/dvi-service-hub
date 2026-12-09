@@ -2,7 +2,7 @@ import { AppWindow, Globe, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { QuickLink } from '@/shared/types'
 import { useI18n } from '@/shared/i18n'
-import { DV_MODAL_EYEBROW, DV_MODAL_HEAD, DV_MODAL_TITLE, DV_TILE, DV_TILE_ICON, Modal } from '@/shared/ui'
+import { DV_MODAL_EYEBROW, DV_MODAL_TITLE, DV_TILE, DV_TILE_ICON, Modal } from '@/shared/ui'
 import { saveChoice, type OpenWith } from '../lib/openApp'
 
 /** 바로가기를 웹 · 앱 중 어디로 열지 묻는다. '다시 묻지 않기'를 고르면 다음부터 그 답대로 바로 연다. 여는 것은 onOpen(바로가기 칸이 여는 중을 보인다) */
@@ -35,17 +35,17 @@ export function OpenWithModal({ link, open, onOpen, onClose }: { link: QuickLink
 
   return (
     <Modal open={open} onClose={onClose} labelledBy={titleId} compact>
-      <div className={`p-6 pr-16 sm:p-8 sm:pr-20 ${DV_MODAL_HEAD}`}>
+      <div className="p-6 pr-16 sm:p-8 sm:pr-20">
         <p className={`text-[15px] font-semibold text-accent ${DV_MODAL_EYEBROW}`}>{link.title}</p>
         <h2 id={titleId} className={`mt-2 text-[22px]/[1.3] font-bold tracking-[-0.025em] ${DV_MODAL_TITLE}`}>
           {c.title}
         </h2>
       </div>
-      <div className="grid grid-cols-2 gap-2.5 px-6 sm:px-8 dv:gap-2 dv:sm:px-6">
+      <div className="grid grid-cols-2 gap-2.5 px-6 sm:px-8 dv:gap-2">
         {option('app', AppWindow, c.app, c.appHint)}
         {option('web', Globe, c.web, c.webHint)}
       </div>
-      <label className="flex cursor-pointer items-center gap-2.5 px-6 pt-4 pb-6 text-sm font-semibold text-muted sm:px-8 sm:pb-8 dv:gap-2 dv:font-medium dv:sm:px-6 dv:sm:pb-6">
+      <label className="flex cursor-pointer items-center gap-2.5 px-6 pt-4 pb-6 text-sm font-semibold text-muted sm:px-8 sm:pb-8 dv:gap-2 dv:font-medium">
         <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-5 flex-none cursor-pointer accent-[var(--color-accent-fill)] dv:size-4 dv:accent-[var(--color-brand)]" />
         {c.dontAsk}
       </label>
