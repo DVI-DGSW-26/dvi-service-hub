@@ -2,6 +2,7 @@ import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEven
 import type { WideLayout } from './useWideLayout'
 import { GLIDE, VELOCITY_WINDOW } from '@/shared/constants'
 import { glide, motionOff, releaseSpeed, type Trail } from '@/shared/lib'
+import { historyKey } from '../lib/historyKey'
 
 interface PageNavOptions {
   layout: Pick<WideLayout, 'page' | 'setPage' | 'undo' | 'redo'>
@@ -104,11 +105,11 @@ export function usePageNav({ layout, pageCount, area, dragging, viewRef, trackRe
       const el = e.target as HTMLElement
       if (e.defaultPrevented || document.querySelector('dialog[open]') || el.closest('input, textarea, select, [contenteditable="true"]')) return
       const mod = e.ctrlKey || e.metaKey
-      const key = e.key.toLowerCase()
+      const history = historyKey(e)
       // 편집 중이 아니어도 받는다 — 길게 눌러 옮긴 위젯은 놓는 순간 편집이 끝난다(WideBoard 의 onDone). 운영은 갤러리가 없어 이렇게 옮기는 일이 잦다
-      if (area.lg && mod && (key === 'z' || key === 'y')) {
+      if (area.lg && history) {
         e.preventDefault()
-        if (key === 'z' && !e.shiftKey) layout.undo()
+        if (history === 'undo') layout.undo()
         else layout.redo()
         return
       }
