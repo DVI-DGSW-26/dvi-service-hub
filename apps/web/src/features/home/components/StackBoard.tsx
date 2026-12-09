@@ -19,7 +19,7 @@ interface StackBoardProps {
   onPick: (picking: boolean) => void
   /** 끌어 옮긴 위젯을 놓았다 — 놓기를 완료로 보고 편집을 끝낸다 */
   onDone: () => void
-  /** 위젯 하나 — WidgetGrid 의 것을 그대로 쓴다. stack 은 고른 크기(칸 수), look 은 끄는 동안 그릴 모양, overlay 는 고른 위젯 위에 얹는 테두리 · 손잡이 */
+  /** 위젯 하나 — WidgetGrid 의 것을 그대로 쓴다. stack 은 칸 수(크기 손잡이를 끄는 동안은 놓으면 될 크기), overlay 는 고른 위젯 위에 얹는 테두리 · 손잡이 */
   renderWidget: (c: Item, index: number, list: Item[], opts: { stack: StackSize; look?: StackSize; overlay?: ReactNode }) => ReactNode
 }
 
@@ -28,17 +28,13 @@ const HOLD = 350
 /** 끄는 위젯이 화면 위 · 아래 끝 이만큼(px) 안에 오면 화면이 따라 스크롤된다 — 끝에 가까울수록 빠르게, 맨 끝에서 초당 SCROLL_MAX(px) */
 const EDGE = 100
 const SCROLL_MAX = 1100
-/** 크기 손잡이를 끄는 동안 위젯에 붙인 모양(StackFrame)을 걷는다 — 칸에 다시 늘여진다 */
-const unstick = (node: HTMLElement) => {
-  for (const p of ['width', 'height', 'translate', 'align-self', 'justify-self']) node.style.removeProperty(p)
-}
 
 
 /**
  * 좁은 화면의 위젯 판 — 4칸 격자에 좁은 화면 순서 · 크기(1×1 ~ 4×4, lib/widgetLayout.ts 의 STACK_CELLS)대로 쌓는다. 편집은 홈 화면 그 자리에서(삼성 One UI 처럼).
  * 쉴 때: 누르면 위젯 기능(링크 등)이 그대로 돈다. 길게 누르면 홈 편집이 켜지고(상단 바의 홈 편집과 같은 상태) 그 위젯이 골라진다.
  * 편집 중: 위젯을 누르면 그 위젯에만 테두리 · 변 손잡이, 다시 누르거나 바깥 · Esc 면 꺼진다. 좌우 손잡이는 가로 칸 수, 위아래는 세로 칸 수
- *   (그 위젯이 그릴 수 있는 것만, 바뀌면 바로 저장). 반 칸을 넘을 때마다 위젯이 늘거나 줄며 짧게 진동하고, 테두리는 늘 위젯 크기 그대로 함께 바뀐다.
+ *   (그 위젯이 그릴 수 있는 것만, 놓으면 저장). 반 칸을 넘을 때마다 위젯이 칸 단위로 늘거나 줄며 짧게 진동하고, 아래 위젯은 그때 같이 밀려 내려가거나 올라와 빈칸을 채운다. 테두리는 늘 위젯 크기 그대로 함께 바뀐다.
  *   고른 동안 아래 막대는 숨는다.
  * 옮기기: 길게 누른 채 움직이면 위젯이 손을 따라 뜨고(테두리는 숨김), 놓일 칸에 점선 자리가 보인다. 손이 다른 위젯의 앞쪽 반이면 그 앞, 뒤쪽 반이면 뒤
  *   — 4칸보다 좁은 위젯은 좌우 반, 4칸 폭은 위아래 반. 이미 그 자리면 그대로라 크기가 달라도 오가지 않는다. 비키는 위젯은 미끄러지고, 끝에 대면 스크롤된다.
@@ -53,7 +49,7 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
   // 끄는 동안의 순서 — 놓기 전에는 저장하지 않는다. 화면 끝 자동 스크롤(requestAnimationFrame)은 처음 렌더의 함수를 계속 불러 ref 에도 둔다
   const [preview, setPreview] = useState<string[] | null>(null)
   const order = useRef<string[] | null>(null)
-  // 크기 손잡이를 끄는 동안 놓으면 될 크기 — 칸 수는 그대로 두고 모양만 그 크기로 그린다(StackFrame)
+  // 크기 손잡이를 끄는 동안 놓으면 될 크기 — 저장 전이지만 판은 이 크기의 칸으로 놓는다(이웃도 그에 맞춰 비킨다, StackFrame)
   const [look, setLook] = useState<{ i: string; size: StackSize } | null>(null)
   const show = (next: string[] | null) => {
     order.current = next
@@ -109,11 +105,10 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
     return () => {
       document.removeEventListener('pointerdown', outside, true)
       document.removeEventListener('keydown', esc)
-      // 크기 손잡이를 끄는 중에 고르기가 풀렸다(다른 손가락 · Esc · 편집 끝) — 손잡이가 놓기 전에 사라져 resize 가 불리지 않는다. 끄던 모양을 걷고 처음 크기로
+      // 크기 손잡이를 끄는 중에 고르기가 풀렸다(다른 손가락 · Esc · 편집 끝) — 손잡이가 놓기 전에 사라져 resize 가 불리지 않는다. 미리 보던 크기를 걷고 처음 크기로
       const node = el(picked)
       if (node?.dataset.resizing === undefined) return
       delete node.dataset.resizing
-      unstick(node)
       setLook(null)
     }
      
@@ -271,36 +266,33 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
   }
 
   /**
-   * 크기 손잡이를 놓았다 — 그 크기로 칸을 다시 놓고, 모든 위젯을 놓기 직전 자리에서 새 자리로 미끄러뜨린다(FLIP). 크기는 끄는 동안 이미 그 칸 크기다.
+   * 위젯 i 의 칸 크기를 바꾼다(change) — 바뀐 칸으로 판을 다시 놓고, 모든 위젯을 바뀌기 직전 자리에서 새 자리로 미끄러뜨린다(FLIP).
+   * 끄는 동안(반 칸마다 미리 보기)과 놓을 때 · 키보드 한 단계가 같이 쓴다 — 키우면 아래 위젯이 밀려 내려가고, 줄이면 올라와 빈칸을 채운다.
    * 위 손잡이(t)면 아래 가장자리가 화면에서 제자리에 있게 그만큼 스크롤한다 — 위젯은 위에서부터 쌓여 늘면 아래로 자라, 위 손잡이를 끄는 손과 반대로 움직였다.
-   * View Transition 은 쓰지 않는다 — 바뀌는 동안 화면 전체를 그림으로 덮어 테두리가 그 아래로 들어가고, 손에 붙은 테두리와 따로 움직였다
+   * 폭 · 높이는 이어 바꾸지 않는다 — 바뀌는 동안 새 모양이 칸 사이 크기로 그려져 카드가 겹쳤다.
+   * View Transition 은 쓰지 않는다 — 바뀌는 동안 화면 전체를 그림으로 덮어 테두리가 그 아래로 들어갔다
    */
-  const resize = (i: string, s: StackSize, side: Side) => {
-    const node = el(i)
-    if (!node) {
-      setLook(null)
-      return
-    }
+  const reflow = (i: string, side: Side, change: () => void) => {
     const first = new Map(children().map((c) => [c.dataset.type, c.getBoundingClientRect()]))
-    unstick(node)
     const bottom = first.get(i)?.bottom
-    // 끄는 동안의 모양을 걷는 것과 칸을 바꾸는 것을 한 번에 그린다 — 따로면 그 사이 한 장이 옛 크기 모양으로 보인다.
-    // 크기가 그대로면(누르기만 했거나 처음 크기로 되돌려 놓았다) 저장하지 않는다 — 기본 크기를 저장값으로 굳히지 않게
-    flushSync(() => {
-      setLook(null)
-      if (s !== sizeOf(i)) layout.resize(i, s)
-    })
-    if (side === 't' && bottom !== undefined) scrollBy({ top: node.getBoundingClientRect().bottom - bottom, behavior: 'instant' })
+    flushSync(change)
+    const node = el(i)
+    if (side === 't' && node && bottom !== undefined) scrollBy({ top: node.getBoundingClientRect().bottom - bottom, behavior: 'instant' })
     if (motionOff()) return
     for (const c of children()) {
       const from = first.get(c.dataset.type)
       if (!from) continue
       const to = c.getBoundingClientRect()
       const [dx, dy] = [from.left - to.left, from.top - to.top]
-      // 자리만 미끄러진다 — 폭 · 높이는 이어 바꾸지 않는다. 바뀌는 동안 새 모양이 칸 사이 크기로 그려져 카드가 겹쳤다(키보드로 한 단계 바꿀 때)
       if (dx || dy) c.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 260, easing: EASE })
     }
   }
+  /** 크기 손잡이를 놓았다(키보드면 한 단계) — 그 크기로 저장한다. 크기가 그대로면(누르기만 했거나 처음 크기로 되돌려 놓았다) 저장하지 않는다 — 기본 크기를 저장값으로 굳히지 않게 */
+  const resize = (i: string, s: StackSize, side: Side) =>
+    reflow(i, side, () => {
+      setLook(null)
+      if (s !== sizeOf(i)) layout.resize(i, s)
+    })
   /** 한 칸(+ 간격)의 [폭, 높이] — 높이는 그려진 첫 줄에서 잰다(넓은 화면은 폭보다 낮다, styles/widgets/stack.css) */
   const cell = (): [number, number] => {
     const board = boardRef.current
@@ -355,7 +347,7 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
         {items.map((c, index) => {
           const def = byType.get(c.i)
           if (!def) return null
-          return renderWidget(c, index, items, { stack: sizeOf(c.i), look: look?.i === c.i ? look.size : undefined, overlay: picked === c.i ? <StackFrame name={text(def.title, t)} sizes={def.stack ?? ['m']} current={sizeOf(c.i)} cell={cell} onPreview={(size) => setLook({ i: c.i, size })} onResize={(next, side) => resize(c.i, next, side)} /> : undefined })
+          return renderWidget(c, index, items, { stack: look?.i === c.i ? look.size : sizeOf(c.i), overlay: picked === c.i ? <StackFrame name={text(def.title, t)} sizes={def.stack ?? ['m']} current={sizeOf(c.i)} cell={cell} onPreview={(size, side) => reflow(c.i, side, () => setLook({ i: c.i, size }))} onResize={(next, side) => resize(c.i, next, side)} /> : undefined })
         })}
         {/* 옮기는 중 놓일 칸 — follow 가 자리 · 크기를 맞춘다 */}
         {preview && <div ref={slotRef} aria-hidden="true" className="stack-slot" />}

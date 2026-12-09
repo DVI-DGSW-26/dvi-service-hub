@@ -15,8 +15,6 @@ const HANDLE = {
   b: 'left-1/2 -bottom-[22px] -translate-x-1/2 cursor-ns-resize',
 }
 export type Side = keyof typeof HANDLE
-/** 칸 사이 간격(px) — styles/widgets/stack.css 의 판 gap */
-const GAP = 16
 
 interface StackFrameProps {
   /** 위젯 이름 — 손잡이의 읽는 이름 */
@@ -26,20 +24,20 @@ interface StackFrameProps {
   current: StackSize
   /** 한 칸(+ 간격)의 [폭, 높이](px) — 넓은 화면(태블릿 · 휴대폰 가로)은 칸 높이가 폭보다 낮다(styles/widgets/stack.css) */
   cell: () => [number, number]
-  /** 끄는 동안 놓으면 될 크기가 바뀌었다 — 판이 위젯을 그 크기 모양으로 그린다(칸 수는 놓을 때만) */
-  onPreview: (size: StackSize) => void
+  /** 끄는 동안 놓으면 될 크기가 바뀌었다 — 판이 위젯을 그 크기의 칸으로 다시 놓고 이웃을 비킨다(저장은 놓을 때만) */
+  onPreview: (size: StackSize, side: Side) => void
   /** 놓았다(키보드면 한 단계) — 칸 수로 정한 크기와 끈 변. 판이 그 크기로 칸을 다시 놓는다 */
   onResize: (size: StackSize, side: Side) => void
 }
 
 /**
  * 고른 위젯 위 — 테두리 · 그릴 수 있는 크기 쪽 변 손잡이. 테두리는 위젯 본체 안에 있어 본체와 한 몸으로 움직인다.
- * 끄는 동안은 본체가 반 칸을 넘을 때마다 놓으면 될 크기의 칸 크기로 바로 바뀐다(위젯 모양 · 크기 표시도 함께) — 칸 사이 크기로는 그리지 않는다.
- * 칸 자리는 놓을 때만 정하고, 그동안 이웃은 그대로다
+ * 끄는 동안은 반 칸을 넘을 때마다 판이 위젯을 그 크기의 칸으로 다시 놓는다(onPreview) — 칸 사이 크기로는 그리지 않고,
+ * 이웃도 그때 같이 밀려 내려가거나 올라와 빈칸을 채운다(One UI · iOS 홈 화면처럼). 저장은 놓을 때만
  */
 export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: StackFrameProps) {
   const { t, f } = useI18n()
-  const resizing = useRef<{ x: number; y: number; w: number; h: number; to: StackSize; node: HTMLElement } | null>(null)
+  const resizing = useRef<{ x: number; y: number; to: StackSize; node: HTMLElement } | null>(null)
   // 끄는 동안 손 위치로 정해질 크기 — 놓기 전까지는 표시만
   const [preview, setPreview] = useState<StackSize | null>(null)
   const shown = preview ?? current
@@ -65,11 +63,9 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
             e.currentTarget.setPointerCapture(e.pointerId)
             // 내려앉는 중이면 끝 모양으로 — 그 자리에서 다시 잡는다
             for (const a of node.getAnimations()) a.finish()
-            resizing.current = { x: e.clientX, y: e.clientY, w: node.offsetWidth, h: node.offsetHeight, to: current, node }
+            resizing.current = { x: e.clientX, y: e.clientY, to: current, node }
             // 끄는 동안은 상단바보다도 위로(styles/widgets/stack.css)
             node.dataset.resizing = ''
-            // 칸에서 떼어 지금 크기 그대로 — 끄는 쪽만 손을 따라 바꾼다(칸에 늘이기를 풀면 다른 쪽은 내용 크기로 줄어든다)
-            Object.assign(node.style, { alignSelf: 'start', justifySelf: 'start', width: `${node.offsetWidth}px`, height: `${node.offsetHeight}px` })
           }}
           onPointerMove={(e) => {
             const r = resizing.current
@@ -81,16 +77,10 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
             const next = stepSize(sizes, current, side, Math.round(o / c))
             if (next === r.to) return
             r.to = next
-            // 모양과 칸 크기를 같은 장면에 — 한 장이라도 옛 모양이 새 칸 크기로 그려지면 내용이 눌려 겹친다
-            flushSync(() => {
-              setPreview(next)
-              onPreview(next)
-            })
+            // 크기 표시와 판의 칸(위젯 모양 · 이웃 자리)을 같은 장면에 — 판은 손을 따라 늘이지 않고 그 크기의 칸으로 바로 다시 놓는다
+            flushSync(() => setPreview(next))
+            onPreview(next, side)
             if ('vibrate' in navigator) navigator.vibrate(8)
-            // 본체는 손을 따라 늘지 않고 그 크기의 칸 크기로 바로 바뀐다(One UI · Launcher3 처럼). 가로를 끌어 세로 칸 수가 바뀌는 크기(3×2 등)면 세로도 함께
-            const [w, h] = [STACK_CELLS[next][0] * cw - GAP, STACK_CELLS[next][1] * ch - GAP]
-            // 위 · 왼쪽 변은 반대쪽 변을 제자리에 두고 그쪽으로 자란다
-            Object.assign(r.node.style, { width: `${w}px`, height: `${h}px`, translate: `${side === 'l' ? r.w - w : 0}px ${side === 't' ? r.h - h : 0}px` })
           }}
           onPointerUp={() => resizing.current && end(side, resizing.current.to)}
           // 시스템이 손을 가져가면(스크롤 등) 처음 크기로 내려앉는다
