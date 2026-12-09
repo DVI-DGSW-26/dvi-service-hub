@@ -60,17 +60,15 @@ export function Modal({ open, onClose, labelledBy, wide = false, full = false, c
       if (!d.open) d.showModal()
     } else if (d.open) {
       d.dataset.closing = ''
-      // 닫히는 애니메이션(styles/overlay.css) · 끌어 내린 시트의 transition 이 끝나면 닫는다 — 길이를 JS 에 따로 적지 않는다.
+      // 닫히는 애니메이션(styles/overlay.css) · 끌어 내린 시트의 transition(dialog 에 걸린다)이 끝나면 닫는다 — 길이를 JS 에 따로 적지 않는다.
       // 애니메이션을 껐으면 길이가 0 이라 바로 닫힌다
       let cancelled = false
-      const running = [...d.getAnimations(), ...(panelRef.current?.getAnimations() ?? [])]
-      void Promise.allSettled(running.map((a) => a.finished)).then(() => {
+      void Promise.allSettled(d.getAnimations().map((a) => a.finished)).then(() => {
         if (cancelled) return
         d.close()
         delete d.dataset.closing
         delete d.dataset.dragged
-        panelRef.current?.style.removeProperty('transform')
-        panelRef.current?.style.removeProperty('transition')
+        d.style.removeProperty('transform')
         d.style.removeProperty('--sheet-drag')
         d.style.removeProperty('transition')
       })
