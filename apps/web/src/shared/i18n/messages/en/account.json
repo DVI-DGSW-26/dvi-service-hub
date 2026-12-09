@@ -1,6 +1,10 @@
 {
   "title": "Settings",
   "description": "Review your company account and sign-in methods, and adjust display settings like appearance and animation.",
+  "nav": {
+    "label": "Settings sections",
+    "profile": "Profile"
+  },
   "profile": {
     "loading": "Loading your profile",
     "greeting": "{name}",

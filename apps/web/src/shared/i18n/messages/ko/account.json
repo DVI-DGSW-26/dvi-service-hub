@@ -1,6 +1,10 @@
 {
   "title": "설정",
   "description": "회사 계정 · 로그인 수단을 확인하고, 화면 모드 · 애니메이션 같은 화면 설정을 바꾸세요.",
+  "nav": {
+    "label": "설정 메뉴",
+    "profile": "내 정보"
+  },
   "profile": {
     "loading": "내 정보 불러오는 중",
     "greeting": "{name} 님",

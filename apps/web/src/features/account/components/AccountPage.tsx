@@ -1,11 +1,12 @@
-import { ArrowUpRight, LogOut, MonitorSmartphone, Palette, ShieldCheck } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { ArrowUpRight, LogOut, MonitorSmartphone, Palette, ShieldCheck, UserRound } from 'lucide-react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { SignInMethods } from './SignInMethods'
 import { DeviceList } from './DeviceList'
 import { ThemeSettings } from '@/features/theme'
 import { OpenWithSettings } from '@/features/quick-links'
 import { Badge, PageTitle, PANEL_LINK, Panel, LoadError, Skeleton, SkeletonLine, SkeletonText } from '@/shared/ui'
 import type { PortalTheme } from '@/features/theme'
+import { hrefOf } from '@/shared/hooks'
 import { ACCOUNT_URL } from '../lib/account'
 import { LogoutConfirm } from './LogoutConfirm'
 import { useDepartment } from '../hooks/useDepartment'
@@ -13,10 +14,22 @@ import { useI18n } from '@/shared/i18n'
 import { hasNoDepartment } from '@/shared/lib'
 import type { Me } from '@/shared/types'
 
+/** PC 왼쪽 메뉴의 항목 — 주소의 두 번째 조각(#/account/display) */
+const SECTIONS = [
+  { id: 'display', icon: Palette },
+  { id: 'profile', icon: UserRound },
+  { id: 'sign-in', icon: ShieldCheck },
+  { id: 'devices', icon: MonitorSmartphone },
+  { id: 'logout', icon: LogOut },
+] as const
+type Section = (typeof SECTIONS)[number]['id']
+
 interface AccountPageProps {
   me: Me | null
   /** 로그인 정보를 받는 중 */
   loading: boolean
+  /** PC 에서 고른 메뉴 — #/account/<이 값> */
+  section?: string
   theme: PortalTheme
   /** 화면 설정의 '홈 배경 · 그림 바꾸기' */
   onCustomize: () => void
@@ -28,24 +41,78 @@ interface AccountPageProps {
  *
  * 로그인 수단의 바꾸기 · 등록 · 삭제는 통합 로그인으로 보낸다. 목록과 로그인한 기기는 허브 서버의 /account/*.
  */
-export function AccountPage({ me, loading, theme, onCustomize }: AccountPageProps) {
+export function AccountPage({ me, loading, section, theme, onCustomize }: AccountPageProps) {
   const { t } = useI18n()
   const [confirm, setConfirm] = useState(false)
+  // 모르는 값이나 #/account 뿐이면 화면 — 사용자가 PC 에서 찾기 어렵다고 한 곳
+  const sel = SECTIONS.find((s) => s.id === section)?.id ?? 'display'
+  const label: Record<Section, string> = {
+    display: t.account.display,
+    profile: t.account.nav.profile,
+    'sign-in': t.account.signIn.title,
+    devices: t.account.devices.title,
+    logout: t.account.logout.title,
+  }
+  // PC 는 고른 항목만 보인다. 휴대폰은 늘 전부(lg:hidden 은 lg 이상에서만)
+  const pc = (id: Section) => (id === sel ? '' : 'lg:hidden')
+
+  // 메뉴로 고른 뒤에만 초점을 내용 제목으로 — 주소로 들어올 때는 옮기지 않는다
+  const contentRef = useRef<HTMLDivElement>(null)
+  const moved = useRef(false)
+  useEffect(() => {
+    if (!moved.current) return
+    moved.current = false
+    const box = contentRef.current
+    const h = [...(box?.querySelectorAll('h2') ?? [])].find((el) => el.offsetParent)
+    if (h) h.tabIndex = -1
+    ;(h ?? box)?.focus({ preventScroll: true })
+  }, [sel])
+  // 메뉴 사이 이동은 기록을 쌓지 않는다 — 뒤로 가기는 설정을 나간다. 새 탭 열기(Ctrl · Shift 등)는 링크 그대로
+  const choose = (e: MouseEvent, id: Section) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    if (id === sel) return
+    moved.current = true
+    history.replaceState(history.state, '', hrefOf('account', id))
+    dispatchEvent(new HashChangeEvent('hashchange'))
+  }
 
   return (
     <>
       <PageTitle title={t.account.title} description={t.account.description} />
 
-      {/* 휴대폰은 한 줄로 — 두 칸을 풀어(contents) 자주 쓰는 순서로: 내 정보 · 화면 · 로그인 수단 · 기기 · 로그아웃 */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px] dv:gap-4">
-        <div className="min-w-0 max-lg:contents lg:space-y-5 dv:lg:space-y-4">
-          <ProfileCard me={me} loading={loading} />
+      {/* PC 는 설정 앱처럼 왼쪽 메뉴 + 고른 항목. 휴대폰은 메뉴 없이 한 줄로, 자주 쓰는 순서(order): 내 정보 · 화면 · 로그인 수단 · 기기 · 로그아웃 */}
+      <div className="lg:grid lg:grid-cols-[200px_minmax(0,760px)] lg:items-start lg:gap-8 xl:grid-cols-[220px_minmax(0,800px)] dv:lg:gap-6">
+        <nav aria-label={t.account.nav.label} className="max-lg:hidden">
+          <ul className="space-y-1">
+            {SECTIONS.map(({ id, icon: I }) => (
+              <li key={id} className={id === 'logout' ? 'mt-3 border-t border-line pt-3 dv:mt-2 dv:pt-2' : ''}>
+                <a
+                  href={hrefOf('account', id)}
+                  onClick={(e) => choose(e, id)}
+                  aria-current={id === sel ? 'page' : undefined}
+                  className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold transition-colors dv:min-h-10 dv:rounded-lg dv:text-sm ${
+                    id === sel ? 'bg-accent-soft text-accent dv:bg-brand-soft dv:text-brand-fg' : 'text-muted hover:bg-subtle hover:text-fg dv:hover:bg-surface-2'
+                  }`}
+                >
+                  <I className="size-[18px] flex-none" aria-hidden="true" />
+                  <span className="truncate">{label[id]}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div ref={contentRef} tabIndex={-1} className="grid min-w-0 grid-cols-1 gap-5 outline-none dv:gap-4">
+          <div className={pc('profile')}>
+            <ProfileCard me={me} loading={loading} />
+          </div>
 
           <Panel
             title={t.account.signIn.title}
             icon={ShieldCheck}
             description={t.account.signIn.description}
-            className="max-lg:order-2"
+            className={`max-lg:order-2 ${pc('sign-in')}`}
             toolbar={
               <a href={ACCOUNT_URL} className={PANEL_LINK}>
                 {t.account.signIn.manage}
@@ -60,20 +127,18 @@ export function AccountPage({ me, loading, theme, onCustomize }: AccountPageProp
             title={t.account.devices.title}
             icon={MonitorSmartphone}
             description={t.account.devices.hint}
-            className="max-lg:order-3"
+            className={`max-lg:order-3 ${pc('devices')}`}
           >
             <DeviceList />
           </Panel>
-        </div>
 
-        <div className="min-w-0 max-lg:contents lg:space-y-5 dv:lg:space-y-4">
-          <Panel title={t.account.display} icon={Palette} className="max-lg:order-1">
+          <Panel title={t.account.display} icon={Palette} className={`max-lg:order-1 ${pc('display')}`}>
             <ThemeSettings theme={theme} onCustomize={onCustomize} />
           </Panel>
           {/* 화면 칸 바로 아래 — 휴대폰도 같은 순서(order-1, 그다음 DOM 순서) */}
-          <OpenWithSettings className="max-lg:order-1" />
+          <OpenWithSettings className={`max-lg:order-1 ${pc('display')}`} />
 
-          <section aria-labelledby="logout-title" className="glass rounded-3xl p-5 max-lg:order-4 sm:p-6 dv:rounded-xl dv:sm:p-5">
+          <section aria-labelledby="logout-title" className={`glass rounded-3xl p-5 max-lg:order-4 sm:p-6 dv:rounded-xl dv:sm:p-5 ${pc('logout')}`}>
             <h2 id="logout-title" className="text-lg font-bold tracking-[-0.015em] dv:text-base dv:font-semibold dv:tracking-normal">
               {t.account.logout.title}
             </h2>
