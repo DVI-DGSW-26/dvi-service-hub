@@ -34,7 +34,7 @@ interface WidgetGridProps {
  * 편집은 화면 폭에 따라 한쪽 판이 맡는다 — 넓은 화면은 WideBoard(칸 배치 · react-grid-layout), 좁은 화면은 StackBoard(4칸 격자에 순서 · 크기대로 쌓기).
  * 두 판은 배치를 따로 저장한다(useWideLayout · useStackLayout).
  * 넓고 높은 화면은 행 높이를 화면 높이로 나눠 한 페이지가 스크롤 없이 한 장, 그보다 낮으면 행 높이 ROW_H 로 스크롤된다.
- * 편집 중 Ctrl(⌘) + Z 로 되돌리고 Ctrl + Shift + Z · Ctrl + Y 로 다시 한다. 페이지는 빈 곳을 옆으로 밀거나(스와이프) 위젯에 초점이 없을 때 ← · → 로도 넘긴다.
+ * 넓은 화면은 Ctrl(⌘) + Z 로 되돌리고(길게 눌러 옮겨 편집이 끝난 뒤에도) Ctrl + Shift + Z · Ctrl + Y 로 다시 한다. 페이지는 빈 곳을 옆으로 밀거나(스와이프) 위젯에 초점이 없을 때 ← · → 로도 넘긴다.
  */
 export function WidgetGrid({ layout, defs, ctx, editing, onEdit, onPick, onDone, decor }: WidgetGridProps) {
   const viewRef = useRef<HTMLDivElement>(null)
@@ -70,7 +70,7 @@ export function WidgetGrid({ layout, defs, ctx, editing, onEdit, onPick, onDone,
   // 마우스로 길게 눌러 편집을 켰으면 그 위젯을 넓은 판이 이어 끈다
   const pickUp = useRef<PickUp | null>(null)
   const longPress = useLongPress(editing, onEdit, pickUp)
-  const nav = usePageNav({ layout, pageCount, area, editing, dragging, viewRef, trackRef })
+  const nav = usePageNav({ layout, pageCount, area, dragging, viewRef, trackRef })
 
   /**
    * 위젯 하나 — 그릴 크기는 칸이 그려진 px 로 정한다(넓은 화면은 칸 폭 width, 좁은 화면은 판 폭).
