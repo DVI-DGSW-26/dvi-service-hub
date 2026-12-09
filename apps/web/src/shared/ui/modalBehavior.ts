@@ -162,15 +162,12 @@ export function useSheetDrag(panel: RefObject<HTMLElement | null>, dialog: RefOb
 export function useBackToClose(open: boolean, onClose: () => void) {
   const id = useId()
   const close = useRef(onClose)
-  // 지금 열려 있는지 — 정리 뒤 곧바로 다시 붙는 경우(개발 모드 StrictMode)를 가려낸다
-  const active = useRef(false)
   useEffect(() => {
     close.current = onClose
   })
 
   useEffect(() => {
     if (!open) return
-    active.current = true
     closing.delete(id)
     const modals = () => (history.state as { portalModals?: string[] } | null)?.portalModals
     const mine = () => modals()?.includes(id)
@@ -188,13 +185,12 @@ export function useBackToClose(open: boolean, onClose: () => void) {
     }
     addEventListener('popstate', onPop)
     return () => {
-      active.current = false
       closing.add(id)
       removeEventListener('popstate', onPop)
-      // 한 박자 뒤에 — 그새 다시 열렸으면(StrictMode 의 정리 → 재실행) 기록을 그대로 둔다.
+      // 한 박자 뒤에 — 그새 다시 열렸으면(StrictMode 의 정리 → 재실행) effect 가 closing 에서 뺐으니 기록을 그대로 둔다.
       // 뒤로 가기로 닫혔으면 기록은 이미 빠졌고, 다른 창이 넘겨받았으면 closing 에서 빠져 있다
       window.setTimeout(() => {
-        if (closing.delete(id) && !active.current && mine()) history.back()
+        if (closing.delete(id) && mine()) history.back()
       })
     }
   }, [open, id])
