@@ -10,6 +10,7 @@ import { hrefOf } from '@/shared/hooks'
 import { ACCOUNT_URL } from '../lib/account'
 import { LogoutConfirm } from './LogoutConfirm'
 import { useDepartment } from '../hooks/useDepartment'
+import { useArriveAtSection } from '../hooks/useArriveAtSection'
 import { useI18n } from '@/shared/i18n'
 import { hasNoDepartment } from '@/shared/lib'
 import type { Me } from '@/shared/types'
@@ -67,6 +68,10 @@ export function AccountPage({ me, loading, section, theme, onCustomize }: Accoun
     if (h) h.tabIndex = -1
     ;(h ?? box)?.focus({ preventScroll: true })
   }, [sel])
+  // 휴대폰: 하위 주소로 들어오면 그 칸 제목을 상단 바 아래로(display · 프로필 맨 위 칸 처리는 hook 안)
+  useArriveAtSection(contentRef, sel === 'display', () =>
+    sel === 'profile' ? contentRef.current?.firstElementChild : [...(contentRef.current?.querySelectorAll('h2') ?? [])].find((h) => h.textContent === label[sel])?.closest('section'),
+  )
   // 메뉴 사이 이동은 기록을 쌓지 않는다 — 뒤로 가기는 설정을 나간다. 새 탭 열기(Ctrl · Shift 등)는 링크 그대로
   const choose = (e: MouseEvent, id: Section) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
