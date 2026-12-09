@@ -51,13 +51,14 @@
   .app-bar::after {
     transition: opacity 200ms ease;
   }
-  .app-bar:not([data-scrolled]) {
+  /* 배경 이미지가 깔렸으면 맨 위에서도 유리를 그대로 둔다 — 무늬가 많은 이미지 위에서 아이콘 · 제목이 묻혔다(다크에서 심함) */
+  :root:not(:has(.wallpaper:not([data-off]))) .app-bar:not([data-scrolled]) {
     background-color: transparent;
     border-color: transparent;
     box-shadow: none;
   }
-  .app-bar:not([data-scrolled])::before,
-  .app-bar:not([data-scrolled])::after {
+  :root:not(:has(.wallpaper:not([data-off]))) .app-bar:not([data-scrolled])::before,
+  :root:not(:has(.wallpaper:not([data-off]))) .app-bar:not([data-scrolled])::after {
     opacity: 0;
   }
 }
