@@ -28,6 +28,8 @@ const HOLD = 350
 /** 끄는 위젯이 화면 위 · 아래 끝 이만큼(px) 안에 오면 화면이 따라 스크롤된다 — 끝에 가까울수록 빠르게, 맨 끝에서 초당 SCROLL_MAX(px) */
 const EDGE = 100
 const SCROLL_MAX = 1100
+/** 크기를 바꾸는 위젯 가장자리와 상단 바 · 화면 아래 끝 사이에 남길 거리(px) — 테두리(6) + 변 밖으로 나온 손잡이 누르는 칸(22) */
+const HANDLE_ROOM = 28
 
 
 /**
@@ -269,15 +271,26 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
    * 위젯 i 의 칸 크기를 바꾼다(change) — 바뀐 칸으로 판을 다시 놓고, 모든 위젯을 바뀌기 직전 자리에서 새 자리로 미끄러뜨린다(FLIP).
    * 끄는 동안(반 칸마다 미리 보기)과 놓을 때 · 키보드 한 단계가 같이 쓴다 — 키우면 아래 위젯이 밀려 내려가고, 줄이면 올라와 빈칸을 채운다.
    * 위 손잡이(t)면 아래 가장자리가 화면에서 제자리에 있게 그만큼 스크롤한다 — 위젯은 위에서부터 쌓여 늘면 아래로 자라, 위 손잡이를 끄는 손과 반대로 움직였다.
+   *   다만 테두리 · 손잡이는 상단 바 아래 · 화면 아래 끝 위에 붙든다 — 위 끝이 상단 바에 닿으면 그 뒤로는 아래로 자란다(맨 위 위젯은 처음부터).
    * 폭 · 높이는 이어 바꾸지 않는다 — 바뀌는 동안 새 모양이 칸 사이 크기로 그려져 카드가 겹쳤다.
    * View Transition 은 쓰지 않는다 — 바뀌는 동안 화면 전체를 그림으로 덮어 테두리가 그 아래로 들어갔다
    */
   const reflow = (i: string, side: Side, change: () => void) => {
     const first = new Map(children().map((c) => [c.dataset.type, c.getBoundingClientRect()]))
-    const bottom = first.get(i)?.bottom
+    const was = first.get(i)
     flushSync(change)
     const node = el(i)
-    if (side === 't' && node && bottom !== undefined) scrollBy({ top: node.getBoundingClientRect().bottom - bottom, behavior: 'instant' })
+    if (node && was) {
+      // 테두리 · 손잡이가 상단 바 · 상태 표시줄 밑이나 화면 아래 밖으로 가지 않게 그 안에 붙든다(One UI 처럼 판 안에서만) — 넘치는 만큼은 반대쪽으로 자란다.
+      // 이미 밖에 있던 것은 더 밀어내지만 않고 당겨 오지도 않는다(끄는 중 위젯이 튀지 않게)
+      const r = node.getBoundingClientRect()
+      const bar = document.querySelector('header:not(.widget-board header)')?.getBoundingClientRect().bottom ?? 0
+      const top = Math.min(Math.max(bar, 0) + HANDLE_ROOM, was.top)
+      const bottom = Math.max(innerHeight - HANDLE_ROOM, was.bottom)
+      const keep = side === 't' ? r.bottom - was.bottom : 0
+      const by = Math.min(Math.max(keep, r.bottom - bottom), r.top - top)
+      if (by) scrollBy({ top: by, behavior: 'instant' })
+    }
     if (motionOff()) return
     for (const c of children()) {
       const from = first.get(c.dataset.type)
