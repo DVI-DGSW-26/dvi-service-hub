@@ -216,7 +216,7 @@ function NoticeTicker({ compact = false, className = '' }: { compact?: boolean; 
         <span className={compact ? 'sr-only' : ''}>{t.home.notice.label}</span>
       </span>
       {/* 좌우로 쓸면 이전 · 다음 공지 (위아래는 화면 스크롤 그대로 — touch-pan-y) */}
-      <div {...swipe} className={`min-w-0 touch-pan-y overflow-hidden ${compact ? 'flex-1' : 'order-last w-full pr-1.5 @min-[720px]:order-none @min-[720px]:w-auto @min-[720px]:flex-1 @min-[720px]:pr-0'}`} aria-live="polite">
+      <div {...swipe} className={`min-w-0 touch-pan-y overflow-hidden ${compact ? 'grid flex-1 items-center self-stretch' : 'order-last w-full pr-1.5 @min-[720px]:order-none @min-[720px]:w-auto @min-[720px]:flex-1 @min-[720px]:pr-0'}`} aria-live="polite">
         {loading ? (
           <div className="h-12 animate-pulse rounded-lg bg-fg/[0.07] dv:bg-surface-3" />
         ) : error ? (
@@ -321,11 +321,12 @@ function useSwipe(onStep: (d: 1 | -1) => void) {
   }
 }
 
+/** 공지 한 건 — 누르면 전체를 연다. brief(휴대폰 공지 줄)는 제목 한 줄이라 누르는 칸이 19px 였다 — 공지 줄 높이(44px)를 꽉 채운다 */
 function NoticeBody({ notice: n, onOpen, brief = false }: { notice: Notice; onOpen: () => void; brief?: boolean }) {
   const { t } = useI18n()
   return (
-    <button type="button" onClick={onOpen} aria-haspopup="dialog" title={t.home.notice.more} className="group block w-full min-w-0 animate-[notice-in_220ms_cubic-bezier(0.2,0.8,0.2,1)] cursor-pointer rounded-lg text-left">
-      <span className="flex items-center gap-2.5">
+    <button type="button" onClick={onOpen} aria-haspopup="dialog" title={t.home.notice.more} className={`group w-full min-w-0 ${brief ? 'flex items-center self-stretch' : 'block'} animate-[notice-in_220ms_cubic-bezier(0.2,0.8,0.2,1)] cursor-pointer rounded-lg text-left`}>
+      <span className="flex min-w-0 items-center gap-2.5">
         {n.important && <span className={`flex-none rounded-md bg-danger-fill px-2 py-0.5 text-xs font-bold text-white ${DV_IMPORTANT}`}>{t.home.notice.important}</span>}
         {/* min-w-0: flex 안에서 글자 길이만큼 버티지 않고 줄어들어 말줄임이 된다 — 없으면 긴 제목이 공지 줄을 화면 밖으로 넓힌다 */}
         <span className="min-w-0 truncate text-base font-bold group-hover:text-accent group-hover:underline dv:text-sm dv:font-semibold">{n.title}</span>
