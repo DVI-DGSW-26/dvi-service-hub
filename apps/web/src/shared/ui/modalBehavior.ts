@@ -22,26 +22,19 @@ export function preloadFonts(text: string) {
 }
 
 /**
- * 시트가 다 열렸는지(dialog 의 여는 애니메이션이 끝났는지). 화면 밖에 있는 무거운 것(캘린더의 앞 · 뒤 달)만 이때 그린다 —
- * 올라오는 도중에 그리면 그 프레임들이 멈췄다가 건너뛰었다. 보이는 내용은 처음부터 그린다(빈 시트가 올라오면 늦게 보인다).
- * inside 는 dialog 안의 아무 요소. 끌기를 시작하거나(useSheetDrag 가 finish) 닫으면(cancel) 끝난 것으로 보고, 애니메이션을 껐으면 바로. 다시 열면 다시 기다린다
+ * 시트가 다 열렸는지(dialog 의 여는 애니메이션이 끝났는지). 화면 밖의 무거운 것(캘린더의 앞 · 뒤 달)만 이때 그린다 — 올라오는 도중에 그리면 프레임이 멈췄다.
+ * inside 는 dialog 안의 아무 요소. 모달은 열 때마다 새로 붙으니(useLazyModal 의 key) 붙을 때 한 번만 기다린다
  */
-export function useSheetSettled(open: boolean, inside: RefObject<HTMLElement | null>) {
+export function useSheetSettled(inside: RefObject<HTMLElement | null>) {
   const [ready, setReady] = useState(false)
-  const [wasOpen, setWasOpen] = useState(open)
-  if (open !== wasOpen) {
-    setWasOpen(open)
-    if (open) setReady(false)
-  }
   useEffect(() => {
-    if (!open || ready) return
     let live = true
     const anims = inside.current?.closest('dialog')?.getAnimations() ?? []
     void Promise.allSettled(anims.map((a) => a.finished)).then(() => live && setReady(true))
     return () => {
       live = false
     }
-  }, [open, ready, inside])
+  }, [inside])
   return ready
 }
 
