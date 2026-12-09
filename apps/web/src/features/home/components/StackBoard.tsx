@@ -9,6 +9,7 @@ import { STACK_CELLS, stackSizeOf } from '../lib/stackLayout'
 import { type StackSize } from '@/shared/widget'
 import { text, type WidgetDef } from '../lib/widgetDef'
 import { StackFrame, type Side } from './StackFrame'
+import { fromOverlay } from '../hooks/useLongPress'
 interface StackBoardProps {
   layout: StackLayout
   defs: WidgetDef[]
@@ -244,7 +245,7 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     swallow.current = false
     const i = (e.target as Element).closest<HTMLElement>('[data-type]')?.dataset.type
-    if (e.button !== 0 || i === undefined || (e.target as Element).closest('button, input, .no-drag')) return
+    if (e.button !== 0 || i === undefined || fromOverlay(e) || (e.target as Element).closest('button, input, .no-drag')) return
     held.current = { i, id: e.pointerId, x: e.clientX, y: e.clientY, lifted: false, moved: false, timer: window.setTimeout(lift, HOLD), ox: 0, oy: 0 }
   }
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {

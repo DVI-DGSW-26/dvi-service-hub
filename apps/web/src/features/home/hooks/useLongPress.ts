@@ -8,6 +8,13 @@ export interface PickUp {
   y: number
 }
 
+/**
+ * 위젯 위에 뜬 시트 · 모달 · 팝오버 안에서 시작한 누름인지 — 그 안을 길게 눌러도 위젯 편집을 켜지 않는다.
+ * Modal 의 <dialog> 는 포털 없이 위젯 안에 그려져 DOM 으로도 위젯 안이고, 포털(ImageViewer)이어도 React 이벤트는 위젯까지 올라온다
+ */
+export const fromOverlay = (e: PointerEvent<HTMLElement>) =>
+  !e.currentTarget.contains(e.target as Node) || !!(e.target as Element).closest('dialog, [role="dialog"], [role="menu"]')
+
 /** 위젯을 길게 누르면(터치 · 마우스) 편집 시작. 손이 8px 넘게 움직이면 취소. 마우스면 그 위젯을 집어 든 채로(pickUpRef) */
 export function useLongPress(editing: boolean, onEdit: () => void, pickUpRef?: RefObject<PickUp | null>) {
   const press = useRef<{ timer: number; x: number; y: number } | null>(null)
@@ -17,7 +24,7 @@ export function useLongPress(editing: boolean, onEdit: () => void, pickUpRef?: R
   const onPointerDown = (e: PointerEvent<HTMLElement>) => {
     // 끌어 옮기고 놓으면 누르기(click)가 안 와 버리기 표시가 남는다 — 다음에 누를 때 푼다(StackBoard 와 같다)
     pressed.current = false
-    if (editing || e.button !== 0) return
+    if (editing || e.button !== 0 || fromOverlay(e)) return
     const { pointerType, clientX: x, clientY: y } = e
     const i = e.currentTarget.dataset.type
     press.current = {
