@@ -268,7 +268,7 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
   }
 
   /**
-   * 위젯 i 의 칸 크기를 바꾼다(change) — 바뀐 칸으로 판을 다시 놓고, 모든 위젯을 바뀌기 직전 자리에서 새 자리로 미끄러뜨린다(FLIP).
+   * 위젯 i 의 칸 크기를 바꾼다(change) — 바뀐 칸으로 판을 다시 놓고, 이웃 위젯을 바뀌기 직전 자리에서 새 자리로 미끄러뜨린다(FLIP). 바꾼 위젯은 그 자리에 바로.
    * 끄는 동안(반 칸마다 미리 보기)과 놓을 때 · 키보드 한 단계가 같이 쓴다 — 키우면 아래 위젯이 밀려 내려가고, 줄이면 올라와 빈칸을 채운다.
    * 위 손잡이(t)면 아래 가장자리가 화면에서 제자리에 있게 그만큼 스크롤한다 — 위젯은 위에서부터 쌓여 늘면 아래로 자라, 위 손잡이를 끄는 손과 반대로 움직였다.
    *   다만 테두리 · 손잡이는 상단 바 아래 · 화면 아래 끝 위에 붙든다 — 위 끝이 상단 바에 닿으면 그 뒤로는 아래로 자란다(맨 위 위젯은 처음부터).
@@ -294,7 +294,8 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
     if (motionOff()) return
     for (const c of children()) {
       const from = first.get(c.dataset.type)
-      if (!from) continue
+      // 크기를 바꾼 위젯은 미끄러뜨리지 않는다 — 옛 자리에서 오면 위 손잡이로 키울 때 아래 끝이 260ms 동안 내려갔다 돌아와 잡지 않은 쪽이 자라 보였다
+      if (!from || c.dataset.type === i) continue
       const to = c.getBoundingClientRect()
       const [dx, dy] = [from.left - to.left, from.top - to.top]
       if (dx || dy) c.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 260, easing: EASE })
