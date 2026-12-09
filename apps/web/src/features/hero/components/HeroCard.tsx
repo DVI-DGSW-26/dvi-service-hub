@@ -119,10 +119,10 @@ export function HeroCard({ me, loading = false, image, size, className = '' }: H
         {/* 휴대폰 · 좁은 칸에서는 요약을 뺀다 — 일정 · 점검 위젯이 같은 숫자를 보여준다. 크게면 휴대폰에서도 */}
         <div className={`mt-6 flex flex-wrap gap-2.5 fit:mt-4 fit:@max-[720px]:hidden ${size === 'l' ? 'max-sm:mt-4 max-sm:gap-2' : 'max-sm:hidden'}`}>
           <Pill icon={<CalendarDays className="size-[18px]" aria-hidden="true" />}>
-            <Count entry={t.home.hero.schedule} value={schedule.data?.length} loading={schedule.isPending} />
+            <Count entry={t.home.hero.schedule} unknown={t.schedule.title} value={schedule.data?.length} loading={schedule.isPending} />
           </Pill>
           <Pill icon={<Wrench className="size-[18px]" aria-hidden="true" />}>
-            <Count entry={t.home.hero.maintenance} value={maintenance.data?.length} loading={maintenance.isPending} />
+            <Count entry={t.home.hero.maintenance} unknown={t.home.maintenance.title} value={maintenance.data?.length} loading={maintenance.isPending} />
           </Pill>
         </div>
       </div>
@@ -132,10 +132,11 @@ export function HeroCard({ me, loading = false, image, size, className = '' }: H
   )
 }
 
-/** 요약 문구. 숫자가 오기 전에는 숫자 폭만큼 자리를 잡아 두고, 못 불러왔으면 '–' */
-function Count({ entry, value, loading }: { entry: Plural; value?: number; loading: boolean }) {
+/** 요약 문구. 숫자가 오기 전에는 숫자 폭만큼 자리를 잡아 두고, 못 불러왔으면 숫자 없이 그 위젯 이름(unknown) — '오늘 일정 –건'으로 보였다 */
+function Count({ entry, unknown, value, loading }: { entry: Plural; unknown: string; value?: number; loading: boolean }) {
   const { rich } = useI18n()
-  return rich(entry, { count: loading ? <SkeletonText className="h-4 w-5" /> : (value ?? '–') }, value)
+  if (!loading && value === undefined) return unknown
+  return rich(entry, { count: loading ? <SkeletonText className="h-4 w-5" /> : value }, value)
 }
 
 /**
