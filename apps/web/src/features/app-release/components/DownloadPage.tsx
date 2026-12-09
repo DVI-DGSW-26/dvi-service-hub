@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Download, Info } from 'lucide-react'
 import { useI18n } from '@/shared/i18n'
 import { inApp } from '@/shared/lib'
-import { Badge, Skeleton } from '@/shared/ui'
+import { Badge, DV_BUTTON, DV_SIZE, Skeleton } from '@/shared/ui'
 import { APK_URL, fetchReleases, type Release } from '../lib/releases'
 
 const android = /android/i.test(navigator.userAgent)
@@ -52,11 +52,29 @@ export function DownloadPage() {
             )}
           </div>
 
+          {/* Android 가 아니면(PC · iPhone) 받아도 깔 수 없다 — 휴대폰에서 열 이 페이지 주소를 크게 두고 다운로드는 보조 버튼으로 */}
+          {!android && (
+            <div className="mt-5 rounded-2xl bg-subtle px-4 py-4 dv:rounded-lg">
+              <p className="flex gap-2.5 text-sm text-muted">
+                <Info className="mt-0.5 size-4 flex-none text-accent" aria-hidden="true" />
+                {d.notAndroid}
+              </p>
+              <p className="mt-3 text-center text-2xl font-bold tracking-[-0.02em] break-all select-all dv:text-xl dv:font-semibold">
+                {location.host}
+                {location.pathname}
+              </p>
+            </div>
+          )}
+
           {latest ? (
             <a
               href={APK_URL}
               download
-              className="mt-5 flex min-h-13 items-center justify-center gap-2 rounded-2xl bg-accent-fill text-base font-bold text-white transition-[scale] active:scale-[0.98] dv:min-h-12 dv:gap-1.5 dv:rounded-md dv:font-semibold dv:transition-colors dv:hover:bg-brand-hover dv:active:scale-100"
+              className={
+                android
+                  ? 'mt-5 flex min-h-13 items-center justify-center gap-2 rounded-2xl bg-accent-fill text-base font-bold text-white transition-[scale] active:scale-[0.98] dv:min-h-12 dv:gap-1.5 dv:rounded-md dv:font-semibold dv:transition-colors dv:hover:bg-brand-hover dv:active:scale-100'
+                  : `mt-3 flex min-h-11 items-center justify-center gap-2 rounded-2xl text-[15px] font-semibold ring-1 ring-line transition-[background-color,scale] hover:bg-subtle active:scale-[0.98] ${DV_SIZE.md} ${DV_BUTTON.secondary}`
+              }
             >
               <Download className="size-5" aria-hidden="true" />
               {d.action}
@@ -67,10 +85,10 @@ export function DownloadPage() {
             <Skeleton className="mt-5 h-13 rounded-2xl dv:h-12 dv:rounded-md" />
           )}
 
-          {(inApp() || !android) && (
+          {android && inApp() && (
             <p className="mt-4 flex gap-2.5 rounded-2xl bg-subtle px-4 py-3 text-sm text-muted dv:rounded-lg">
               <Info className="mt-0.5 size-4 flex-none text-accent" aria-hidden="true" />
-              {inApp() ? d.inApp : d.notAndroid}
+              {d.inApp}
             </p>
           )}
         </section>
