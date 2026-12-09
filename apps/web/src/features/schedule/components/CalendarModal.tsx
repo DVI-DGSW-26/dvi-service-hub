@@ -33,7 +33,7 @@ export function CalendarModal({ open, start, today, onClose }: CalendarModalProp
   const events = data ?? []
   const dayItems = eventsOn(events, selected)
 
-  const { go, viewportRef, trackRef, bind } = useMonthSwipe((dir) => {
+  const { ahead, go, viewportRef, trackRef, bind } = useMonthSwipe((dir) => {
     const next = addMonths(month, dir)
     setMonth(next)
     // 고른 날이 새 달에 없으면 — 오늘이 그 달이면 오늘, 아니면 1일
@@ -89,7 +89,7 @@ export function CalendarModal({ open, start, today, onClose }: CalendarModalProp
               {t.calendar.title} · {t.calendar.today} {longToday(fromIso(today), lang)}
             </p>
             <h2 id={titleId} className={`mt-1.5 text-[clamp(22px,2.4vw,30px)]/[1.3] font-bold tracking-[-0.025em] ${DV_MODAL_TITLE}`} aria-live="polite">
-              {monthTitle(month, locale)}
+              {monthTitle(addMonths(month, ahead), locale)}
             </h2>
             <p className="mt-1 text-base text-muted dv:text-sm">{counts}</p>
           </div>
