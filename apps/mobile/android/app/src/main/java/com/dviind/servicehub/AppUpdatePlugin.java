@@ -67,6 +67,9 @@ public class AppUpdatePlugin extends Plugin {
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL(url).openConnection();
+            // 망이 끊기면 기본값(제한 없음)으로는 버튼이 '받는 중'에 머문다 — 읽기 제한은 한 번 읽을 때마다라 큰 APK 도 된다
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(30000);
             // 로그인이 풀렸으면 middleware 가 로그인 화면으로 보내지 않고 401 을 주게 — 받은 HTML 을 APK 로 깔려 하지 않는다
             conn.setRequestProperty("Accept", "application/vnd.android.package-archive");
             conn.setInstanceFollowRedirects(false);
@@ -81,6 +84,7 @@ public class AppUpdatePlugin extends Plugin {
             params.setAppPackageName(getContext().getPackageName());
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
             int id = installer.createSession(params);
+            boolean committed = false;
             try (PackageInstaller.Session session = installer.openSession(id)) {
                 try (InputStream in = conn.getInputStream(); OutputStream out = session.openWrite("app.apk", 0, conn.getContentLengthLong())) {
                     byte[] buf = new byte[64 * 1024];
@@ -93,6 +97,10 @@ public class AppUpdatePlugin extends Plugin {
                 Intent status = new Intent(ACTION).setPackage(getContext().getPackageName());
                 int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? PendingIntent.FLAG_MUTABLE : 0);
                 session.commit(PendingIntent.getBroadcast(getContext(), id, status, flags).getIntentSender());
+                committed = true;
+            } finally {
+                // 받다 끊기면 반쯤 쓴 설치 세션이 남아 저장 공간을 먹는다 — 버린다
+                if (!committed) installer.abandonSession(id);
             }
         } catch (Exception e) {
             call.reject("업데이트를 깔지 못했다: " + e.getMessage());
