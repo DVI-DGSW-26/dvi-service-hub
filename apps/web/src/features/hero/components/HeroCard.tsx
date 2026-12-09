@@ -45,7 +45,7 @@ function Pill({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 
 /**
  * 인사 + 오늘 요약 + 전사 공지. 옅은 하늘색 배경, 오른쪽에 건물 그림 — 위젯 편집의 꾸미기에서 그림을 고르면 카드 전체에 깐다.
- * 카드가 옆 패널 높이에 맞춰 늘어나도 내용은 세로 가운데에 둔다.
+ * 카드가 옆 패널 높이에 맞춰 늘어나도 내용은 세로 가운데에 둔다. 휴대폰 크게(4×4)만 날짜 · 인사는 위에, 요약 · 공지는 아래에 붙인다.
  */
 export function HeroCard({ me, loading = false, image, size, className = '' }: HeroCardProps) {
   // 자정을 넘겨 켜 두어도 날짜가 바뀌게
@@ -130,7 +130,7 @@ export function HeroCard({ me, loading = false, image, size, className = '' }: H
         </div>
       </div>
 
-      {/* 크게(4×4)는 칸이 남아 공지 요약 줄까지 — 넓은 공지 줄(이름 · 넘김 단추)은 휴대폰 폭에서 세 줄로 깨져 한 줄 모양에 요약만 더한다 */}
+      {/* 크게(4×4)는 칸이 남아 공지 요약 줄까지 — 넓은 공지 줄(이름 · 넘김 버튼)은 휴대폰 폭에서 세 줄로 깨져 한 줄 모양에 요약만 더한다 */}
       <NoticeTicker compact={!!size} brief={!!size && size !== 'l'} className="flex-none" />
     </section>
   )
