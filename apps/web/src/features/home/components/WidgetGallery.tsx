@@ -59,7 +59,7 @@ export function WidgetEditBar({ layout, defs, picking = false }: GalleryProps) {
         </div>
       </aside>
 
-      {/* 좁은 화면 — 탭 바 자리는 편집 탭 바(EditTabBar)가 쓰니 그 위에 */}
+      {/* 좁은 화면 — 탭 바 자리는 편집 탭 바(EditTabBar)가 쓰니 그 위에. 기본 배치는 편집 탭 바에 있어 여기 두지 않는다(같은 버튼이 위아래 두 번 보였다) */}
       <div className={`glass-chrome fixed inset-x-3 bottom-[calc(5.25rem+var(--safe-bottom))] z-30 flex items-center gap-2 rounded-[22px] p-2 lg:hidden dv:rounded-xl dv:shadow-lg ${picking ? 'hidden' : ''}`}>
         <button
           type="button"
@@ -70,7 +70,6 @@ export function WidgetEditBar({ layout, defs, picking = false }: GalleryProps) {
           <Plus className="size-[18px]" aria-hidden="true" />
           {t.widgets.galleryTitle}
         </button>
-        <div className="flex-1">{reset}</div>
       </div>
       <Modal open={sheet} onClose={() => setSheet(false)} labelledBy={`${titleId}-sheet`} className="lg:hidden">
         <div className="flex max-h-[80dvh] flex-col p-4">

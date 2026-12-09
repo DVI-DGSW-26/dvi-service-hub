@@ -85,8 +85,9 @@ export function WidgetCell({ c, index, list, stack, look, overlay, def, size, ed
             <Minus className="size-4" strokeWidth={3} aria-hidden="true" />
           </button>
         )}
-        {/* 그림을 고칠 수 있는 위젯(인사 카드)은 그 위에서 바로 — 위젯 내용은 inert 라 그 밖에 둔다. no-drag: 메뉴 안을 눌러도 위젯이 끌리지 않게 */}
-        {editing && def.decor && (
+        {/* 그림을 고칠 수 있는 위젯(인사 카드)은 그 위에서 바로 — 위젯 내용은 inert 라 그 밖에 둔다. no-drag: 메뉴 안을 눌러도 위젯이 끌리지 않게.
+            좁은 화면(stack)은 편집 탭 바(EditTabBar)의 이미지 변경이 같은 일을 해 두지 않는다 — 같은 버튼이 위아래 두 번 보였다 */}
+        {editing && def.decor && !stack && (
           <div className="no-drag absolute top-3 right-3 z-10">
             <DecorMenu
               kind={def.decor}
