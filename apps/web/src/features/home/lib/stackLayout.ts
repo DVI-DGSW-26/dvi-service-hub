@@ -74,3 +74,22 @@ export function stepSize(supported: StackSize[], from: StackSize, side: 'l' | 'r
   const clamp = (v: number) => Math.min(4, Math.max(1, v))
   return nearest(supported, across ? clamp(w + n) : w, across ? h : clamp(h + n), across)
 }
+
+/** 화면에서의 위 · 아래 끝(px) — DOMRect 를 그대로 넘겨도 된다 */
+export interface Edges {
+  top: number
+  bottom: number
+}
+
+/**
+ * 크기를 바꾼 위젯을 따라 화면을 얼마나 스크롤할지(px, 양수면 아래로) — was 는 바꾸기 직전, now 는 바꾼 뒤 위젯의 화면 자리, view 는 테두리 · 손잡이가 머물 곳(상단 바 아래 ~ 화면 아래 끝).
+ * 위 손잡이(fromTop)면 아래 끝이 제자리에 있게 한다 — 위젯은 위에서부터 쌓여 늘면 아래로 자라 손과 반대로 움직였다.
+ * 다만 테두리 · 손잡이는 view 안에 붙든다(One UI 처럼 판 안에서만) — 위 끝이 view 에 닿으면 그 뒤로는 아래로 자라고, 아래 끝이 넘치면 화면이 따라 올라간다.
+ * 이미 view 밖에 있던 가장자리는 더 밀지만 않고 당겨 오지는 않는다(끄는 중 위젯이 튀지 않게)
+ */
+export function keepInView(was: Edges, now: Edges, view: Edges, fromTop: boolean): number {
+  const top = Math.min(view.top, was.top)
+  const bottom = Math.max(view.bottom, was.bottom)
+  const keep = fromTop ? now.bottom - was.bottom : 0
+  return Math.min(Math.max(keep, now.bottom - bottom), now.top - top)
+}

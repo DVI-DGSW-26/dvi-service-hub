@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { cellsFor, fits, grow, nudge, place, placeAt, placeOn, reach, sizeFor, span, tidy, valid, without, type Page } from './widgetLayout.ts'
 import { fromHalf, fromRows, parsePages } from './savedLayout.ts'
 import { guides } from './guides.ts'
-import { STACK_SIZES, parseStack, stack, stackSizeOf, stepSize } from './stackLayout.ts'
+import { STACK_SIZES, keepInView, parseStack, stack, stackSizeOf, stepSize } from './stackLayout.ts'
 
 const it = (i: string, x: number, y: number, w: number, h: number) => ({ i, x, y, w, h })
 const at = (page: Page, i: string) => page.find((c) => c.i === i)
@@ -261,4 +261,19 @@ test('stepSize — 손잡이는 칸 단위 크기로만: 끈 쪽 칸 수를 먼�
   // 그릴 수 없는 크기로는 가지 않는다(인사 카드는 1×1 · 1×2 가 없다)
   assert.equal(stepSize(['4x1', 's', '3x2', 'w', '2x3', 'm', 'l'], 's', 'l', -1), 's')
   assert.equal(stepSize(['m', 'l'], 'l', 'b', -2), 'm')
+})
+
+test('keepInView — 크기를 바꾸는 위젯: 위 손잡이면 아래 끝을 붙들고, 테두리 · 손잡이는 화면(view) 안에, 이미 밖이던 끝은 당겨 오지 않는다', () => {
+  const view = { top: 92, bottom: 863 }
+  const e = (top: number, bottom: number) => ({ top, bottom })
+  // 가운데 위젯을 위 손잡이로 한 칸 키우면 아래 끝(600)이 제자리에 있게 그만큼 내린다 · 줄이면 올린다
+  assert.equal(keepInView(e(300, 600), e(300, 700), view, true), 100)
+  assert.equal(keepInView(e(300, 700), e(300, 600), view, true), -100)
+  // 맨 위 위젯 — 위 끝이 상단 바 밑(92)에 닿는 만큼만, 나머지는 아래로 자란다(09245c5 전에는 100 을 내려 위 끝이 0 위로 갔다)
+  assert.equal(keepInView(e(100, 400), e(100, 500), view, true), 8)
+  // 아래 손잡이로 화면 아래에서 키우면 넘친 만큼 화면이 따라 올라간다 · 넘치지 않으면 그대로
+  assert.equal(keepInView(e(500, 800), e(500, 900), view, false), 37)
+  assert.equal(keepInView(e(300, 600), e(300, 700), view, false), 0)
+  // 이미 상단 바 위로 나가 있던 위 끝은 더 밀지도 당겨 오지도 않는다
+  assert.equal(keepInView(e(50, 400), e(50, 500), view, true), 0)
 })
