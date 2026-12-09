@@ -4,6 +4,7 @@ import { useI18n } from '@/shared/i18n'
 import { inApp } from '@/shared/lib'
 import { Badge, DV_BUTTON, DV_SIZE, Skeleton } from '@/shared/ui'
 import { APK_URL, fetchReleases, type Release } from '../lib/releases'
+import { QrCode } from './QrCode'
 
 const android = /android/i.test(navigator.userAgent)
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)}MB`
@@ -52,13 +53,14 @@ export function DownloadPage() {
             )}
           </div>
 
-          {/* Android 가 아니면(PC · iPhone) 받아도 깔 수 없다 — 휴대폰에서 열 이 페이지 주소를 크게 두고 다운로드는 보조 버튼으로 */}
+          {/* Android 가 아니면(PC · iPhone) 받아도 깔 수 없다 — 휴대폰 카메라로 읽을 QR 과 이 페이지 주소를 크게 두고 다운로드는 보조 버튼으로 */}
           {!android && (
             <div className="mt-5 rounded-2xl bg-subtle px-4 py-4 dv:rounded-lg">
               <p className="flex gap-2.5 text-sm text-muted">
                 <Info className="mt-0.5 size-4 flex-none text-accent" aria-hidden="true" />
                 {d.notAndroid}
               </p>
+              <QrCode value={`${location.origin}/app/`} className="mx-auto mt-4 size-44 ring-1 ring-line" />
               <p className="mt-3 text-center text-2xl font-bold tracking-[-0.02em] break-all select-all dv:text-xl dv:font-semibold">
                 {location.host}
                 {location.pathname}
