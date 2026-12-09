@@ -120,13 +120,14 @@ const CSS = `
   width: min(300px, 85vw); display: flex; flex-direction: column;
   background: var(--bg); box-shadow: var(--shadow);
   /* 닫혀 있을 때 화면 밖으로 밀어도 그림자가 가장자리에 비친다 — 아예 숨긴다 */
-  visibility: hidden; transition: transform .2s ease, visibility .2s;
+  visibility: hidden; transition: transform .2s ease, visibility 0s .2s;
+  /* 열 때는 visibility 를 바로 바꾼다 — 전환 첫 순간에는 아직 hidden 이라 패널로 옮기는 focus() 가 무시됐다 */
 }
 .left .panel { left: 0; transform: translateX(-105%); border-right: 1px solid var(--border); }
 .right .panel { right: 0; transform: translateX(105%); border-left: 1px solid var(--border); }
 .open .backdrop { opacity: 1; pointer-events: auto; }
-.open .panel { transform: none; visibility: visible; }
-@media (prefers-reduced-motion: reduce) { .panel, .backdrop, .fab { transition: none; } }
+.open .panel { transform: none; visibility: visible; transition: transform .2s ease, visibility 0s; }
+@media (prefers-reduced-motion: reduce) { .panel, .open .panel, .backdrop, .fab { transition: none; } }
 
 .head {
   display: flex; align-items: center; justify-content: space-between;
