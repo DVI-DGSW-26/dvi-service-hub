@@ -50,7 +50,7 @@ export function EditDock({ decor, onTidy, onUndo, onReset, onDone, side }: EditD
       role="toolbar"
       aria-label={kind ? t.widgets.decor.adjust : t.widgets.dock}
       style={{ '--side': `${side}px` } as CSSProperties}
-      className="glass-strong animate-materialize fixed inset-x-3 bottom-[calc(0.75rem+var(--safe-bottom))] z-40 flex flex-wrap items-center gap-x-1 gap-y-2 rounded-[22px] p-1.5 dv:rounded-xl dv:shadow-lg dv:lg:rounded-xl lg:inset-x-auto lg:bottom-6 lg:left-[calc((100%+var(--side))/2)] lg:w-max lg:max-w-[calc(100vw-24px)] lg:-translate-x-1/2 lg:justify-center lg:rounded-2xl lg:p-2"
+      className="glass-strong glass-appear fixed inset-x-3 bottom-[calc(0.75rem+var(--safe-bottom))] z-40 flex flex-wrap items-center gap-x-1 gap-y-2 rounded-[22px] p-1.5 dv:rounded-xl dv:shadow-lg dv:lg:rounded-xl lg:inset-x-auto lg:bottom-6 lg:left-[calc((100%+var(--side))/2)] lg:w-max lg:max-w-[calc(100vw-24px)] lg:-translate-x-1/2 lg:justify-center lg:rounded-2xl lg:p-2"
     >
       {kind && pos ? (
         <>
