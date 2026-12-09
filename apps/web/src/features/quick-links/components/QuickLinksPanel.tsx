@@ -157,7 +157,7 @@ export function QuickLinksPanel({ size, className = '' }: { size?: StackSize; cl
   // 줄은 칸 높이를 나눠 채운다(auto-rows-fr) — 줄이 숨겨지거나 아래가 비지 않게
   const fixed = size && !wide
   // 고정 칸 목록은 넘치는 줄을 잘라 내니(overflow-hidden) 타일 테두리(ring 1px, 바깥에 그려짐)가 가장자리에서 잘린다 — 안쪽 1px 여유, 바깥 -1px 로 자리는 그대로
-  const FIXED_LIST = `${size ? 'dv:-m-px dv:p-px' : ''} ${fixed ? 'auto-rows-fr dv:gap-2' : ''}`
+  const FIXED_LIST = `${size ? '-m-px p-px' : ''} ${fixed ? 'auto-rows-fr dv:gap-2' : ''}`
   const FIXED_TILE = fixed ? '@max-[380px]:gap-1.5 @max-[380px]:p-2.5' : ''
   const FIXED_ICON = fixed ? '@max-[380px]:size-7 @max-[380px]:[&>svg]:size-4' : ''
   return (
