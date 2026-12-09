@@ -54,13 +54,16 @@ export function HeroCard({ me, loading = false, image, size, className = '' }: H
   const schedule = useQuery({ ...scheduleQueries.recent(toIso(now)), select: (days) => days.at(-1)?.items ?? [] })
   const maintenance = useQuery(maintenanceQueries.list())
   const { t, lang } = useI18n()
+  // 못 불러온 그림(오프라인 · 지운 주소 등)은 깨진 그림 대신 기본 카드로 — 저장해 둔 선택은 그대로 두어 다음에 다시 불러 본다(Wallpaper 와 같다)
+  const [failed, setFailed] = useState<string | null>(null)
   // 고른 그림은 카드 전체를 덮고, 글자가 있는 왼쪽부터 바탕색으로 옅게 덮는다(styles/home.css 의 .hero-scrim)
-  const picture = image && (
-    <>
-      <img data-decor="hero" src={image.src} alt="" style={placeStyle(image.pos)} className="pointer-events-none absolute inset-0 size-full object-cover" />
-      <div aria-hidden="true" className="hero-scrim pointer-events-none absolute inset-0" />
-    </>
-  )
+  const picture =
+    image && failed !== image.src ? (
+      <>
+        <img data-decor="hero" src={image.src} alt="" style={placeStyle(image.pos)} onError={() => setFailed(image.src)} className="pointer-events-none absolute inset-0 size-full object-cover" />
+        <div aria-hidden="true" className="hero-scrim pointer-events-none absolute inset-0" />
+      </>
+    ) : null
 
   // 한 줄(4×1) — 날짜와 인사 한 줄. 공지는 넓게 이상에서
   if (size === '4x1') {
