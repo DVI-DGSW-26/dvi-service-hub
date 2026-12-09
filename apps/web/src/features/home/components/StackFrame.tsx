@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { useI18n } from '@/shared/i18n'
+import { haptic } from '@/shared/lib'
 import type { StackSize } from '@/shared/widget'
 import { STACK_CELLS, stepSize } from '../lib/stackLayout'
 
@@ -76,7 +77,7 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
             r.to = next
             // 판은 손을 따라 늘이지 않고 그 크기의 칸으로 바로 다시 놓는다 — 크기 표시도 그 렌더에서 같이 바뀐다(current)
             onPreview(next, side)
-            if ('vibrate' in navigator) navigator.vibrate(8)
+            haptic(8)
           }}
           onPointerUp={() => resizing.current && end(side, resizing.current.to)}
           // 시스템이 손을 가져가면(스크롤 등) 처음 크기로 내려앉는다

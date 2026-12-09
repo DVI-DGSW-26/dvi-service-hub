@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { flushSync } from 'react-dom'
 import type { StackLayout } from '../hooks/useStackLayout'
 import { useI18n } from '@/shared/i18n'
-import { motionOff } from '@/shared/lib'
+import { haptic, motionOff } from '@/shared/lib'
 import { EASE } from '@/shared/constants'
 import { type Item } from '../lib/widgetLayout'
 import { STACK_CELLS, keepInView, stackSizeOf } from '../lib/stackLayout'
@@ -197,7 +197,7 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
       onEdit()
     }
     setPicked(h.i)
-    if ('vibrate' in navigator) navigator.vibrate(10) // iOS Safari 에는 없다
+    haptic(10)
   }
   /** 골라진 채 움직이기 시작 — 옮기는 중으로 */
   const startMove = () => {
