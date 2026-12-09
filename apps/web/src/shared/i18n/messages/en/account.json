@@ -11,7 +11,7 @@
     "email": "Work email",
     "department": "Department",
     "unassigned": "Not assigned",
-    "note": "Your name, email, and department are managed by the admin team. To change them, let the IT team know."
+    "note": "To change your name, email, or department, let the R&D team know."
   },
   "signIn": {
     "title": "Sign-in methods",
