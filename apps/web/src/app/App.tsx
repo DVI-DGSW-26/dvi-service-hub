@@ -180,7 +180,8 @@ export default function App() {
         <ShellUpdate dv={dv} />
 
         {/* 화면을 옮기면 옮긴 방향에서 밀려 들어온다(usePageIn) */}
-        <main ref={mainRef} id="main" tabIndex={-1} className={`flex-1 outline-none ${dv ? 'p-4 md:p-6' : 'pt-5'} ${home ? 'flex flex-col board-fit:min-h-0' : ''} ${adjusting === 'wallpaper' ? 'invisible' : ''}`} data-adjust={adjusting ?? undefined} {...endOnEmpty}>
+        {/* 편집 중에는 화면 아래 편집 독(아래 24px + 높이 56px) 자리를 비워 맨 아래 위젯과 손잡이가 가려지지 않게 — 한 화면 판은 그만큼 행이 낮아진다 */}
+        <main ref={mainRef} id="main" tabIndex={-1} className={`flex-1 outline-none ${dv ? 'p-4 md:p-6' : 'pt-5'} ${home ? 'flex flex-col board-fit:min-h-0' : ''} ${home && editing ? 'lg:pb-24' : ''} ${adjusting === 'wallpaper' ? 'invisible' : ''}`} data-adjust={adjusting ?? undefined} {...endOnEmpty}>
           <SwipePeek page={route.page} render={(p) => screen(p, true)} />
           <Suspense>
             {/* 홈은 떠나도 숨겨 둔다 — 돌아올 때 위젯을 처음부터 다시 그리면 휴대폰에서 끊긴다 */}
