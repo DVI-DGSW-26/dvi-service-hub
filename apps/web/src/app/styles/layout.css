@@ -119,13 +119,3 @@
     padding-inline: 1.5rem;
   }
 }
-/* 휴대폰 아래 시트(PopoverPanel) — 모달 모서리 16px · 막 rgb(0 0 0 / 0.4), 다크 0.6 (PDF 7.8) */
-:root[data-design='dvision'] .popover-panel[open] {
-  border-radius: 1rem 1rem 0 0;
-}
-:root[data-design='dvision'] .popover-panel::backdrop {
-  background: rgb(0 0 0 / 0.4);
-}
-:root[data-design='dvision'][data-theme='dark'] .popover-panel::backdrop {
-  background: rgb(0 0 0 / 0.6);
-}

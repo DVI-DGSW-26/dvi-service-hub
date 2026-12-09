@@ -46,7 +46,8 @@
     inherits: true;
     initial-value: 0;
   }
-  .modal::backdrop {
+  /* 펼침 메뉴는 휴대폰에서만 dialog(시트)라 막이 있다 */
+  :is(.modal, .popover-panel)::backdrop {
     opacity: calc(1 - var(--sheet-drag, 0));
     background: oklch(0.15 0.01 var(--accent-h) / 0.42);
     -webkit-backdrop-filter: blur(6px);
@@ -99,8 +100,8 @@
       /* 열려 있는 내내 제 층 — 올라오기가 끝날 때 · 끌기를 시작할 때 층을 새로 만들며 큰 유리를 다시 그리느라 한두 프레임 깨져 보였다(modalBehavior 의 useSheetDrag) */
       will-change: transform;
     }
-    /* 뒤 막은 어둡게만 — 펼침 메뉴 시트와 같다. 시트가 거의 다 덮어 흐림은 위 틈에만 보이는데, 막이 옅어지는 동안 화면 전체를 매 프레임 다시 흐려 첫 열기가 끊겼다 */
-    .modal::backdrop {
+    /* 뒤 막은 어둡게만. 시트가 거의 다 덮어 흐림은 위 틈에만 보이는데, 막이 옅어지는 동안 화면 전체를 매 프레임 다시 흐려 첫 열기가 끊겼다 */
+    :is(.modal, .popover-panel)::backdrop {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
@@ -168,11 +169,6 @@
     animation: sheet-in var(--sheet-in);
     /* 모달 시트와 같이 열려 있는 내내 제 층 */
     will-change: transform;
-  }
-  .popover-panel::backdrop {
-    opacity: calc(1 - var(--sheet-drag, 0));
-    background: oklch(0.15 0.01 var(--accent-h) / 0.42);
-    animation: backdrop-in 260ms ease;
   }
 }
 
