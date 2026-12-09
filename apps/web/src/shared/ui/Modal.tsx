@@ -93,6 +93,8 @@ export function Modal({ open, onClose, labelledBy, wide = false, full = false, c
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
+      // 위젯 안에서 연 시트의 길게 누름이 위젯(WidgetCell · StackBoard)까지 올라가 막히면 안드로이드가 글 고르기의 복사 툴바를 띄우지 않는다
+      onContextMenu={(e) => e.stopPropagation()}
     >
       <div
         ref={panelRef}
