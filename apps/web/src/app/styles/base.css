@@ -64,13 +64,14 @@
     outline-offset: 2px;
   }
 
-  /* OS 의 '동작 줄이기' · 테마 메뉴의 애니메이션 끄기 — 움직임 없이 바로 바뀐다 */
+  /* OS 의 '동작 줄이기' · 테마 메뉴의 애니메이션 끄기 — 움직임 없이 바로 바뀐다(기다림도 없앤다: 휴대폰 시트의 60ms · 위젯 갤러리의 차례) */
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
     ::after {
       transition-duration: 0.01ms !important;
       animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
     }
   }
   :root[data-motion='off'] *,
@@ -78,6 +79,7 @@
   :root[data-motion='off'] ::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
   }
 }

@@ -104,15 +104,6 @@
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
-    /* 애니메이션을 끄면(base.css 는 길이만 0 으로) 기다림도 없앤다 */
-    :root[data-motion='off'] .modal[open] {
-      animation-delay: 0s;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .modal[open] {
-        animation-delay: 0s;
-      }
-    }
     .modal[data-closing] {
       animation: sheet-out var(--sheet-out) forwards;
     }
