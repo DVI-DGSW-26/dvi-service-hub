@@ -56,10 +56,21 @@ export const stackSizeOf = (supported: StackSize[], saved: StackSize | undefined
  * 가로 w · 세로 h 칸에 가장 가까운, 그릴 수 있는 크기 — 끄는 쪽(across 면 가로) 칸 수를 먼저 맞추고, 같으면 다른 쪽이 가까운 것.
  * 없는 조합(3×4 등)은 그 쪽 칸 수가 가까운 것으로
  */
-export const nearest = (supported: StackSize[], w: number, h: number, across: boolean) => {
+const nearest = (supported: StackSize[], w: number, h: number, across: boolean) => {
   const gap = (s: StackSize) => {
     const [dw, dh] = [Math.abs(STACK_CELLS[s][0] - w), Math.abs(STACK_CELLS[s][1] - h)]
     return across ? dw * 10 + dh : dh * 10 + dw
   }
   return supported.reduce((a, b) => (gap(b) < gap(a) ? b : a))
+}
+
+/**
+ * 크기 손잡이로 고른 크기 — from 에서 끈 변(l · r 은 가로, t · b 는 세로) 쪽 칸 수를 n 만큼 늘리거나(음수면 줄여) 1~4 칸 안에서 그릴 수 있는 가장 가까운 것.
+ * 끄는 동안에도 위젯은 이 크기의 칸 크기로만 그린다 — 칸 사이 크기로 그리면 칸 수에 맞춘 내용(업무시스템 카드 열 장 등)이 눌려 겹친다
+ */
+export function stepSize(supported: StackSize[], from: StackSize, side: 'l' | 'r' | 't' | 'b', n: number): StackSize {
+  const [w, h] = STACK_CELLS[from]
+  const across = side === 'l' || side === 'r'
+  const clamp = (v: number) => Math.min(4, Math.max(1, v))
+  return nearest(supported, across ? clamp(w + n) : w, across ? h : clamp(h + n), across)
 }

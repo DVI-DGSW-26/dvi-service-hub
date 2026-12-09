@@ -271,7 +271,7 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
   }
 
   /**
-   * 크기 손잡이를 놓았다 — 그 크기로 칸을 다시 놓고, 모든 위젯을 놓기 직전 모양(끈 위젯은 손에 붙은 크기)에서 새 자리로 이어 옮긴다(FLIP).
+   * 크기 손잡이를 놓았다 — 그 크기로 칸을 다시 놓고, 모든 위젯을 놓기 직전 자리에서 새 자리로 미끄러뜨린다(FLIP). 크기는 끄는 동안 이미 그 칸 크기다.
    * 위 손잡이(t)면 아래 가장자리가 화면에서 제자리에 있게 그만큼 스크롤한다 — 위젯은 위에서부터 쌓여 늘면 아래로 자라, 위 손잡이를 끄는 손과 반대로 움직였다.
    * View Transition 은 쓰지 않는다 — 바뀌는 동안 화면 전체를 그림으로 덮어 테두리가 그 아래로 들어가고, 손에 붙은 테두리와 따로 움직였다
    */
@@ -297,10 +297,8 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
       if (!from) continue
       const to = c.getBoundingClientRect()
       const [dx, dy] = [from.left - to.left, from.top - to.top]
-      const sized = Math.abs(from.width - to.width) > 0.5 || Math.abs(from.height - to.height) > 0.5
-      if (!dx && !dy && !sized) continue
-      const size = (r: DOMRect) => (sized ? { width: `${r.width}px`, height: `${r.height}px` } : {})
-      c.animate([{ translate: `${dx}px ${dy}px`, ...size(from) }, { translate: '0 0', ...size(to) }], { duration: 260, easing: EASE })
+      // 자리만 미끄러진다 — 폭 · 높이는 이어 바꾸지 않는다. 바뀌는 동안 새 모양이 칸 사이 크기로 그려져 카드가 겹쳤다(키보드로 한 단계 바꿀 때)
+      if (dx || dy) c.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 260, easing: EASE })
     }
   }
   /** 한 칸(+ 간격) 폭 — 칸은 정사각이라 높이도 같다 */
