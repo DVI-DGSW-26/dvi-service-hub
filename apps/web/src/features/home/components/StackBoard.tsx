@@ -21,7 +21,7 @@ interface StackBoardProps {
   /** 끌어 옮긴 위젯을 놓았다 — 놓기를 완료로 보고 편집을 끝낸다 */
   onDone: () => void
   /** 위젯 하나 — WidgetGrid 의 것을 그대로 쓴다. stack 은 칸 수(크기 손잡이를 끄는 동안은 놓으면 될 크기), overlay 는 고른 위젯 위에 얹는 테두리 · 손잡이 */
-  renderWidget: (c: Item, index: number, list: Item[], opts: { stack: StackSize; look?: StackSize; overlay?: ReactNode }) => ReactNode
+  renderWidget: (c: Item, index: number, list: Item[], opts: { stack: StackSize; overlay?: ReactNode }) => ReactNode
 }
 
 /** 이만큼(ms) 누르고 있으면 위젯이 들린다(쉴 때는 편집이 켜지며) — 그 전에 움직이면 스크롤(터치) · 글자 고르기(마우스) */
