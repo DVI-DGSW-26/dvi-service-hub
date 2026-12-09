@@ -78,9 +78,8 @@
 
 | 주소 | 누가 · 언제 | 약속 | 양쪽 이름 |
 | --- | --- | --- | --- |
-| `/api/auth/login` | 앱이 WebView 의 이동을 가로채 Custom Tab 으로 연다 | 앱이 `app=<challenge>`(verifier 의 S256, 43자) · `link=1` 을 붙인다. 허브는 `link=1` 이면 App Link 로, 없으면 옛 앱 주소로 티켓을 보낸다 | `AppLogin.shouldOverrideLoad` · `api/auth/login.ts` |
+| `/api/auth/login` | 앱이 WebView 의 이동을 가로채 Custom Tab 으로 연다 | 앱이 `app=<challenge>`(verifier 의 S256, 43자) · `link=1` 을 붙인다. 허브는 App Link 로 티켓을 보낸다. `link=1` 이 없는 앱 로그인은 오류다(2026-12-09) | `AppLogin.shouldOverrideLoad` · `api/auth/login.ts` |
 | `https://service-hub.dvi-ind.com/api/auth/return?ticket=` | 로그인을 마친 Custom Tab → 앱(App Link) | Android 가 `/.well-known/assetlinks.json` 의 패키지 이름 · 서명 지문으로 이 앱을 확인해야 앱이 받는다. 앱이 받지 못해 브라우저에 뜨면 허브가 앱으로 돌아가는 버튼을 보인다 | `AndroidManifest.xml`(autoVerify) · `lib/session.ts` 의 `APP_LINK` · `api/auth/return.ts` |
-| `com.dviind.servicehub://auth?ticket=` | 옛 앱 몫의 같은 길 | 다른 앱도 같은 이름을 걸 수 있어 새 앱은 쓰지 않는다. 옛 앱이 사라지면 서버와 매니페스트에서 함께 지운다(ADR 0008) | `lib/session.ts` 의 `APP_RETURN` |
 | `POST /api/auth/app` | 앱이 받은 티켓을 WebView 로 낸다 | 본문 `ticket=…&verifier=…`(form). 허브가 쿠키를 심고 원래 페이지로 보낸다. 티켓은 60초 | `AppLogin.handleOnNewIntent` · `api/auth/app.ts` |
 | 통합 로그아웃(end_session) | 앱이 가로채 Custom Tab 에서 마친다 | 앱이 `state=app-logout` 을 붙이고, 돌아온 허브(middleware)가 `/api/auth/return?logout=1` 로 앱에 돌려보낸다 | `AppLogin` 의 `LOGOUT_STATE` · `lib/session.ts` 의 `APP_LOGOUT_STATE` |
 | `intent://` 링크 | 빠른 바로가기의 플로우 · Gmail 앱 열기 | 앱이 Chrome 처럼 연다. 앱이 없으면 `browser_fallback_url`(https 만)로 | `IntentLinks.java` |

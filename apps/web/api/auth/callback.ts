@@ -13,7 +13,7 @@
  * 입사자도 허브에는 들어와서 "부서가 지정되지 않았다"는 안내를 봐야 한다.
  * 빈 화면이나 403 은 본인에게 고장으로 보인다.
  */
-import { APP_LINK, APP_RETURN, AUTH_COOKIE, authCookie, buildCookie, readCookie, sealTicket, verifySession } from '../../lib/session.js';
+import { APP_LINK, AUTH_COOKIE, authCookie, buildCookie, readCookie, sealTicket, verifySession } from '../../lib/session.js';
 import { configError, decodeJwt, discover, htmlError, redirect, safePath,
   type JwtClaims, type OidcMetadata, type PendingLogin } from '../../lib/oidc.js';
 import { sessionCookies, tooLarge, type TokenResponse } from '../../lib/keycloak.js';
@@ -32,8 +32,10 @@ function retryExpiredLogin(url: URL, pending: PendingLogin | null, clearPending:
   const login = new URL('/api/auth/login', url.origin);
   login.searchParams.set('next', safePath(pending?.next));
   if (pending?.action) login.searchParams.set('action', pending.action);
-  if (pending?.app) login.searchParams.set('app', pending.app);
-  if (pending?.link) login.searchParams.set('link', '1');
+  if (pending?.app) {
+    login.searchParams.set('app', pending.app);
+    login.searchParams.set('link', '1');
+  }
   login.searchParams.set('retried', '1');
   return redirect(login.toString(), clearPending);
 }
@@ -53,15 +55,14 @@ function withActionResult(pending: PendingLogin, status: string | null, origin: 
 
 /**
  * 로그인을 마치고 dest 로 보낸다. 앱이 Custom Tab 에서 시작한 로그인이면 쿠키를 여기(Chrome)에 심지 않고
- * 티켓에 담아 앱으로 넘긴다 — 앱 WebView 가 /api/auth/app 에서 받는다 (lib/session.ts)
+ * 티켓에 담아 App Link(APP_LINK)로 앱에 넘긴다 — 앱 WebView 가 /api/auth/app 에서 받는다 (lib/session.ts)
  */
 async function finish(pending: PendingLogin, dest: string, cookies: string[], secret: string): Promise<Response> {
   const clearPending = buildCookie(authCookie(pending.state), '', 0);
-  log('info', 'login.ok', 'user', { app: !!pending.app, link: pending.link, action: pending.action });
+  log('info', 'login.ok', 'user', { app: !!pending.app, action: pending.action });
   if (!pending.app) return redirect(dest, ...cookies, clearPending);
   const { origin, pathname, search, hash } = new URL(dest);
-  const back = pending.link ? origin + APP_LINK : APP_RETURN;
-  return redirect(`${back}?ticket=${await sealTicket(cookies, pathname + search + hash, pending.app, secret)}`, clearPending);
+  return redirect(`${origin}${APP_LINK}?ticket=${await sealTicket(cookies, pathname + search + hash, pending.app, secret)}`, clearPending);
 }
 
 export default async function handler(req: Request): Promise<Response> {

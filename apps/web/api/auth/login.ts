@@ -8,7 +8,7 @@
  * 비밀번호 변경 · OTP 등록 · 패스키 등록 · 삭제. 이미 로그인돼 있으면 Keycloak 이 그 화면만 띄우고 돌려보낸다.
  */
 import { AUTH_COOKIE, CHALLENGE, authCookie, buildCookie, signSession } from '../../lib/session.js';
-import { configError, discover, pkceChallenge, randomString, redirect, safePath, type PendingLogin }
+import { configError, discover, htmlError, pkceChallenge, randomString, redirect, safePath, type PendingLogin }
   from '../../lib/oidc.js';
 import { log } from '../../lib/log.js';
 
@@ -18,13 +18,14 @@ export const config = { runtime: 'edge' };
 const ACTION = /^(UPDATE_PASSWORD|CONFIGURE_TOTP|webauthn-register-passwordless|delete_credential:[A-Za-z0-9-]{1,64})$/;
 
 /**
- * 휴대폰 앱이 Custom Tab 으로 연 로그인 — callback 이 쿠키 대신 티켓을 앱으로 넘긴다 (lib/session.ts).
- * link: 티켓을 App Link 로 받는 새 앱. 없으면 옛 앱 주소로
+ * 휴대폰 앱이 Custom Tab 으로 연 로그인 — callback 이 쿠키 대신 티켓을 App Link 로 앱에 넘긴다 (lib/session.ts).
+ * 앱은 link=1 을 붙인다(1.3.0 부터). 없으면 옛 앱 주소(custom scheme)로 받겠다는 것인데, 다른 앱도 그 주소를 걸어
+ * 티켓을 가로챌 수 있어 닫았다(docs/adr/0008) — null 이면 오류로 둔다
  */
-function appLogin(url: URL): Pick<PendingLogin, 'app' | 'link'> {
+function appLogin(url: URL): Pick<PendingLogin, 'app'> | null {
   const app = url.searchParams.get('app');
   if (!app || !CHALLENGE.test(app)) return {};
-  return { app, link: url.searchParams.get('link') === '1' || undefined };
+  return url.searchParams.get('link') === '1' ? { app } : null;
 }
 
 export default async function handler(req: Request): Promise<Response> {
@@ -51,7 +52,9 @@ export default async function handler(req: Request): Promise<Response> {
   const action = requested && ACTION.test(requested) ? requested : undefined;
   // callback 이 authentication_expired 로 다시 보낸 것 — 한 번만 다시 시작하게 표시해 둔다
   const retried = url.searchParams.get('retried') === '1' || undefined;
-  const { app, link } = appLogin(url);
+  const fromApp = appLogin(url);
+  if (!fromApp) return htmlError('이 앱에서는 로그인할 수 없어요', '허브 앱을 최신 버전으로 업데이트해 주세요.', 400, { code: 'app_link' });
+  const { app } = fromApp;
 
   const state = randomString(24);
   const nonce = randomString(24);
@@ -59,7 +62,7 @@ export default async function handler(req: Request): Promise<Response> {
 
   // 로그인 진행 상태는 10분만 유효하다
   const pending = await signSession(
-    { state, nonce, verifier, next, action, retried, app, link, exp: Math.floor(Date.now() / 1000) + 600 } satisfies PendingLogin,
+    { state, nonce, verifier, next, action, retried, app, exp: Math.floor(Date.now() / 1000) + 600 } satisfies PendingLogin,
     secret,
     AUTH_COOKIE,
   );
@@ -76,6 +79,6 @@ export default async function handler(req: Request): Promise<Response> {
   auth.searchParams.set('code_challenge_method', 'S256');
   if (action) auth.searchParams.set('kc_action', action);
 
-  log('info', 'login.start', 'user', { next, action, app: !!app, link, retried });
+  log('info', 'login.start', 'user', { next, action, app: !!app, retried });
   return redirect(auth.toString(), buildCookie(authCookie(state), pending, 600));
 }
