@@ -21,7 +21,11 @@ export const config = {
   // assets/ 는 sw.js 가 받아 둔 index.html 이 middleware 없이 뜬 뒤 불러간다 — 세션(10분)이 끝났다고 막으면 JS 가 안 떠 갱신도 못 하고 흰 화면이 된다.
   // 이름이 해시라 index.html(로그인 필요) 없이는 주소를 알 수 없다
   // .well-known/assetlinks.json 은 Android 가 로그인 없이 읽어 앱(App Link)을 확인한다 — 막으면 로그인 티켓이 앱으로 가지 못한다(api/auth/return.ts)
-  matcher: ['/((?!api/auth|api/switcher|api/health|_vercel|assets/|favicon\\.svg|manifest\\.webmanifest|icons/|sw\\.js|switcher\\.js|logos/|\\.well-known/).*)'],
+  // decor/ 는 홈 기본 배경 · 인사 카드 그림(src/features/decor). 세션(10분)이 끝난 뒤 그림 요청은 페이지 이동이 아니라 401 JSON 을 받아
+  // 그림이 깨졌다 — sw.js 가 받아 둔 화면으로 다시 열면 API 는 갱신해 살아나도 그림은 깨진 채 남았다.
+  // 회사 이름 · 글자가 없는 그라데이션 SVG 뿐이라 열어 둔다. 회사 자료(사진 · 문서 · 로고가 든 그림)는 decor/ 에 두지 않는다.
+  // 이 경로는 아래 옛 주소 → 회사 도메인 옮기기도 건너뛰지만, 화면이 아닌 그림이라 로그인 쿠키가 필요 없어 상관없다
+  matcher: ['/((?!api/auth|api/switcher|api/health|_vercel|assets/|favicon\\.svg|manifest\\.webmanifest|icons/|sw\\.js|switcher\\.js|logos/|decor/|\\.well-known/).*)'],
 };
 
 /** 로컬에서 띄운 것(vercel dev). 배포는 *.vercel.app · 회사 도메인으로만 들어와 이 이름이 될 수 없다 */
