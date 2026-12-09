@@ -7,7 +7,7 @@ import { longToday, shortDate, useTitle } from '@/shared/format'
 import { calendarQueries } from '../api/queries'
 import { useMonthSwipe, type Dir } from '../hooks/useMonthSwipe'
 import type { CalendarEntryKind, CalendarEvent } from '@/shared/types'
-import { DV_BUTTON, DV_MODAL_EYEBROW, DV_MODAL_TITLE, DV_SIZE, Modal, useOpenedBody } from '@/shared/ui'
+import { DV_BUTTON, DV_MODAL_EYEBROW, DV_MODAL_TITLE, DV_SIZE, Modal, useSheetSettled } from '@/shared/ui'
 import { EventDot, MonthGrid, WeekdayRow } from './MonthGrid'
 
 interface CalendarModalProps {
@@ -39,7 +39,7 @@ export function CalendarModal({ open, start, today, onClose }: CalendarModalProp
     // 고른 날이 새 달에 없으면 — 오늘이 그 달이면 오늘, 아니면 1일
     setSelected((s) => (inMonth(s, next) ? s : inMonth(today, next) ? today : `${monthKey(next)}-01`))
   }, open)
-  const body = useOpenedBody(open, viewportRef)
+  const settled = useSheetSettled(open, viewportRef)
 
   const select = (iso: string) => {
     setSelected(iso)
@@ -107,9 +107,10 @@ export function CalendarModal({ open, start, today, onClose }: CalendarModalProp
             {/* 세로 스크롤은 브라우저에, 가로 밀기는 여기서 */}
             <div ref={viewportRef} className="min-h-0 flex-1 touch-pan-y overflow-hidden select-none" {...bind}>
               <div ref={trackRef} className="flex h-full" style={{ transform: 'translate3d(-100%,0,0)' }}>
-                {/* 달 세 장(칸 120여 개)은 시트가 다 열린 뒤에 그린다 — 처음 그림 · 올라오는 도중의 그림이 무거워 시트가 늦게 나오거나 멈췄다(useOpenedBody) */}
-                {body && ([-1, 0, 1] as const).map((offset) => {
+                {([-1, 0, 1] as const).map((offset) => {
                   const m = addMonths(month, offset)
+                  // 보이는 달은 처음부터, 화면 밖의 앞 · 뒤 달은 시트가 다 열린 뒤에 그린다 — 세 장(칸 120여 개)을 한 번에 그리면 첫 그림이 무거워 시트가 튀어 나왔다
+                  if (offset !== 0 && !settled) return <div key={offset} className="h-full w-full flex-none" />
                   return (
                     <MonthPane
                       key={monthKey(m)}
