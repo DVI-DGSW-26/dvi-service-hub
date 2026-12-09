@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from 'react'
-import { FLING_SPEED, VELOCITY_WINDOW } from '@/shared/constants'
-import { releaseSpeed, type Trail } from '@/shared/lib'
+import { FLING_SPEED, GLIDE, VELOCITY_WINDOW } from '@/shared/constants'
+import { glide, releaseSpeed, type Trail } from '@/shared/lib'
 
 // 넘길 페이지 고르기 — Android ViewPager(determineTargetPage)와 같다: 25dp 넘게 끌고 400dp/s 넘게 던졌으면 던진 쪽으로,
 // 아니면 절반 넘게 끌었을 때만. 그리고 Compose Pager 의 기본(PagerSnapDistance.atMost(1))처럼 한 번에 한 페이지까지
@@ -46,11 +46,17 @@ export function useSwipePages(ref: RefObject<HTMLElement | null>, pageCount: num
     }
     // 쓰는 동안 · 미끄러지는 동안은 scroll-snap 을 끈다 — 브라우저가 옮겨 그린(transform) 페이지 자리로 다시 붙여 한 장이 더 넘어간다
     const snap = (on: boolean) => (view.style.scrollSnapType = on ? '' : 'none')
-    /** els 를 축 axis 로 from(px)에서 제자리로 — 다 미끄러지면(쓰는 중이 아니면) scroll-snap 을 다시 켠다 */
-    const settle = (els: HTMLElement[], axis: 'x' | 'y', from: number) => {
+    /**
+     * els 를 축 axis 로 from(px)에서 제자리로 — 손 빠르기(v, px/ms, 끈 쪽이 +)를 이어받아(glide) 놓는 순간 속도가 끊기지 않게.
+     * 시작 시각은 지금 프레임으로 — 두지 않으면 합성기가 받아 갈 때까지 한 프레임 멈췄다 간다. 다 미끄러지면(쓰는 중이 아니면) scroll-snap 을 다시 켠다
+     */
+    const settle = (els: HTMLElement[], axis: 'x' | 'y', from: number, v = 0) => {
       move(els, axis, 0)
       const reduce = !from || matchMedia('(prefers-reduced-motion: reduce)').matches
-      const anims = reduce ? [] : els.map((el) => el.animate([{ transform: `translate${axis.toUpperCase()}(${from}px)` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }))
+      const timing = glide(from, -Math.sign(from) * v, GLIDE.min, GLIDE.max)
+      const anims = reduce ? [] : els.map((el) => el.animate([{ transform: `translate${axis.toUpperCase()}(${from}px)` }, { transform: 'none' }], timing))
+      const now = document.timeline.currentTime
+      anims.forEach((a) => (a.startTime = now))
       void Promise.all(anims.map((a) => a.finished.catch(() => undefined))).then(() => !s?.axis && snap(true))
     }
 
@@ -91,14 +97,14 @@ export function useSwipePages(ref: RefObject<HTMLElement | null>, pageCount: num
       const target = multi ? landing(from - shown / size, v, flung, pageCount - 1) : from + dir
       const to = resting || !ok(target) ? from : target
       if (to === from) {
-        settle(axis === 'x' ? pages() : pages().slice(from, from + 1), axis, shown)
+        settle(axis === 'x' ? pages() : pages().slice(from, from + 1), axis, shown, v)
         return
       }
       move(pages(), axis, 0)
       view.scrollTo({ left: to * view.clientWidth, behavior: 'instant' })
       // 옆은 페이지들이 손을 뗀 자리에서 이어 미끄러지고, 위 · 아래는 새 페이지가 그쪽(위로 쓸면 아래)에서 들어온다
-      if (axis === 'x') settle(pages(), 'x', (to - from) * size + shown)
-      else settle(pages().slice(to, to + 1), 'y', (to - from) * size)
+      if (axis === 'x') settle(pages(), 'x', (to - from) * size + shown, v)
+      else settle(pages().slice(to, to + 1), 'y', (to - from) * size, v)
       rest = performance.now() + FLIP_REST
     }
     const cancel = () => {

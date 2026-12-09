@@ -68,14 +68,39 @@
  * shortcut: 자판만 뒤로 가기로 내리고 입력칸에 초점이 남으면 탭바도 숨은 채다, 거슬리면 visualViewport 로 자판 높이를 본다
  */
 @media (hover: none) {
+  /* 올라오고 내려가는 시간 · 곡선은 바텀시트와 같다(theme.css 의 --sheet-in · --sheet-out) — 다시 올라올 때는 시트가 열릴 때처럼, 내려갈 때는 닫힐 때처럼 */
   .tab-bar {
     transition:
-      translate 220ms cubic-bezier(0.32, 0.72, 0, 1),
-      visibility 220ms;
+      translate var(--sheet-in),
+      visibility var(--sheet-in);
   }
   body:has(:is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='button']), textarea, [contenteditable]):focus) .tab-bar {
     translate: 0 calc(100% + 1rem);
     visibility: hidden;
+    transition:
+      translate var(--sheet-out),
+      visibility var(--sheet-out);
+  }
+}
+
+/*
+ * 휴대폰 바텀시트(모달 시트 · 펼침 메뉴 시트 · 그림 보기)가 열려 있으면 아래 탭바도 내린다 — 입력칸에서처럼.
+ * 시트가 올라올 때 같이 내려가고(--sheet-in), 시트가 닫히기 시작하면(Modal 의 data-closing, 펼침 메뉴는 끌어 닫을 때 붙인다)
+ * 내려가는 시트와 같이 올라온다(--sheet-out). 끌어 내리는 동안은 숨은 채 — 놓아서 닫힐 때 올라오고, 제자리로 돌아가면 그대로 숨어 있다.
+ * 시트 위 시트를 닫으면 아래 시트가 남아 있으니 그대로 숨어 있다
+ */
+@variant max-sm {
+  body:has(dialog[open]:not([data-closing])) .tab-bar {
+    translate: 0 calc(100% + 1rem);
+    visibility: hidden;
+    transition:
+      translate var(--sheet-in),
+      visibility var(--sheet-in);
+  }
+  body:has(dialog[data-closing]) .tab-bar {
+    transition:
+      translate var(--sheet-out),
+      visibility var(--sheet-out);
   }
 }
 

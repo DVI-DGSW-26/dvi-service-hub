@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef,  type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { project } from '@/shared/lib'
-import { EASE, PHONE } from '@/shared/constants'
+import { PHONE, SHEET_IN } from '@/shared/constants'
 
 /** 끌어 내려 닫을 때 남은 거리를 내려가는 최대 시간 */
 const SHEET_MS = 240
@@ -22,6 +22,30 @@ export function preloadFonts(text: string) {
 }
 
 /**
+ * 시트가 다 열렸는지(dialog 의 여는 애니메이션이 끝났는지). 화면 밖에 있는 무거운 것(캘린더의 앞 · 뒤 달)만 이때 그린다 —
+ * 올라오는 도중에 그리면 그 프레임들이 멈췄다가 건너뛰었다. 보이는 내용은 처음부터 그린다(빈 시트가 올라오면 늦게 보인다).
+ * inside 는 dialog 안의 아무 요소. 끌기를 시작하거나(useSheetDrag 가 finish) 닫으면(cancel) 끝난 것으로 보고, 애니메이션을 껐으면 바로. 다시 열면 다시 기다린다
+ */
+export function useSheetSettled(open: boolean, inside: RefObject<HTMLElement | null>) {
+  const [ready, setReady] = useState(false)
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setReady(false)
+  }
+  useEffect(() => {
+    if (!open || ready) return
+    let live = true
+    const anims = inside.current?.closest('dialog')?.getAnimations() ?? []
+    void Promise.allSettled(anims.map((a) => a.finished)).then(() => live && setReady(true))
+    return () => {
+      live = false
+    }
+  }, [open, ready, inside])
+  return ready
+}
+
+/**
  * 휴대폰 시트를 끌어 내려 닫기. 손잡이뿐 아니라 시트 어디서든 — 누른 곳이 맨 위까지 스크롤된 상태에서
  * 아래로 끌면 내용 대신 시트가 손가락과 1:1 로 내려온다(가로로 넘기는 목록 · 스크롤 중인 목록은 그대로).
  * 뒤의 어두운 막도 내려온 만큼 옅어진다(--sheet-drag). 놓을 때의 속도로 멈출 자리를 내다봐
@@ -40,17 +64,31 @@ export function useSheetDrag(panel: RefObject<HTMLElement | null>, dialog: RefOb
     if (!el || !d || !open) return
     let s: { x0: number; y0: number; last: number; t: number; v: number; mode: 'idle' | 'drag' | 'pass'; handle: boolean } | null = null
 
+    // 옮기는 것은 판이 아니라 dialog — 휴대폰 시트의 dialog 는 열려 있는 내내 제 층(overlay.css 의 will-change)이라 옮겨도 다시 그리지 않는다.
+    // 판을 옮기면 끄는 첫 프레임에 판이 새 층이 되며 큰 유리(흐림)를 다시 그려, 한두 프레임 머리 · 아래쪽이 비고 뒤 막이 걷혀 보였다
     const move = (y: number) => {
-      el.style.transform = `translateY(${y}px)`
+      d.style.transform = `translateY(${y}px)`
       d.style.setProperty('--sheet-drag', String(Math.max(0, y) / el.offsetHeight))
     }
     const settle = (y: string, ms: number, ease: string) => {
-      el.style.transition = `transform ${ms}ms ${ease}`
-      d.style.transition = `--sheet-drag ${ms}ms ${ease}`
-      el.style.transform = `translateY(${y})`
+      d.style.transition = `transform ${ms}ms ${ease}, --sheet-drag ${ms}ms ${ease}`
+      d.style.transform = `translateY(${y})`
       d.style.setProperty('--sheet-drag', y === '0' ? '0' : '1')
     }
-    const back = () => settle('0', 420, EASE)
+    // 제자리로 돌아오면 끌기 전 그대로 — 남은 transform 은 안의 fixed 판(날짜 고르기)의 기준을 바꾼다
+    const back = () => {
+      // 제자리로 올라가는 것도 시트가 열릴 때와 같은 시간 · 곡선(motion.ts 의 SHEET_IN)
+      settle('0', SHEET_IN.ms, SHEET_IN.ease)
+      const done = (e: TransitionEvent) => {
+        if (e.target !== d || e.propertyName !== 'transform') return
+        d.removeEventListener('transitionend', done)
+        if (s?.mode === 'drag' || 'closing' in d.dataset) return
+        d.style.removeProperty('transform')
+        d.style.removeProperty('transition')
+        d.style.removeProperty('--sheet-drag')
+      }
+      d.addEventListener('transitionend', done)
+    }
 
     const onStart = (e: TouchEvent) => {
       if (e.touches.length > 1 || !matchMedia(PHONE).matches) {
@@ -74,8 +112,9 @@ export function useSheetDrag(panel: RefObject<HTMLElement | null>, dialog: RefOb
         if (s.mode === 'pass') return
         // 끌기 시작한 자리를 0 으로 — 방향을 정하느라 움직인 몇 px 만큼 튀지 않게
         s.y0 = p.clientY
-        el.style.transition = 'none'
         d.style.transition = 'none'
+        // 올라오는 중(sheet-in)에 잡으면 그 애니메이션이 인라인 transform 을 덮는다 — 끝으로 보내고 손을 따른다
+        d.getAnimations().forEach((a) => a.finish())
       }
       e.preventDefault()
       const dt = e.timeStamp - s.t

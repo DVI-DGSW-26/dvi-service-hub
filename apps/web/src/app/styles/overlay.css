@@ -10,6 +10,8 @@
  *     여는 중 첫 프레임부터 열림과 같은 바탕 · 흐림 · 광택
  *     열림   유리 그대로
  *     닫는 중 열림과 같다(끌어 내려 닫기도)
+ *   층(compositing layer)은 여는 순간부터 닫힐 때까지 dialog 하나다(will-change: transform) — 끌기도 판이 아니라 dialog 를 옮긴다.
+ *   그래서 안의 fixed 판(PickerPopover)은 dialog 를 기준으로 놓인다.
  *   애니메이션 '켜기' · '가볍게'가 같다. 예전 '가볍게'는 여는 동안 불투명한 바탕 · 흐림 없음으로 두었다가 다 올라온 순간(약 0.4초)
  *   유리로 바꿔, 하얗던 시트가 회색 유리로 한 번 깜빡였다. 유리 효과를 끄면 바탕이 불투명한 색이라 단계마다 같은 면이다(theme.css 의 data-glass).
  *
@@ -88,15 +90,31 @@
       width: 100%;
     }
     .modal[open] {
-      animation: sheet-in 380ms cubic-bezier(0.32, 0.72, 0, 1);
+      /*
+       * 60ms 아래에서 기다렸다 올라온다 — 큰 시트(캘린더 · 조직도 · 작성 창)는 dialog 를 연 뒤 첫 그림이 화면에 나오기까지 몇 프레임이 걸리는데
+       * 올라오기 시계는 그동안에도 흘러, 처음 보일 때 이미 40~90% 올라와 튀어 보였다(에뮬레이터 WebView, 주 스레드 4배 느리게).
+       * 기다리는 동안 뒤 막은 바로 어두워지기 시작한다(누른 즉시 반응)
+       */
+      animation: sheet-in var(--sheet-in) 60ms backwards;
+      /* 열려 있는 내내 제 층 — 올라오기가 끝날 때 · 끌기를 시작할 때 층을 새로 만들며 큰 유리를 다시 그리느라 한두 프레임 깨져 보였다(modalBehavior 의 useSheetDrag) */
+      will-change: transform;
     }
     /* 뒤 막은 어둡게만 — 펼침 메뉴 시트와 같다. 시트가 거의 다 덮어 흐림은 위 틈에만 보이는데, 막이 옅어지는 동안 화면 전체를 매 프레임 다시 흐려 첫 열기가 끊겼다 */
     .modal::backdrop {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
+    /* 애니메이션을 끄면(base.css 는 길이만 0 으로) 기다림도 없앤다 */
+    :root[data-motion='off'] .modal[open] {
+      animation-delay: 0s;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .modal[open] {
+        animation-delay: 0s;
+      }
+    }
     .modal[data-closing] {
-      animation: sheet-out 170ms cubic-bezier(0.4, 0, 1, 1) forwards;
+      animation: sheet-out var(--sheet-out) forwards;
     }
     /* 손잡이로 끌어 내려 닫는 중 — 시트는 손 속도로 이미 내려가고 있다 (Modal.tsx) */
     .modal[data-closing][data-dragged] {
@@ -156,7 +174,9 @@
     /* 위는 손잡이(PopoverPanel)가 채운다 */
     padding-top: 0;
     padding-bottom: max(1rem, var(--safe-bottom));
-    animation: sheet-in 380ms cubic-bezier(0.32, 0.72, 0, 1);
+    animation: sheet-in var(--sheet-in);
+    /* 모달 시트와 같이 열려 있는 내내 제 층 */
+    will-change: transform;
   }
   .popover-panel::backdrop {
     opacity: calc(1 - var(--sheet-drag, 0));

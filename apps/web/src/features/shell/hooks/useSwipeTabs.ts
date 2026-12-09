@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { hrefOf, type Page } from '@/shared/hooks'
-import { DRAG_START, EASE, FLING_SPEED, VELOCITY_WINDOW } from '@/shared/constants'
-import { motionOff, releaseSpeed, rubberband, type Trail } from '@/shared/lib'
+import { DRAG_START, FLING_SPEED, GLIDE, VELOCITY_WINDOW } from '@/shared/constants'
+import { glide, motionOff, releaseSpeed, rubberband, type Trail } from '@/shared/lib'
 import { NAV_ITEMS } from '../lib/navItems'
 
 /** 화면 폭의 이만큼 넘게 밀고 놓으면 넘긴다 */
@@ -47,6 +47,19 @@ function blendWallpaper(from: Page, to: Page | null, p: number, live: boolean) {
   const [m1, s1] = state(to)
   w.style.setProperty('--wall-muted', String(m0 + (m1 - m0) * p))
   w.style.setProperty('--wall-shown', String(s0 + (s1 - s0) * p))
+}
+
+/**
+ * 본문을 놓은 자리에서 x(px)까지 — 손 빠르기(v, px/ms, 오른쪽이 +)를 그대로 이어받는다(glide).
+ * 시작 시각을 지금 프레임으로 박아 둔다 — 두지 않으면 합성기가 받아 갈 때까지 한 프레임 멈췄다가 출발했다
+ */
+function slideTo(el: HTMLElement, x: number, v: number) {
+  const from = parseFloat(el.style.transform.slice('translateX('.length)) || 0
+  const to = x ? `translateX(${x}px)` : 'none'
+  const a = el.animate([{ transform: `translateX(${from}px)` }, { transform: to }], glide(x - from, v * Math.sign(x - from), GLIDE.min, GLIDE.max))
+  a.startTime = document.timeline.currentTime
+  el.style.transform = x ? to : ''
+  return a.finished
 }
 
 /**
@@ -118,23 +131,21 @@ export function useSwipeTabs(page: Page, enabled: boolean) {
       if (next && (Math.abs(done.dx) > innerWidth * COMMIT || flung)) {
         // 밀던 쪽으로 마저 내보낸 뒤 탭을 옮긴다. 그 자리에는 옆 화면(SwipePeek)이 이미 들어와 있어,
         // 새 화면은 들어오는 움직임 없이 그 자리에 바로 바꿔 놓는다(App 의 usePageIn 이 data-swiped 를 본다) — 두 번 들어오지 않게
-        const out = `translateX(${Math.sign(done.dx) * innerWidth}px)`
         blendWallpaper(pageRef.current, next.page, 1, false)
         leaving = pageRef.current
         el.dataset.swiped = ''
         const go = () => (location.hash = hrefOf(next.page))
         if (motionOff()) return go()
-        el.animate([{ transform: el.style.transform }, { transform: out }], { duration: 160, easing: EASE }).finished.then(go, go)
-        el.style.transform = out
+        slideTo(el, Math.sign(done.dx) * innerWidth, v).then(go, go)
         return
       }
-      const from = el.style.transform
-      el.style.transform = ''
       blendWallpaper(pageRef.current, null, 0, false)
       // 넘어가면 자리표시는 새 화면이 그려질 때 걷힌다(App 의 usePageIn) — 제자리로 돌아오면 다 돌아온 뒤에
       const settled = () => delete el.dataset.swiping
-      if (motionOff()) settled()
-      else el.animate([{ transform: from }, { transform: 'none' }], { duration: 280, easing: EASE }).finished.then(settled, settled)
+      if (motionOff()) {
+        el.style.transform = ''
+        settled()
+      } else slideTo(el, 0, v).then(settled, settled)
     }
 
     // 시스템이 터치를 가져가면(가장자리 뒤로 가기 등) 넘기지 않고 제자리로

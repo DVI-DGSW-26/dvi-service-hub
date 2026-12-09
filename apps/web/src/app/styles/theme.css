@@ -81,6 +81,10 @@
 
 @layer base {
   :root {
+    /* 아래에서 올라오고(sheet-in) 아래로 내려가는(sheet-out) 움직임의 기준 — 휴대폰 바텀시트를 열고 닫을 때의 시간 · 곡선. JS 는 shared/constants/motion.ts 의 SHEET_IN · SHEET_OUT */
+    --sheet-in: 380ms cubic-bezier(0.32, 0.72, 0, 1);
+    --sheet-out: 170ms cubic-bezier(0.4, 0, 1, 1);
+
     --accent-h: 262;
     --accent-c: 0.2;
 

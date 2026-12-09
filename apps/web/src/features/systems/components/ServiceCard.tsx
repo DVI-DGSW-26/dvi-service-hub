@@ -18,7 +18,8 @@ const LOGO_SIZE = {
   lg: 'size-12 rounded-xl p-1 text-[22px]',
   xl: 'size-14 rounded-2xl p-1.5 text-[28px]',
   // dense 카드 높이를 따라 — 낮으면 sm 만큼, 칸을 채워 커지면 lg 보다 조금 크게(카드가 container)
-  fluid: 'size-[clamp(1.75rem,40cqh,3.5rem)] rounded-xl p-1 text-xl',
+  // 이모지 로고는 칸의 절반 크기 — text-xl 고정이면 낮은 카드(좁은 화면 4×4)의 28px 칸 밖으로 글자가 나왔다
+  fluid: 'size-[clamp(1.75rem,40cqh,3.5rem)] rounded-xl p-1 text-[clamp(0.875rem,20cqh,1.75rem)] leading-none',
   // md 와 같되 칸(container)이 낮으면 그 높이에 맞춰 준다 — 좁은 화면 2×2 업무시스템 타일
   fit: 'size-[min(2.75rem,calc(100cqh-0.5rem))] rounded-xl p-1 text-[22px]',
   // fit 과 같되 아래 이름 한 줄(14px + 간격) 자리를 남긴다 — 좁은 화면 4×3 업무시스템(두 줄 고정)이 낮으면 로고가 줄어 이름과 겹치지 않는다

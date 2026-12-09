@@ -4,6 +4,7 @@ import type { Service } from '@/features/systems'
 import { SignInMethods } from './SignInMethods'
 import { DeviceList } from './DeviceList'
 import { ThemeSettings } from '@/features/theme'
+import { OpenWithSettings } from '@/features/quick-links'
 import { ServiceLogo, services as catalog } from '@/features/systems'
 import { Badge, PageTitle, CountTag, PANEL_LINK, Panel, LoadError, Skeleton, SkeletonLine, SkeletonText } from '@/shared/ui'
 import { hrefOf } from '@/shared/hooks'
@@ -74,6 +75,8 @@ export function AccountPage({ me, loading, services, theme, onCustomize }: Accou
           <Panel title={t.account.display} icon={Palette} className="max-lg:order-1">
             <ThemeSettings theme={theme} onCustomize={onCustomize} />
           </Panel>
+          {/* 화면 칸 바로 아래 — 휴대폰도 같은 순서(order-1, 그다음 DOM 순서) */}
+          <OpenWithSettings className="max-lg:order-1" />
 
           <Panel
             title={t.account.services.title}

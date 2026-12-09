@@ -53,6 +53,14 @@
       "error": "Company sign-in couldn't finish this. Please try again in a moment."
     }
   },
+  "openWith": {
+    "title": "Shortcuts",
+    "flow": "Open Flow in",
+    "hint": "The Flow shortcut on Home opens where you choose here.",
+    "ask": "Ask",
+    "app": "App",
+    "web": "Web"
+  },
   "devices": {
     "title": "Signed-in devices",
     "hint": "If you see a device you don't recognize, change your password and let the IT team know.",
