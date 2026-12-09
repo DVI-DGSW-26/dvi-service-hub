@@ -53,6 +53,17 @@
       -webkit-user-select: text;
       user-select: text;
     }
+    /* 시트 · 모달 안의 읽는 글(공지 제목 · 본문 · 날짜)은 길게 눌러 고르고 복사한다. 누르는 것과 끌기 손잡이는 그대로 막아 누르기 · 끌기와 다투지 않는다 */
+    .modal {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
+    .modal :is(a[href], button, label, summary, [role='button'], [role='tab'], [role='option'], [data-sheet-handle]) {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
     /* iOS 는 16px 보다 작은 입력칸을 누르면 화면을 확대한다 */
     :is(input, textarea, select) {
       font-size: max(16px, 1em) !important;
