@@ -83,7 +83,8 @@ export function AccountPage({ me, loading, section, theme, onCustomize }: Accoun
 
       {/* PC 는 설정 앱처럼 왼쪽 메뉴 + 고른 항목. 휴대폰은 메뉴 없이 한 줄로, 자주 쓰는 순서(order): 내 정보 · 화면 · 로그인 수단 · 기기 · 로그아웃 */}
       <div className="lg:grid lg:grid-cols-[200px_minmax(0,760px)] lg:items-start lg:gap-8 xl:grid-cols-[220px_minmax(0,800px)] dv:lg:gap-6">
-        <nav aria-label={t.account.nav.label} className="max-lg:hidden">
+        {/* 긴 칸을 내려도 메뉴는 남게 — 상단 바 아래 본문 첫 줄 자리에 붙인다(클래식: 떠 있는 바 0.75rem + 4rem + 본문 위 여백 1.25rem, 디비전: 헤더 6rem + 1.5rem) */}
+        <nav aria-label={t.account.nav.label} className="max-lg:hidden lg:sticky lg:top-[calc(6rem+var(--safe-top))] dv:lg:top-[calc(7.5rem+var(--safe-top))]">
           <ul className="space-y-1">
             {SECTIONS.map(({ id, icon: I }) => (
               <li key={id} className={id === 'logout' ? 'mt-3 border-t border-line pt-3 dv:mt-2 dv:pt-2' : ''}>
