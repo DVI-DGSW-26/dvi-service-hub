@@ -1,5 +1,7 @@
 import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent, type RefObject, type WheelEvent } from 'react'
 import type { WideLayout } from './useWideLayout'
+import { GLIDE, VELOCITY_WINDOW } from '@/shared/constants'
+import { glide, motionOff, releaseSpeed, type Trail } from '@/shared/lib'
 
 interface PageNavOptions {
   layout: Pick<WideLayout, 'page' | 'setPage' | 'undo' | 'redo'>
@@ -13,6 +15,11 @@ interface PageNavOptions {
   trackRef: RefObject<HTMLDivElement | null>
 }
 
+/** 페이지 사이 틈(px) — styles/widgets/grid.css 의 .widget-track column-gap 1.25rem */
+const TRACK_GAP = 20
+/** 손을 뗀 뒤 트랙이 마저 가는 가장 긴 시간(ms) — 넓은 판은 휴대폰보다 갈 거리가 길어 grid.css 의 transition 길이(0.45s)까지 */
+const TRACK_MAX = 450
+
 /** 판의 빈 곳(위젯 · 단추 밖)인지 */
 const empty = (t: EventTarget) => !(t as Element).closest('.react-grid-item, button, a, input')
 
@@ -24,7 +31,7 @@ export function usePageNav({ layout, pageCount, area, editing, dragging, viewRef
   const { page } = layout
   const wheel = useRef({ sum: 0, at: 0 })
   /** 빈 곳을 옆으로 미는 중 — 손가락 · 마우스 하나, 시작점과 민 거리(px) */
-  const swipe = useRef<{ id: number; x: number; dx: number } | null>(null)
+  const swipe = useRef<{ id: number; x: number; dx: number; trail: Trail } | null>(null)
 
   // 트랙패드 · 가로 휠로 페이지 넘기기 — 한 번 넘기면 잠깐 쉰다(관성 스크롤이 여러 장을 넘기지 않게)
   const onWheel = (e: WheelEvent) => {
@@ -49,7 +56,8 @@ export function usePageNav({ layout, pageCount, area, editing, dragging, viewRef
   // 빈 곳을 옆으로 밀면 옆 페이지로 — 트랙이 손을 따라오고, 판 폭의 1/6(최대 120px)을 넘게 밀고 놓으면 넘어간다
   const onSwipeStart = (e: PointerEvent<HTMLDivElement>) => {
     if (!area.lg || pageCount < 2 || e.button !== 0 || !empty(e.target)) return
-    swipe.current = { id: e.pointerId, x: e.clientX, dx: 0 }
+    swipe.current = { id: e.pointerId, x: e.clientX, dx: 0, trail: [] }
+    trackRef.current?.style.removeProperty('transition')
     e.currentTarget.setPointerCapture(e.pointerId)
   }
   const onSwipeMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -59,6 +67,7 @@ export function usePageNav({ layout, pageCount, area, editing, dragging, viewRef
     const dx = e.clientX - s.x
     // 처음 · 마지막 페이지 너머로는 버티며 조금만
     s.dx = (dx > 0 && page === 0) || (dx < 0 && page === pageCount - 1) ? dx / 4 : dx
+    s.trail.push({ t: e.timeStamp, p: s.dx })
     track.dataset.swiping = ''
     track.style.setProperty('--swipe', `${s.dx}px`)
   }
@@ -67,10 +76,26 @@ export function usePageNav({ layout, pageCount, area, editing, dragging, viewRef
     const track = trackRef.current
     if (s?.id !== e.pointerId || !track) return
     swipe.current = null
+    const next = page - Math.sign(s.dx)
+    const go = e.type === 'pointerup' && Math.abs(s.dx) > Math.min(120, area.width / 6) && next >= 0 && next < pageCount
+    // 놓은 자리에서 손 빠르기를 이어받아(glide) 옆 페이지로 · 제자리로 — 이번 한 번만 트랙의 transition 을 그 길이 · 이징으로
+    const left = go ? track.clientWidth + TRACK_GAP - Math.abs(s.dx) : Math.abs(s.dx)
+    if (left > 1 && !motionOff()) {
+      const v = releaseSpeed(s.trail, e.timeStamp, VELOCITY_WINDOW) * Math.sign(s.dx)
+      const { duration, easing } = glide(left, go ? v : -v, GLIDE.min, TRACK_MAX)
+      track.style.transition = `transform ${duration}ms ${easing}`
+      const done = () => track.style.removeProperty('transition')
+      track.addEventListener('transitionend', done, { once: true })
+      track.addEventListener('transitioncancel', done, { once: true })
+    }
+    // 갈 페이지를 바로 적는다 — React 가 다시 그릴 때까지 기다리면 그사이 트랙이 제자리 쪽으로 출발했다가 방향을 바꿨다(React 는 같은 값을 다시 쓴다)
+    if (go) track.style.setProperty('--page', String(next))
     delete track.dataset.swiping
     track.style.removeProperty('--swipe')
-    const next = page - Math.sign(s.dx)
-    if (e.type === 'pointerup' && Math.abs(s.dx) > Math.min(120, area.width / 6) && next >= 0 && next < pageCount) layout.setPage(next)
+    // 시작 시각을 지금 프레임으로 — 두지 않으면 합성기가 받아 갈 때까지 한 프레임 멈췄다 간다
+    const now = document.timeline.currentTime
+    track.getAnimations().forEach((a) => (a.startTime = now))
+    if (go) layout.setPage(next)
   }
 
   // 편집 중 되돌리기 · 다시 하기, 위젯에 초점이 없을 때 ← · → 로 페이지 — 글을 쓰는 칸 · 열린 창에서는 그쪽 몫으로 둔다.
