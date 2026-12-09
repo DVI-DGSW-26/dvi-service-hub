@@ -105,7 +105,7 @@ export function HeroCard({ me, loading = false, image, size, className = '' }: H
 
   return (
     // 넘치면 가운데 정렬이 위 · 아래를 같이 자른다 — center-safe 로 위(날짜)부터 붙인다. 글꼴을 키운 휴대폰에서 칸보다 길어진다
-    <section className={`hero @container relative flex flex-col justify-center-safe overflow-hidden rounded-3xl fit:gap-4 fit:px-8 fit:py-6 dv:rounded-xl dv:sm:p-6 dv:fit:px-6 dv:fit:py-5 ${size ? 'gap-4 p-5' : 'gap-6 p-6 sm:p-8'} ${className}`}>
+    <section className={`hero @container relative flex flex-col ${size === 'l' ? 'justify-between' : 'justify-center-safe'} overflow-hidden rounded-3xl fit:gap-4 fit:px-8 fit:py-6 dv:rounded-xl dv:sm:p-6 dv:fit:px-6 dv:fit:py-5 ${size ? 'gap-4 p-5' : 'gap-6 p-6 sm:p-8'} ${className}`}>
       {/* 카드 높이에 맞춰 잘리지 않게 그리고, 왼쪽으로 갈수록 배경에 녹인다 */}
       {picture ?? (
         <HeroIllustration className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-auto max-w-[62%] mask-[linear-gradient(to_right,transparent,black_45%)] sm:block dark:opacity-35 dark:saturate-50" />
@@ -113,14 +113,14 @@ export function HeroCard({ me, loading = false, image, size, className = '' }: H
 
       {/* 칸이 모자라면 여기(인사 · 안내 · 요약)만 줄어든다 — 날짜와 공지 줄은 늘 보인다.
           세로로 줄 바꿈(flex-wrap)해 안 들어가는 줄은 옆 칸으로 넘겨 통째로 숨긴다 — 반쯤 잘린 줄이 보이지 않게 */}
-      <div className="relative flex min-h-0 flex-col flex-wrap content-start overflow-hidden *:w-full sm:max-w-[60%]">
+      <div className={`relative flex min-h-0 flex-col flex-wrap content-start overflow-hidden *:w-full sm:max-w-[60%] ${size === 'l' ? 'flex-1' : ''}`}>
         <p className="text-[15px] font-semibold text-accent dv:text-sm">{longToday(now, lang)}</p>
         <Greeting name={me?.name} loading={loading} />
         {/* 한 칸 높이에서는 안내 문구를 뺀다 — 큰 칸(L)에서만 */}
         <p className="mt-3 text-base/relaxed text-muted max-sm:mt-2 max-sm:text-[15px]/relaxed fit:hidden tall:block dv:text-sm/relaxed dv:max-sm:text-sm/relaxed">{t.home.hero.lead}</p>
 
         {/* 휴대폰 · 좁은 칸에서는 요약을 뺀다 — 일정 · 점검 위젯이 같은 숫자를 보여준다. 크게면 휴대폰에서도 */}
-        <div className={`mt-6 flex flex-wrap gap-2.5 fit:mt-4 fit:@max-[720px]:hidden ${size === 'l' ? 'max-sm:mt-4 max-sm:gap-2' : 'max-sm:hidden'}`}>
+        <div className={`mt-6 flex flex-wrap gap-2.5 fit:mt-4 fit:@max-[720px]:hidden ${size === 'l' ? 'mt-auto! pt-4 max-sm:gap-2' : 'max-sm:hidden'}`}>
           <Pill icon={<CalendarDays className="size-[18px]" aria-hidden="true" />}>
             <Count entry={t.home.hero.schedule} unknown={t.schedule.title} value={schedule.data?.length} loading={schedule.isPending} />
           </Pill>
@@ -130,7 +130,8 @@ export function HeroCard({ me, loading = false, image, size, className = '' }: H
         </div>
       </div>
 
-      <NoticeTicker compact={!!size} className="flex-none" />
+      {/* 크게(4×4)는 칸이 남아 공지 요약 줄까지 — 넓은 공지 줄(이름 · 넘김 단추)은 휴대폰 폭에서 세 줄로 깨져 한 줄 모양에 요약만 더한다 */}
+      <NoticeTicker compact={!!size} brief={!!size && size !== 'l'} className="flex-none" />
     </section>
   )
 }
@@ -189,7 +190,7 @@ function Greeting({ name, loading, small = false }: { name?: string; loading: bo
  * 카드가 좁으면(인사 카드 폭 720px 아래) 위 줄에 '전사 공지' · 넘김, 아래 줄에 공지 글을 폭 가득 — 글이 몇 글자로 잘리지 않게.
  */
 /** compact — 좁은 화면 고정 칸: 한 줄에 표시 · 제목 · 쓰기만(넘기기는 좌우로 쓸기 · 펼쳐 보기에서) */
-function NoticeTicker({ compact = false, className = '' }: { compact?: boolean; className?: string }) {
+function NoticeTicker({ compact = false, brief = compact, className = '' }: { compact?: boolean; /** 제목 한 줄만 — 요약 줄을 뺀다 */ brief?: boolean; className?: string }) {
   const canWrite = useCanWrite('notice:write')
   const { data, isPending: loading, error } = useQuery(noticeQueries.list())
   const { t, lang } = useI18n()
@@ -227,7 +228,7 @@ function NoticeTicker({ compact = false, className = '' }: { compact?: boolean; 
           <LoadError error={error} className="text-[15px] dv:text-sm" />
         ) : n ? (
           // 제목 · 요약은 한 줄로 잘리므로 누르면 전체를 펼쳐 본다 — 원문 링크는 그 안에서
-          <NoticeBody key={n.id} notice={n} onOpen={() => setDetail(index)} brief={compact} />
+          <NoticeBody key={n.id} notice={n} onOpen={() => setDetail(index)} brief={brief} />
         ) : (
           <p className="text-[15px] text-muted dv:text-sm">{t.home.notice.empty}</p>
         )}
