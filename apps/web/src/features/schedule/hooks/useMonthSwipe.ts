@@ -1,6 +1,6 @@
 import { startTransition, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { project, settle, snap, spring, step, motionOff } from '@/shared/lib'
+import { project, releaseSpeed, settle, snap, spring, step, motionOff, type Trail } from '@/shared/lib'
 import { DRAG_START, VELOCITY_WINDOW } from '@/shared/constants'
 
 export type Dir = -1 | 1
@@ -26,7 +26,7 @@ export function useMonthSwipe(onCommit: (dir: Dir) => void, keyboard: boolean) {
   const pending = useRef<0 | Dir>(0)
   /** 화면에 알릴 넘어가는 방향 — 제목은 미끄러짐이 끝나기 전에 갈 달을 보여 준다(끝난 뒤에 바꾸면 0.7초쯤 늦었다) */
   const [ahead, setAhead] = useState<0 | Dir>(0)
-  const drag = useRef<{ id: number; x0: number; y0: number; from: number; live: boolean; history: { t: number; p: number }[] } | null>(null)
+  const drag = useRef<{ id: number; x0: number; y0: number; from: number; live: boolean; history: Trail } | null>(null)
   /** 방금 끌기를 마쳤으면 이어지는 클릭(날짜 고르기)을 먹는다 */
   const dragged = useRef(false)
   const wheel = useRef({ sum: 0, lockUntil: 0 })
@@ -128,9 +128,7 @@ export function useMonthSwipe(onCommit: (dir: Dir) => void, keyboard: boolean) {
     drag.current = null
     if (!d.live) return
     dragged.current = true
-    const recent = d.history.filter((h) => e.timeStamp - h.t <= VELOCITY_WINDOW)
-    const last = recent[recent.length - 1]
-    const v = recent.length > 1 ? ((last.p - recent[0].p) / (last.t - recent[0].t || 1)) * 1000 : 0
+    const v = releaseSpeed(d.history, e.timeStamp, VELOCITY_WINDOW) * 1000
     const w = width()
     const landing = s.current.x + project(v)
     const dir: 0 | Dir = landing < -w / 2 ? 1 : landing > w / 2 ? -1 : 0
