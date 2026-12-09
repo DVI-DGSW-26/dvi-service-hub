@@ -108,6 +108,7 @@ export function useSheetDrag(panel: RefObject<HTMLElement | null>, dialog: RefOb
 /**
  * 뒤로 가기(휴대폰 뒤로 단추 · 브라우저 뒤로)로 닫기. 열 때 방문 기록을 하나 쌓고, 뒤로 가서 그 기록이 빠지면 닫는다.
  * 닫기 단추 · Esc · 바깥 누름으로 닫으면 쌓아 둔 기록을 되돌린다. 모달 위에 모달이 뜨면 기록도 차례로 쌓여 하나씩 닫힌다.
+ * 하나가 닫히며 다른 하나가 열리면(메뉴 시트 → 로그아웃 확인) 새 창이 닫히는 창의 칸을 넘겨받는다.
  * 주소(#/...)는 바꾸지 않으니 화면 이동(hashchange)은 일어나지 않는다.
  */
 export function useBackToClose(open: boolean, onClose: () => void) {
@@ -122,24 +123,37 @@ export function useBackToClose(open: boolean, onClose: () => void) {
   useEffect(() => {
     if (!open) return
     active.current = true
+    closing.delete(id)
     const modals = () => (history.state as { portalModals?: string[] } | null)?.portalModals
     const mine = () => modals()?.includes(id)
-    if (!mine()) history.pushState({ ...history.state, portalModals: [...(modals() ?? []), id] }, '')
+    if (!mine()) {
+      // 같은 순간에 닫히는 창(메뉴 시트 → 로그아웃 확인)의 기록 칸은 넘겨받는다. 새 칸을 쌓으면 닫히는 창의 history.back() 이 이 칸을 빼 곧바로 닫힌다
+      const stale = (modals() ?? []).filter((m) => closing.has(m))
+      stale.forEach((m) => closing.delete(m))
+      const rest = (modals() ?? []).filter((m) => !stale.includes(m))
+      const state = { ...(history.state as object | null), portalModals: [...rest, id] }
+      if (stale.length) history.replaceState(state, '')
+      else history.pushState(state, '')
+    }
     const onPop = () => {
       if (!mine()) close.current()
     }
     addEventListener('popstate', onPop)
     return () => {
       active.current = false
+      closing.add(id)
       removeEventListener('popstate', onPop)
       // 한 박자 뒤에 — 그새 다시 열렸으면(StrictMode 의 정리 → 재실행) 기록을 그대로 둔다.
-      // 뒤로 가기로 닫혔으면 기록은 이미 빠졌다
+      // 뒤로 가기로 닫혔으면 기록은 이미 빠졌고, 다른 창이 넘겨받았으면 closing 에서 빠져 있다
       window.setTimeout(() => {
-        if (!active.current && mine()) history.back()
+        if (closing.delete(id) && !active.current && mine()) history.back()
       })
     }
   }, [open, id])
 }
+
+/** 정리됐지만 아직 기록 칸을 되돌리지 않은 창(useBackToClose 의 id) */
+const closing = new Set<string>()
 
 const SCROLL_KEYS: Record<string, number> = { ArrowDown: 1, PageDown: 1, End: 1, ' ': 1, ArrowUp: -1, PageUp: -1, Home: -1 }
 
