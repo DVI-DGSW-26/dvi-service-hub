@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { orgChart } from '../lib/orgChart'
 import { useI18n } from '@/shared/i18n'
-import { SearchBox, Modal } from '@/shared/ui'
+import { SearchBox, Modal, useOpenedBody } from '@/shared/ui'
 import { OrgChartView } from './OrgChartView'
 import { orgMatch, unitCount } from '../lib/orgMatch'
 
@@ -26,17 +26,24 @@ export function OrgChartModal({ open, onClose, team }: { open: boolean; onClose:
     target?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' })
   }
 
-  // 열 때마다 빈 검색 — 팀을 정해 열었으면 조직도가 그려진 뒤 그 팀으로
+  // 조직도(나무 · 카드)는 시트가 다 열린 뒤에 그린다 — 처음 그림 · 올라오는 도중의 그림이 무거워 시트가 늦게 나오거나 멈췄다(shared/ui 의 useOpenedBody)
+  const body = useOpenedBody(open, bodyRef)
+
+  // 열 때마다 빈 검색
   useEffect(() => {
     if (!open) return
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 열 때마다 검색 · 고른 팀을 처음으로 되돌린다
     setQuery('')
     setActive(team)
-    if (!team) return
+  }, [open, team])
+
+  // 팀을 정해 열었으면 조직도가 그려진 뒤 그 팀으로
+  useEffect(() => {
+    if (!open || !body || !team) return
     const id = requestAnimationFrame(() => focusTeam(team))
     return () => cancelAnimationFrame(id)
     // focusTeam 은 여는 순간의 것만 쓴다 — deps 에 넣지 않는다
-  }, [open, team])
+  }, [open, body, team])
 
   return (
     <Modal open={open} onClose={onClose} labelledBy={titleId} wide className="lg:h-[70dvh]">
@@ -89,7 +96,7 @@ export function OrgChartModal({ open, onClose, team }: { open: boolean; onClose:
         </nav>
 
         <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 sm:px-6">
-          <OrgChartView query={query} active={active} />
+          {body && <OrgChartView query={query} active={active} />}
         </div>
       </div>
     </Modal>

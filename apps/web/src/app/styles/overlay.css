@@ -90,7 +90,12 @@
       width: 100%;
     }
     .modal[open] {
-      animation: sheet-in var(--sheet-in);
+      /*
+       * 60ms 아래에서 기다렸다 올라온다 — 큰 시트(캘린더 · 조직도 · 작성 창)는 dialog 를 연 뒤 첫 그림이 화면에 나오기까지 몇 프레임이 걸리는데
+       * 올라오기 시계는 그동안에도 흘러, 처음 보일 때 이미 40~90% 올라와 튀어 보였다(에뮬레이터 WebView, 주 스레드 4배 느리게).
+       * 기다리는 동안 뒤 막은 바로 어두워지기 시작한다(누른 즉시 반응)
+       */
+      animation: sheet-in var(--sheet-in) 60ms backwards;
       /* 열려 있는 내내 제 층 — 올라오기가 끝날 때 · 끌기를 시작할 때 층을 새로 만들며 큰 유리를 다시 그리느라 한두 프레임 깨져 보였다(modalBehavior 의 useSheetDrag) */
       will-change: transform;
     }
@@ -98,6 +103,15 @@
     .modal::backdrop {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
+    }
+    /* 애니메이션을 끄면(base.css 는 길이만 0 으로) 기다림도 없앤다 */
+    :root[data-motion='off'] .modal[open] {
+      animation-delay: 0s;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .modal[open] {
+        animation-delay: 0s;
+      }
     }
     .modal[data-closing] {
       animation: sheet-out var(--sheet-out) forwards;

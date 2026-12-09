@@ -38,6 +38,10 @@ export function CalendarPanel({ size, className = '' }: { size?: StackSize; clas
   const canWrite = useCanWrite('calendar:write')
   const [start, setStart] = useState(today)
   useEffect(() => whenIdle(() => void CalendarModal.preload().catch(() => undefined)), [])
+  // 작성 창도 쓸 수 있는 사람에게만 한가할 때 미리 받는다 — 누른 뒤 받는 동안(useLazyModal 이 받은 뒤 연다)에는 아무 반응이 없다
+  useEffect(() => {
+    if (canWrite) whenIdle(() => void CalendarComposer.preload().catch(() => undefined))
+  }, [canWrite])
   const events = data?.events ?? []
   // 플로우 · 경조사 중 한쪽만 못 받은 달 — 받은 쪽만 보이니 빠진 쪽이 있다고 알린다. 다시 시도는 LoadError 가 이 달도 다시 받는다.
   // 좁은 화면 고정 칸 · 한 화면 모드(fit)는 버튼 높이만큼 일정 줄 · 달력이 눌려 글 한 줄만 — 못 받은 달은 다음에 볼 때 저절로 다시 받는다(queries 의 staleTime)

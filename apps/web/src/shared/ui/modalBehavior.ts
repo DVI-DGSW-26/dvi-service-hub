@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef,  type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { project } from '@/shared/lib'
 import { PHONE, SHEET_IN } from '@/shared/constants'
 
@@ -19,6 +19,32 @@ export function preloadFonts(text: string) {
   const idle = () => (typeof requestIdleCallback === 'function' ? requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 1000))
   if (document.readyState === 'complete') idle()
   else addEventListener('load', idle, { once: true })
+}
+
+/**
+ * 무거운 본문(조직도 나무 · 캘린더 달 세 장)은 시트가 다 열린 뒤(dialog 의 여는 애니메이션이 끝난 뒤)에 그린다 — 올라오는 동안은 머리말만.
+ * 한 번에 그리면 dialog 를 연 첫 그림이 무거워 시트가 화면에 나오기까지 몇 프레임이 걸렸고, 올라오는 도중에 그리면 그 프레임들이 멈췄다가
+ * 건너뛰었다(에뮬레이터 WebView 133, 운영 빌드, 주 스레드 4배 느리게). 여는 것을 미루지는 않는다(preloadFonts 와 같은 원칙).
+ * inside 는 dialog 안의 아무 요소. 애니메이션을 껐으면 바로 그린다. 닫히는 동안은 본문을 그대로 두고, 다시 열 때(붙인 채 여닫는 사내정보의 조직도) 다시 미룬다
+ */
+export function useOpenedBody(open: boolean, inside: RefObject<HTMLElement | null>) {
+  const [ready, setReady] = useState(false)
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setReady(false)
+  }
+  useEffect(() => {
+    if (!open || ready) return
+    let live = true
+    // 끌기를 시작하면(useSheetDrag 가 finish) · 닫으면(sheet-out 으로 바뀌어 cancel) 끝난 것으로 본다
+    const anims = inside.current?.closest('dialog')?.getAnimations() ?? []
+    void Promise.allSettled(anims.map((a) => a.finished)).then(() => live && setReady(true))
+    return () => {
+      live = false
+    }
+  }, [open, ready, inside])
+  return ready
 }
 
 /**
