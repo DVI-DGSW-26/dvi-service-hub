@@ -4,7 +4,11 @@
 
 declare global {
   interface Window {
-    Capacitor?: { nativePromise: (plugin: string, method: string, options?: object) => Promise<unknown> }
+    Capacitor?: {
+      nativePromise: (plugin: string, method: string, options?: object) => Promise<unknown>
+      /** 앱에 든 네이티브 플러그인 — 앱이 페이지에 넣는다(Capacitor.Plugins 는 @capacitor/core 가 채워 웹에서는 비어 있다) */
+      PluginHeaders?: { name: string }[]
+    }
   }
 }
 
@@ -31,4 +35,8 @@ export const native = {
   setBarStyle: (style: 'DARK' | 'LIGHT') => call('SystemBars', 'setStyle', { style }),
   /** 창 바탕색 '#rrggbb'(HubThemePlugin) — WebView 140 아래에서 바 뒤를 칠한다 */
   setWindowBackground: (color: string) => call('HubTheme', 'setBackground', { color }),
+  /** 앱(1.4.0 부터)에 진동 플러그인(@capacitor/haptics)이 있는지 — 웹 브라우저 · 옛 앱은 false */
+  hasHaptics: () => window.Capacitor?.PluginHeaders?.some((p) => p.name === 'Haptics') === true,
+  /** 진동 ms. 탭한 적이 없어도 바로 울린다(navigator.vibrate 는 막힌다). 짧은 진동이라 Android 가 터치 진동으로 쳐서, 휴대폰의 터치 진동이 꺼져 있으면 울리지 않는다 */
+  vibrate: (duration: number) => call('Haptics', 'vibrate', { duration }),
 }

@@ -67,6 +67,7 @@
 | `installApk` | `AppUpdate.install` | `{ url }` — 허브 주소의 APK 만 받는다 | 끝나면 앱이 다시 열린다. 오류 코드 `NO_PERMISSION`(설치 허용 꺼짐) · `CANCELLED`(확인 창에서 취소)는 웹이 조용히 넘기고, 코드 없는 실패는 '받지 못했어요' 를 보인다 | `AppUpdatePlugin.java` |
 | `setBarStyle` | `SystemBars.setStyle` | `{ style: 'DARK' \| 'LIGHT' }` | 없음. 창 바탕을 기본색으로 되돌리므로 바탕은 그 뒤에 칠한다 | Capacitor 8 코어 |
 | `setWindowBackground` | `HubTheme.setBackground` | `{ color: '#rrggbb' }` | 형식이 틀리면 거절 | `HubThemePlugin.java` |
+| `vibrate` | `Haptics.vibrate` | `{ duration }` — ms | 없음. 1.4.0 부터 있다. 웹은 `hasHaptics()`(앱이 넣는 `Capacitor.PluginHeaders` 에 Haptics 가 있는지)로 가려 부르고, 없으면 `navigator.vibrate` 를 쓴다. 휴대폰의 터치 진동이 꺼져 있으면 울리지 않는다 | `@capacitor/haptics` |
 
 ### 앱이 페이지에 넣는 값
 
