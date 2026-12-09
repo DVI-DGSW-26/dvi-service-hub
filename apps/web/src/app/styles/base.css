@@ -53,6 +53,17 @@
       -webkit-user-select: text;
       user-select: text;
     }
+    /* 시트 · 모달 안의 읽는 글(공지 제목 · 본문 · 날짜)은 길게 눌러 고르고 복사한다. 누르는 것과 끌기 손잡이는 그대로 막아 누르기 · 끌기와 다투지 않는다 */
+    .modal {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
+    .modal :is(a[href], button, label, summary, [role='button'], [role='tab'], [role='option'], [data-sheet-handle]) {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
     /* iOS 는 16px 보다 작은 입력칸을 누르면 화면을 확대한다 */
     :is(input, textarea, select) {
       font-size: max(16px, 1em) !important;
@@ -64,13 +75,14 @@
     outline-offset: 2px;
   }
 
-  /* OS 의 '동작 줄이기' · 테마 메뉴의 애니메이션 끄기 — 움직임 없이 바로 바뀐다 */
+  /* OS 의 '동작 줄이기' · 테마 메뉴의 애니메이션 끄기 — 움직임 없이 바로 바뀐다(기다림도 없앤다: 휴대폰 시트의 60ms · 위젯 갤러리의 차례) */
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
     ::after {
       transition-duration: 0.01ms !important;
       animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
     }
   }
   :root[data-motion='off'] *,
@@ -78,6 +90,7 @@
   :root[data-motion='off'] ::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
   }
 }

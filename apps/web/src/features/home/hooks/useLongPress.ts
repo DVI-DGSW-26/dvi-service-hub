@@ -1,5 +1,6 @@
 import { useRef, type MouseEvent, type PointerEvent, type RefObject } from 'react'
 import { EDIT_HOLD } from '../lib/constants'
+import { haptic } from '@/shared/lib'
 
 /** 마우스로 길게 눌러 편집을 켠 위젯과 그 손 자리 — 편집이 켜진 판(WideBoard)이 손을 떼기 전에 그 자리에서 이어 끈다 */
 export interface PickUp {
@@ -13,7 +14,7 @@ export interface PickUp {
  * Modal 의 <dialog> 는 포털 없이 위젯 안에 그려져 DOM 으로도 위젯 안이고, 포털(ImageViewer)이어도 React 이벤트는 위젯까지 올라온다
  */
 export const fromOverlay = (e: PointerEvent<HTMLElement>) =>
-  !e.currentTarget.contains(e.target as Node) || !!(e.target as Element).closest('dialog, [role="dialog"], [role="menu"]')
+  !e.currentTarget.contains(e.target as Node) || !!(e.target as Element).closest('dialog, [role="dialog"]')
 
 /** 위젯을 길게 누르면(터치 · 마우스) 편집 시작. 손이 8px 넘게 움직이면 취소. 마우스면 그 위젯을 집어 든 채로(pickUpRef) */
 export function useLongPress(editing: boolean, onEdit: () => void, pickUpRef?: RefObject<PickUp | null>) {
@@ -33,7 +34,7 @@ export function useLongPress(editing: boolean, onEdit: () => void, pickUpRef?: R
       timer: window.setTimeout(() => {
         press.current = null
         pressed.current = true
-        if ('vibrate' in navigator) navigator.vibrate(10) // iOS Safari 에는 없다
+        haptic(10)
         // 누르는 동안 브라우저가 시작한 글자 선택을 지운다 — 그대로 두면 이어 끄는 동안 선택이 번진다
         getSelection()?.removeAllRanges()
         if (pickUpRef && i && pointerType === 'mouse') pickUpRef.current = { i, x, y }

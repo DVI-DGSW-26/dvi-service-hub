@@ -2,13 +2,13 @@ import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEven
 import type { WideLayout } from './useWideLayout'
 import { GLIDE, VELOCITY_WINDOW } from '@/shared/constants'
 import { glide, motionOff, releaseSpeed, type Trail } from '@/shared/lib'
+import { historyKey } from '../lib/historyKey'
 
 interface PageNavOptions {
   layout: Pick<WideLayout, 'page' | 'setPage' | 'undo' | 'redo'>
   pageCount: number
   /** 넓은 화면(칸 판)인지 · 판 폭 */
   area: { lg: boolean; width: number }
-  editing: boolean
   /** 위젯을 끄는 중 — 그동안 휠로 넘기지 않는다 */
   dragging: RefObject<boolean>
   viewRef: RefObject<HTMLDivElement | null>
@@ -25,9 +25,9 @@ const empty = (t: EventTarget) => !(t as Element).closest('.react-grid-item, but
 
 /**
  * 넓은 화면 페이지 넘기기 — 트랙패드 · 가로 휠, 빈 곳을 옆으로 밀기(스와이프), 위젯에 초점이 없을 때 ← · →.
- * 편집 중 Ctrl(⌘) + Z 되돌리기 · Ctrl + Shift + Z · Ctrl + Y 다시 하기도 여기서 받는다
+ * Ctrl(⌘) + Z 되돌리기 · Ctrl + Shift + Z · Ctrl + Y 다시 하기도 여기서 받는다
  */
-export function usePageNav({ layout, pageCount, area, editing, dragging, viewRef, trackRef }: PageNavOptions) {
+export function usePageNav({ layout, pageCount, area, dragging, viewRef, trackRef }: PageNavOptions) {
   const { page } = layout
   const wheel = useRef({ sum: 0, at: 0 })
   /** 빈 곳을 옆으로 미는 중 — 손가락 · 마우스 하나, 시작점과 민 거리(px) */
@@ -98,17 +98,18 @@ export function usePageNav({ layout, pageCount, area, editing, dragging, viewRef
     if (go) layout.setPage(next)
   }
 
-  // 편집 중 되돌리기 · 다시 하기, 위젯에 초점이 없을 때 ← · → 로 페이지 — 글을 쓰는 칸 · 열린 창에서는 그쪽 몫으로 둔다.
+  // 넓은 판의 되돌리기 · 다시 하기, 위젯에 초점이 없을 때 ← · → 로 페이지 — 글을 쓰는 칸 · 열린 창에서는 그쪽 몫으로 둔다.
   // 렌더마다 다시 건다(지금 페이지 · 배치를 읽는다)
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       const el = e.target as HTMLElement
       if (e.defaultPrevented || document.querySelector('dialog[open]') || el.closest('input, textarea, select, [contenteditable="true"]')) return
       const mod = e.ctrlKey || e.metaKey
-      const key = e.key.toLowerCase()
-      if (editing && mod && (key === 'z' || key === 'y')) {
+      const history = historyKey(e)
+      // 편집 중이 아니어도 받는다 — 길게 눌러 옮긴 위젯은 놓는 순간 편집이 끝난다(WideBoard 의 onDone). 운영은 갤러리가 없어 이렇게 옮기는 일이 잦다
+      if (area.lg && history) {
         e.preventDefault()
-        if (key === 'z' && !e.shiftKey) layout.undo()
+        if (history === 'undo') layout.undo()
         else layout.redo()
         return
       }

@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { useRef } from 'react'
 import { useI18n } from '@/shared/i18n'
+import { haptic } from '@/shared/lib'
 import type { StackSize } from '@/shared/widget'
 import { STACK_CELLS, stepSize } from '../lib/stackLayout'
 
@@ -21,6 +21,7 @@ interface StackFrameProps {
   name: string
   /** 이 위젯이 그릴 수 있는 크기 */
   sizes: StackSize[]
+  /** 지금 크기 — 끄는 동안은 판이 미리 놓은 크기(StackBoard 의 look)라 크기 표시 · 읽는 이름도 그것을 따른다 */
   current: StackSize
   /** 한 칸(+ 간격)의 [폭, 높이](px) — 넓은 화면(태블릿 · 휴대폰 가로)은 칸 높이가 폭보다 낮다(styles/widgets/stack.css) */
   cell: () => [number, number]
@@ -37,17 +38,14 @@ interface StackFrameProps {
  */
 export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: StackFrameProps) {
   const { t, f } = useI18n()
-  const resizing = useRef<{ x: number; y: number; to: StackSize; node: HTMLElement } | null>(null)
-  // 끄는 동안 손 위치로 정해질 크기 — 놓기 전까지는 표시만
-  const [preview, setPreview] = useState<StackSize | null>(null)
-  const shown = preview ?? current
+  // from 은 끄기 시작할 때의 크기 — 칸 수는 늘 여기서 센다(current 는 끄는 동안 바뀐다)
+  const resizing = useRef<{ x: number; y: number; from: StackSize; to: StackSize; node: HTMLElement } | null>(null)
   const widths = new Set(sizes.map((s) => STACK_CELLS[s][0]))
   const heights = new Set(sizes.map((s) => STACK_CELLS[s][1]))
   const sides = [...(heights.size > 1 ? (['t', 'b'] as const) : []), ...(widths.size > 1 ? (['l', 'r'] as const) : [])]
   const end = (side: Side, to: StackSize) => {
     delete resizing.current?.node.dataset.resizing
     resizing.current = null
-    setPreview(null)
     onResize(to, side)
   }
   return (
@@ -63,7 +61,7 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
             e.currentTarget.setPointerCapture(e.pointerId)
             // 내려앉는 중이면 끝 모양으로 — 그 자리에서 다시 잡는다
             for (const a of node.getAnimations()) a.finish()
-            resizing.current = { x: e.clientX, y: e.clientY, to: current, node }
+            resizing.current = { x: e.clientX, y: e.clientY, from: current, to: current, node }
             // 끄는 동안은 상단바보다도 위로(styles/widgets/stack.css)
             node.dataset.resizing = ''
           }}
@@ -74,17 +72,16 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
             const c = side === 'l' || side === 'r' ? cw : ch
             // 바깥으로 끈 거리 — 반 칸을 넘을 때마다 다음 크기로(표시 · 진동)
             const o = { l: r.x - e.clientX, r: e.clientX - r.x, t: r.y - e.clientY, b: e.clientY - r.y }[side]
-            const next = stepSize(sizes, current, side, Math.round(o / c))
+            const next = stepSize(sizes, r.from, side, Math.round(o / c))
             if (next === r.to) return
             r.to = next
-            // 크기 표시와 판의 칸(위젯 모양 · 이웃 자리)을 같은 장면에 — 판은 손을 따라 늘이지 않고 그 크기의 칸으로 바로 다시 놓는다
-            flushSync(() => setPreview(next))
+            // 판은 손을 따라 늘이지 않고 그 크기의 칸으로 바로 다시 놓는다 — 크기 표시도 그 렌더에서 같이 바뀐다(current)
             onPreview(next, side)
-            if ('vibrate' in navigator) navigator.vibrate(8)
+            haptic(8)
           }}
           onPointerUp={() => resizing.current && end(side, resizing.current.to)}
           // 시스템이 손을 가져가면(스크롤 등) 처음 크기로 내려앉는다
-          onPointerCancel={() => resizing.current && end(side, current)}
+          onPointerCancel={() => resizing.current && end(side, resizing.current.from)}
           onLostPointerCapture={() => resizing.current && end(side, resizing.current.to)}
           // 키보드(Enter · Space)로 누르면 한 단계 — 오른쪽 · 아래는 늘리고 왼쪽 · 위는 줄인다. 손으로 누르기만 한 것(detail > 0)은 끄기의 일부라 그냥 둔다
           onClick={(e) => e.detail === 0 && onResize(stepSize(sizes, current, side, side === 'r' || side === 'b' ? 1 : -1), side)}
@@ -96,8 +93,8 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
       {/* 크기 — 칸 수로. 끄는 동안 반 칸을 넘을 때마다 놓으면 될 크기로 바뀐다. 위젯 안 가운데 조금 아래에 — 테두리 밖에 두면 아래 위젯의 제목을 덮었고,
           가운데 높이의 좌우 손잡이 점과도 겹치지 않게 한 줄 내린다. 한 칸 폭(1×1 · 1×2)이면 이름 없이 칸 수만 — 이름까지 넣으면 위젯보다 넓다 */}
       <span className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-3 rounded-full bg-accent-fill px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-white tabular-nums shadow-[0_2px_6px_oklch(0_0_0/0.2)]">
-        <span className="@max-[7rem]:hidden">{t.widgets.stackSize[shown]}</span>
-        <span className="hidden @max-[7rem]:inline">{STACK_CELLS[shown].join('×')}</span>
+        <span className="@max-[7rem]:hidden">{t.widgets.stackSize[current]}</span>
+        <span className="hidden @max-[7rem]:inline">{STACK_CELLS[current].join('×')}</span>
       </span>
     </div>
   )

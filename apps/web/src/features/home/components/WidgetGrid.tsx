@@ -1,9 +1,9 @@
 import { Suspense, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import type { Decor } from '@/features/decor'
 import type { WidgetLayout } from '../hooks/useWidgetLayout'
-import { colWidth, rowHeight, sizeFor, span, type Page } from '../lib/widgetLayout'
+import { colWidth, lookFor, rowHeight, sizeFor, span, type Page } from '../lib/widgetLayout'
 import { type StackSize } from '@/shared/widget'
-import { FIT, NARROW, ROW_H } from '../lib/constants'
+import { FIT, ROW_H } from '../lib/constants'
 import { BOARD } from '@/shared/constants'
 import { BoardEmpty } from './BoardEmpty'
 import { useLongPress, type PickUp } from '../hooks/useLongPress'
@@ -34,7 +34,7 @@ interface WidgetGridProps {
  * 편집은 화면 폭에 따라 한쪽 판이 맡는다 — 넓은 화면은 WideBoard(칸 배치 · react-grid-layout), 좁은 화면은 StackBoard(4칸 격자에 순서 · 크기대로 쌓기).
  * 두 판은 배치를 따로 저장한다(useWideLayout · useStackLayout).
  * 넓고 높은 화면은 행 높이를 화면 높이로 나눠 한 페이지가 스크롤 없이 한 장, 그보다 낮으면 행 높이 ROW_H 로 스크롤된다.
- * 편집 중 Ctrl(⌘) + Z 로 되돌리고 Ctrl + Shift + Z · Ctrl + Y 로 다시 한다. 페이지는 빈 곳을 옆으로 밀거나(스와이프) 위젯에 초점이 없을 때 ← · → 로도 넘긴다.
+ * 넓은 화면은 Ctrl(⌘) + Z 로 되돌리고(길게 눌러 옮겨 편집이 끝난 뒤에도) Ctrl + Shift + Z · Ctrl + Y 로 다시 한다. 페이지는 빈 곳을 옆으로 밀거나(스와이프) 위젯에 초점이 없을 때 ← · → 로도 넘긴다.
  */
 export function WidgetGrid({ layout, defs, ctx, editing, onEdit, onPick, onDone, decor }: WidgetGridProps) {
   const viewRef = useRef<HTMLDivElement>(null)
@@ -70,19 +70,19 @@ export function WidgetGrid({ layout, defs, ctx, editing, onEdit, onPick, onDone,
   // 마우스로 길게 눌러 편집을 켰으면 그 위젯을 넓은 판이 이어 끈다
   const pickUp = useRef<PickUp | null>(null)
   const longPress = useLongPress(editing, onEdit, pickUp)
-  const nav = usePageNav({ layout, pageCount, area, editing, dragging, viewRef, trackRef })
+  const nav = usePageNav({ layout, pageCount, area, dragging, viewRef, trackRef })
 
   /**
    * 위젯 하나 — 그릴 크기는 칸이 그려진 px 로 정한다(넓은 화면은 칸 폭 width, 좁은 화면은 판 폭).
    * 넓은 화면은 키보드 옮기기(onKeyDown)를, 좁은 화면은 고른 크기(stack)와 편집 중 얹을 손잡이(overlay)를 준다
    */
-  const widget = (c: Page[number], index: number, list: Page, opts: { width?: number; stack?: StackSize; look?: StackSize; overlay?: ReactNode; onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void }) => {
+  const widget = (c: Page[number], index: number, list: Page, opts: { width?: number; stack?: StackSize; overlay?: ReactNode; onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void }) => {
     const def = byType.get(c.i)
     if (!def) return null
     const { stack, overlay } = opts
     const size = sizeFor(def.sizes, opts.width ?? area.width, span(c.h, rowH))
-    // 큰 화면에서 정한 배치를 작은 화면에서 보면 칸이 최소 크기보다 좁아진다 — 그때는 좁은 화면의 '작게' 모양으로
-    const look = opts.look ?? (!stack && opts.width !== undefined && opts.width < NARROW && def.stack?.includes('s') ? 's' : undefined)
+    // 넓은 크기가 안 들어가는 작은 칸(작게 줄였거나, 큰 화면에서 정한 배치를 작은 화면에서 볼 때)은 좁은 화면의 모양을 빌려 그린다
+    const look = !stack && opts.width !== undefined ? lookFor(def, opts.width, span(c.h, rowH)) : undefined
     return (
       <WidgetCell
         key={c.i}

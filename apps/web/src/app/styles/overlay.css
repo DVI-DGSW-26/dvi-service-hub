@@ -15,11 +15,13 @@
  *   애니메이션 '켜기' · '가볍게'가 같다. 예전 '가볍게'는 여는 동안 불투명한 바탕 · 흐림 없음으로 두었다가 다 올라온 순간(약 0.4초)
  *   유리로 바꿔, 하얗던 시트가 회색 유리로 한 번 깜빡였다. 유리 효과를 끄면 바탕이 불투명한 색이라 단계마다 같은 면이다(theme.css 의 data-glass).
  *
- *   넓은 화면 모달 · 펼침 메뉴(sm 이상) — 움직임에 투명도가 들어간다. 투명도가 1 보다 작은 동안 그 요소는 '흐림의 기준'(backdrop root)이 되어
- *     흐림이 뒤 화면을 못 읽고 빈 바탕을 흐린다. 그래서 나타나는 동안은 불투명한 바탕 · 흐림 숨김(solid-hold · blur-hold)으로 두었다가
- *     끝나는 순간 유리로 바꾸고, 사라질 때는 처음부터 불투명하게 둔다.
- *   디비전은 유리가 없다(dvision.css, 바탕은 surface · ::before 없음) — 단계마다 바탕을 바꾸지 않는다. solid-hold 의 --glass-solid 는 클래식 색이라
- *     디비전 다크에서는 열리는 동안 다른 남색으로 보였다
+ *   넓은 화면 모달 · 펼침 메뉴(sm 이상) — 움직임에 투명도가 들어간다. 투명도가 1 보다 작은 요소는 그 안의 흐림에게 '흐림의 기준'(backdrop root)이 되어
+ *     흐림이 뒤 화면을 못 읽고 빈 바탕을 흐린다. 그래서 dialog · 메뉴 판은 크기 · 위치만 움직이고(lift-in), 나타나기(투명도)는 판 안쪽에 나눠 건다 —
+ *     흐림 층(::before)은 제 투명도만 움직여 첫 프레임부터 뒤를 흐리고, 판은 바탕 · 테두리 · 그림자가 맺히고(glass-in), 내용은 투명도로 나타난다.
+ *     예전에는 나타나는 260ms 동안 불투명한 바탕 · 흐림 숨김으로 두었다가 끝나는 순간 유리로 바꿔, 유리가 모달이 뜬 뒤에 입혀졌다.
+ *     사라질 때는 처음부터 불투명하게 둔다.
+ *   편집 독 · 위젯 갤러리 · 날짜 고르기 판(.glass-appear)도 같다.
+ *   디비전은 유리가 없다(dvision.css, 바탕은 surface · ::before 없음) — 바탕은 glass-in 으로 맺히기만 한다
  */
 @layer components {
   .modal {
@@ -33,7 +35,7 @@
     overflow: visible;
   }
   .modal[open] {
-    animation: materialize 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: lift-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .modal[data-closing] {
     animation: dematerialize 170ms cubic-bezier(0.4, 0, 1, 1) forwards;
@@ -46,7 +48,8 @@
     inherits: true;
     initial-value: 0;
   }
-  .modal::backdrop {
+  /* 펼침 메뉴는 휴대폰에서만 dialog(시트)라 막이 있다 */
+  :is(.modal, .popover-panel)::backdrop {
     opacity: calc(1 - var(--sheet-drag, 0));
     background: oklch(0.15 0.01 var(--accent-h) / 0.42);
     -webkit-backdrop-filter: blur(6px);
@@ -63,14 +66,6 @@
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
-  }
-  /*
-   * 나타나고 사라지는 동안은 유리 뒤를 흐리지 않는다 — 흐림 면이 움직이면(크기 · 투명도) 매 프레임 뒤를 다시 읽어 흐린다.
-   * 나타날 때는 step-end 로 애니메이션 내내 흐림 층을 숨겨 두었다가 끝나는 순간 한 번에 흐린다
-   */
-  .modal[open] > :is(.glass-chrome, .glass-strong)::before,
-  .animate-materialize:is(.glass-chrome, .glass-strong)::before {
-    animation: blur-hold 260ms step-end;
   }
   /* 넓은 화면은 사라지는 동안 흐림을 뺀다. 휴대폰 시트는 내려가는 동안에도 유리 그대로(맨 위 수명 주기) */
   @variant sm {
@@ -99,19 +94,10 @@
       /* 열려 있는 내내 제 층 — 올라오기가 끝날 때 · 끌기를 시작할 때 층을 새로 만들며 큰 유리를 다시 그리느라 한두 프레임 깨져 보였다(modalBehavior 의 useSheetDrag) */
       will-change: transform;
     }
-    /* 뒤 막은 어둡게만 — 펼침 메뉴 시트와 같다. 시트가 거의 다 덮어 흐림은 위 틈에만 보이는데, 막이 옅어지는 동안 화면 전체를 매 프레임 다시 흐려 첫 열기가 끊겼다 */
-    .modal::backdrop {
+    /* 뒤 막은 어둡게만. 시트가 거의 다 덮어 흐림은 위 틈에만 보이는데, 막이 옅어지는 동안 화면 전체를 매 프레임 다시 흐려 첫 열기가 끊겼다 */
+    :is(.modal, .popover-panel)::backdrop {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
-    }
-    /* 애니메이션을 끄면(base.css 는 길이만 0 으로) 기다림도 없앤다 */
-    :root[data-motion='off'] .modal[open] {
-      animation-delay: 0s;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .modal[open] {
-        animation-delay: 0s;
-      }
     }
     .modal[data-closing] {
       animation: sheet-out var(--sheet-out) forwards;
@@ -123,13 +109,6 @@
   }
 }
 
-/* backdrop-filter: none 으로 쥐면 blur(0px) saturate(1) 로 보간돼 여전히 뒤를 읽는다 — 흐림 층(::before)을 숨긴다 */
-@keyframes blur-hold {
-  from {
-    visibility: hidden;
-  }
-}
-
 @keyframes sheet-in {
   from {
     transform: translateY(100%);
@@ -138,6 +117,25 @@
 @keyframes sheet-out {
   to {
     transform: translateY(100%);
+  }
+}
+
+/* 투명도 없이 materialize(theme.css)의 크기 · 위치만 — 넓은 화면 모달의 dialog · 펼침 메뉴 판 */
+@keyframes lift-in {
+  from {
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes glass-in {
+  from {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
   }
 }
 
@@ -178,47 +176,50 @@
     /* 모달 시트와 같이 열려 있는 내내 제 층 */
     will-change: transform;
   }
-  .popover-panel::backdrop {
-    opacity: calc(1 - var(--sheet-drag, 0));
-    background: oklch(0.15 0.01 var(--accent-h) / 0.42);
-    animation: backdrop-in 260ms ease;
-  }
 }
 
 /*
- * 넓은 화면 유리 면이 나타나고 사라지는 동안(맨 위 수명 주기) — 나타날 때는 불투명한 바탕(solid-hold) · 흐림 숨김(blur-hold)으로 있다가
- * 끝나는 순간 유리가 되고, 사라질 때는 처음부터 불투명하다. 투명도가 움직이는 동안은 흐림이 뒤 화면을 읽지 못해서다
+ * 넓은 화면 유리 면이 나타나고 사라지는 동안(맨 위 수명 주기). 모달은 흐림 층 · 바탕 · 내용이 따로 나타나 첫 프레임부터 유리다.
+ * 펼침 메뉴(Popover.tsx)도 같다 — 시간 · 곡선은 --animate-materialize(240ms) 그대로. 모달은 사라질 때 처음부터 불투명하다
  */
-.modal[open] > :is(.glass-chrome, .glass-strong) {
-  animation: solid-hold 260ms step-end;
+@variant sm {
+  .modal[open] > :is(.glass-chrome, .glass-strong) {
+    animation: glass-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .modal[open] > :is(.glass-chrome, .glass-strong) > *,
+  .modal[open] > :is(.glass-chrome, .glass-strong)::before,
+  .modal[open] > :is(.glass-chrome, .glass-strong)::after {
+    animation: fade-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .popover-panel:is(.glass-chrome, .glass-strong) {
+    animation:
+      lift-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      glass-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .popover-panel:is(.glass-chrome, .glass-strong) > *,
+  .popover-panel:is(.glass-chrome, .glass-strong)::before,
+  .popover-panel:is(.glass-chrome, .glass-strong)::after {
+    animation: fade-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
 }
-.animate-materialize:is(.glass-chrome, .glass-strong):not(dialog) {
+/*
+ * 그 밖의 유리 판(편집 독 · 위젯 갤러리 · 날짜 고르기, .glass-appear — animate-materialize 대신)도 같다: 판은 크기 · 위치(lift-in)와 바탕 · 테두리 · 그림자(glass-in),
+ * 흐림 층 · 내용은 제 투명도(fade-in)로 첫 프레임부터 유리다. 시간 · 곡선은 --animate-materialize(240ms) 그대로.
+ * 스스로 차례로 올라오는 칸(.rise, 위젯 갤러리)은 제 움직임을 둔다
+ */
+.glass-appear {
   animation:
-    var(--animate-materialize),
-    solid-hold 260ms step-end;
+    lift-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    glass-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.glass-appear > :not(.rise),
+.glass-appear::before,
+.glass-appear::after {
+  animation: fade-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @variant sm {
   :root:not([data-design='dvision']) .modal[data-closing] > :is(.glass-chrome, .glass-strong) {
     background: var(--glass-solid);
-  }
-}
-/* 디비전은 유리가 없어 바탕을 붙잡을 일이 없다 — --glass-solid(클래식 색)로 바뀌지 않게 움직임만 남긴다 */
-:root[data-design='dvision'] .modal[open] > :is(.glass-chrome, .glass-strong) {
-  animation: none;
-}
-:root[data-design='dvision'] .animate-materialize:is(.glass-chrome, .glass-strong):not(dialog) {
-  animation: var(--animate-materialize);
-}
-/* 휴대폰 시트는 여는 중 · 닫는 중에도 유리 그대로 — 애니메이션 '켜기' · '가볍게' 모두. 움직임은 transform 이라 흐림이 뒤를 그대로 읽는다 */
-@variant max-sm {
-  .modal[open] > :is(.glass-chrome, .glass-strong),
-  :is(.modal[open] > *, .popover-panel[open])::before {
-    animation: none;
-  }
-}
-@keyframes solid-hold {
-  from {
-    background-color: var(--glass-solid);
   }
 }
 

@@ -39,7 +39,7 @@ export function CalendarModal({ open, start, today, onClose }: CalendarModalProp
     // 고른 날이 새 달에 없으면 — 오늘이 그 달이면 오늘, 아니면 1일
     setSelected((s) => (inMonth(s, next) ? s : inMonth(today, next) ? today : `${monthKey(next)}-01`))
   }, open)
-  const settled = useSheetSettled(open, viewportRef)
+  const settled = useSheetSettled(viewportRef)
 
   const select = (iso: string) => {
     setSelected(iso)
@@ -84,7 +84,7 @@ export function CalendarModal({ open, start, today, onClose }: CalendarModalProp
   return (
     <Modal open={open} onClose={onClose} labelledBy={titleId} full>
       <div className="flex min-h-0 flex-1 flex-col">
-        <div className="flex flex-none flex-wrap items-end justify-between gap-4 border-b border-line p-5 pr-16 sm:p-7 sm:pr-20 dv:px-6 dv:py-5 dv:pr-16 dv:sm:px-6 dv:sm:py-5 dv:sm:pr-16">
+        <div className="flex flex-none flex-wrap items-end justify-between gap-4 border-b border-line p-5 pr-16 sm:p-7 sm:pr-20">
           <div className="min-w-0">
             <p className={`text-[15px] font-semibold text-accent ${DV_MODAL_EYEBROW}`}>
               {t.calendar.title} · {t.calendar.today} {longToday(fromIso(today), lang)}

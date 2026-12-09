@@ -32,12 +32,12 @@ interface ModalProps {
  * full(캘린더 크게 보기)은 더 크게 — 한 달 칸마다 일정 이름을 보여 줘야 해서, Carbon Large(72%)면 1366 화면에서 이름이 두 글자만 남는다
  */
 const SIZE = {
-  normal: 'sm:w-[72vw] sm:max-h-[64dvh] lg:w-[50vw] xl:w-[42vw] dv:sm:w-[35rem] dv:sm:max-h-[calc(100dvh-4rem)]',
-  wide: 'sm:w-[90vw] sm:max-h-[72dvh] lg:w-[72vw] xl:w-[60vw] dv:sm:w-[45rem] dv:sm:max-h-[calc(100dvh-4rem)]',
+  normal: 'sm:w-[72vw] sm:max-h-[64dvh] lg:w-[50vw] xl:w-[42vw]',
+  wide: 'sm:w-[90vw] sm:max-h-[72dvh] lg:w-[72vw] xl:w-[60vw]',
   full: 'h-[90dvh] max-h-none sm:w-[96vw] lg:w-[92vw] 2xl:w-[84vw]',
-  compact: 'sm:w-[56vw] lg:w-[36vw] xl:w-[28vw] dv:sm:w-[25rem]',
+  compact: 'sm:w-[56vw] lg:w-[36vw] xl:w-[28vw]',
 }
-// 디비전(PDF 7.8)은 소 400 · 중 560 · 대 720px — 클래식의 화면 폭 % 대신. 캘린더 크게 보기(full)는 달력이라 그대로(9장 C)
+// 디비전도 같은 크기 · 여백이다(사용자 결정 2026-12-09) — 모서리 · 색 · 글꼴만 dv: 로 바꾼다
 
 export function Modal({ open, onClose, labelledBy, wide = false, full = false, compact = false, className = '', children }: ModalProps) {
   const { t } = useI18n()
@@ -93,6 +93,8 @@ export function Modal({ open, onClose, labelledBy, wide = false, full = false, c
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
+      // 위젯 안에서 연 시트의 길게 누름이 위젯(WidgetCell · StackBoard)까지 올라가 막히면 안드로이드가 글 고르기의 복사 툴바를 띄우지 않는다
+      onContextMenu={(e) => e.stopPropagation()}
     >
       <div
         ref={panelRef}

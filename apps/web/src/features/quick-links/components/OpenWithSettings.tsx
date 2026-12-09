@@ -5,7 +5,8 @@ import { Panel, Segmented } from '@/shared/ui'
 import { quickLinks } from '../lib/quickLinks'
 import { appUrlOf, saveChoice, savedChoice, type OpenWith } from '../lib/openApp'
 
-const FLOW = quickLinks.find((q) => q.id === 'q-flow')
+// 누를 때 앱 · 웹을 묻는 바로가기(ask) — 지금은 플로우 하나다. 묻지 않는 것은 저장된 답을 보지 않아(QuickLinksPanel) 설정할 것이 없다
+const FLOW = quickLinks.find((q) => q.ask)
 
 /**
  * 설정의 '플로우 여는 곳' — 바로가기 시트(OpenWithModal)에서 '다시 묻지 않기'로 고른 답을 여기서 바꾸거나 지운다(물어보기). 같은 저장 값(KEYS.openWith)을 쓴다.

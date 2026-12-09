@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { flushSync } from 'react-dom'
 import type { StackLayout } from '../hooks/useStackLayout'
 import { useI18n } from '@/shared/i18n'
-import { motionOff } from '@/shared/lib'
+import { haptic, motionOff } from '@/shared/lib'
 import { EASE } from '@/shared/constants'
 import { type Item } from '../lib/widgetLayout'
-import { STACK_CELLS, stackSizeOf } from '../lib/stackLayout'
+import { STACK_CELLS, keepInView, stackSizeOf } from '../lib/stackLayout'
 import { type StackSize } from '@/shared/widget'
 import { text, type WidgetDef } from '../lib/widgetDef'
 import { StackFrame, type Side } from './StackFrame'
@@ -21,7 +21,7 @@ interface StackBoardProps {
   /** 끌어 옮긴 위젯을 놓았다 — 놓기를 완료로 보고 편집을 끝낸다 */
   onDone: () => void
   /** 위젯 하나 — WidgetGrid 의 것을 그대로 쓴다. stack 은 칸 수(크기 손잡이를 끄는 동안은 놓으면 될 크기), overlay 는 고른 위젯 위에 얹는 테두리 · 손잡이 */
-  renderWidget: (c: Item, index: number, list: Item[], opts: { stack: StackSize; look?: StackSize; overlay?: ReactNode }) => ReactNode
+  renderWidget: (c: Item, index: number, list: Item[], opts: { stack: StackSize; overlay?: ReactNode }) => ReactNode
 }
 
 /** 이만큼(ms) 누르고 있으면 위젯이 들린다(쉴 때는 편집이 켜지며) — 그 전에 움직이면 스크롤(터치) · 글자 고르기(마우스) */
@@ -64,6 +64,19 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
 
   const el = (i: string) => boardRef.current?.querySelector<HTMLElement>(`:scope > [data-type="${i}"]`)
   const children = () => [...(boardRef.current?.querySelectorAll<HTMLElement>(':scope > [data-type]') ?? [])]
+  /** 위젯마다 지금 화면 자리 — 판을 다시 놓기 직전에 재 두고 slide 에 넘긴다 */
+  const rects = () => new Map(children().map((c) => [c.dataset.type, c.getBoundingClientRect()]))
+  /** 다시 놓인 위젯을 재 둔 옛 자리(old)에서 새 자리로 미끄러뜨린다(FLIP). skip 은 제자리에 두는 위젯(손에 든 · 크기를 바꾼 위젯) */
+  const slide = (old: Map<string | undefined, DOMRect>, skip: string | undefined, ms: number) => {
+    if (motionOff()) return
+    for (const c of children()) {
+      const from = old.get(c.dataset.type)
+      if (!from || c.dataset.type === skip) continue
+      const to = c.getBoundingClientRect()
+      const [dx, dy] = [from.left - to.left, from.top - to.top]
+      if (dx || dy) c.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: ms, easing: EASE })
+    }
+  }
 
   /** 누른 위젯 — lifted 는 길게 눌러 골라졌는지, moved 는 그 뒤 움직여 옮기는 중인지. ox · oy 는 잡은 점이 위젯 왼쪽 위에서 떨어진 거리 */
   const held = useRef<{ i: string; id: number; x: number; y: number; lifted: boolean; moved: boolean; timer: number; ox: number; oy: number } | null>(null)
@@ -147,22 +160,14 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
     const next = cur.filter((i) => i !== h.i)
     next.splice(next.indexOf(type) + (after ? 1 : 0), 0, h.i)
     if (next.join() === cur.join()) return
-    before.current = new Map(children().map((c) => [c.dataset.type, c.getBoundingClientRect()]))
+    before.current = rects()
     show(next)
   }
   // 순서가 바뀐 뒤 — 비킨 위젯은 옛 자리에서 미끄러져 오고, 들린 위젯 · 점선 자리는 새 칸 기준으로 다시
   useLayoutEffect(() => {
     const old = before.current
     before.current = null
-    if (old && !motionOff()) {
-      for (const c of children()) {
-        const from = old.get(c.dataset.type)
-        if (!from || c.dataset.type === held.current?.i) continue
-        const to = c.getBoundingClientRect()
-        const [dx, dy] = [from.left - to.left, from.top - to.top]
-        if (dx || dy) c.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 200, easing: EASE })
-      }
-    }
+    if (old) slide(old, held.current?.i, 200)
     follow()
   })
 
@@ -192,7 +197,7 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
       onEdit()
     }
     setPicked(h.i)
-    if ('vibrate' in navigator) navigator.vibrate(10) // iOS Safari 에는 없다
+    haptic(10)
   }
   /** 골라진 채 움직이기 시작 — 옮기는 중으로 */
   const startMove = () => {
@@ -204,11 +209,12 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
     show(layout.items.map((c) => c.i))
     // 화면 끝에 대고 있으면 따라 스크롤 — 들어간 깊이의 제곱으로 빨라지고, 프레임 간격(dt)만큼 움직여 화면 빠르기와 상관없이 고르다.
     // 스크롤된 만큼 손 아래 위젯이 바뀌니 다시 견준다
-    let last = performance.now()
+    // 간격은 프레임 시각끼리만 잰다 — 첫 프레임은 잴 앞 프레임이 없어 움직이지 않는다
+    let last = 0
     const tick = (now: number) => {
       const g = held.current
       if (!g?.moved) return
-      const dt = Math.min(now - last, 32)
+      const dt = last ? Math.min(now - last, 32) : 0
       last = now
       const depth = g.y < EDGE ? g.y - EDGE : g.y > innerHeight - EDGE ? g.y - innerHeight + EDGE : 0
       const dy = Math.sign(depth) * SCROLL_MAX * Math.min(1, Math.abs(depth) / EDGE) ** 2 * (dt / 1000)
@@ -271,36 +277,23 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
   /**
    * 위젯 i 의 칸 크기를 바꾼다(change) — 바뀐 칸으로 판을 다시 놓고, 이웃 위젯을 바뀌기 직전 자리에서 새 자리로 미끄러뜨린다(FLIP). 바꾼 위젯은 그 자리에 바로.
    * 끄는 동안(반 칸마다 미리 보기)과 놓을 때 · 키보드 한 단계가 같이 쓴다 — 키우면 아래 위젯이 밀려 내려가고, 줄이면 올라와 빈칸을 채운다.
-   * 위 손잡이(t)면 아래 가장자리가 화면에서 제자리에 있게 그만큼 스크롤한다 — 위젯은 위에서부터 쌓여 늘면 아래로 자라, 위 손잡이를 끄는 손과 반대로 움직였다.
-   *   다만 테두리 · 손잡이는 상단 바 아래 · 화면 아래 끝 위에 붙든다 — 위 끝이 상단 바에 닿으면 그 뒤로는 아래로 자란다(맨 위 위젯은 처음부터).
+   * 위 손잡이(t)면 아래 가장자리가 제자리에 있게 스크롤하고, 테두리 · 손잡이는 상단 바 아래 · 화면 아래 끝 위에 붙든다(lib/stackLayout.ts 의 keepInView).
    * 폭 · 높이는 이어 바꾸지 않는다 — 바뀌는 동안 새 모양이 칸 사이 크기로 그려져 카드가 겹쳤다.
    * View Transition 은 쓰지 않는다 — 바뀌는 동안 화면 전체를 그림으로 덮어 테두리가 그 아래로 들어갔다
    */
   const reflow = (i: string, side: Side, change: () => void) => {
-    const first = new Map(children().map((c) => [c.dataset.type, c.getBoundingClientRect()]))
+    const first = rects()
     const was = first.get(i)
     flushSync(change)
     const node = el(i)
     if (node && was) {
-      // 테두리 · 손잡이가 상단 바 · 상태 표시줄 밑이나 화면 아래 밖으로 가지 않게 그 안에 붙든다(One UI 처럼 판 안에서만) — 넘치는 만큼은 반대쪽으로 자란다.
-      // 이미 밖에 있던 것은 더 밀어내지만 않고 당겨 오지도 않는다(끄는 중 위젯이 튀지 않게)
-      const r = node.getBoundingClientRect()
       const bar = document.querySelector('header:not(.widget-board header)')?.getBoundingClientRect().bottom ?? 0
-      const top = Math.min(Math.max(bar, 0) + HANDLE_ROOM, was.top)
-      const bottom = Math.max(innerHeight - HANDLE_ROOM, was.bottom)
-      const keep = side === 't' ? r.bottom - was.bottom : 0
-      const by = Math.min(Math.max(keep, r.bottom - bottom), r.top - top)
+      const view = { top: Math.max(bar, 0) + HANDLE_ROOM, bottom: innerHeight - HANDLE_ROOM }
+      const by = keepInView(was, node.getBoundingClientRect(), view, side === 't')
       if (by) scrollBy({ top: by, behavior: 'instant' })
     }
-    if (motionOff()) return
-    for (const c of children()) {
-      const from = first.get(c.dataset.type)
-      // 크기를 바꾼 위젯은 미끄러뜨리지 않는다 — 옛 자리에서 오면 위 손잡이로 키울 때 아래 끝이 260ms 동안 내려갔다 돌아와 잡지 않은 쪽이 자라 보였다
-      if (!from || c.dataset.type === i) continue
-      const to = c.getBoundingClientRect()
-      const [dx, dy] = [from.left - to.left, from.top - to.top]
-      if (dx || dy) c.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 260, easing: EASE })
-    }
+    // 크기를 바꾼 위젯은 미끄러뜨리지 않는다 — 옛 자리에서 오면 위 손잡이로 키울 때 아래 끝이 260ms 동안 내려갔다 돌아와 잡지 않은 쪽이 자라 보였다
+    slide(first, i, 260)
   }
   /** 크기 손잡이를 놓았다(키보드면 한 단계) — 그 크기로 저장한다. 크기가 그대로면(누르기만 했거나 처음 크기로 되돌려 놓았다) 저장하지 않는다 — 기본 크기를 저장값으로 굳히지 않게 */
   const resize = (i: string, s: StackSize, side: Side) =>
@@ -311,9 +304,12 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
   /** 한 칸(+ 간격)의 [폭, 높이] — 높이는 그려진 첫 줄에서 잰다(넓은 화면은 폭보다 낮다, styles/widgets/stack.css) */
   const cell = (): [number, number] => {
     const board = boardRef.current
-    const w = ((board?.clientWidth ?? 0) + 16) / 4
-    const row = board ? parseFloat(getComputedStyle(board).gridTemplateRows) : NaN
-    return [w, Number.isNaN(row) ? w : row + 16]
+    // 간격은 CSS 값(styles/widgets/board.css 의 1rem) 그대로 — 글자 크기 설정으로 1rem 이 16px 가 아닐 수 있다
+    const css = board && getComputedStyle(board)
+    const [gx, gy] = css ? [parseFloat(css.columnGap), parseFloat(css.rowGap)] : [16, 16]
+    const w = ((board?.clientWidth ?? 0) + gx) / 4
+    const row = css ? parseFloat(css.gridTemplateRows) : NaN
+    return [w, Number.isNaN(row) ? w : row + gy]
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -362,7 +358,8 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
         {items.map((c, index) => {
           const def = byType.get(c.i)
           if (!def) return null
-          return renderWidget(c, index, items, { stack: look?.i === c.i ? look.size : sizeOf(c.i), overlay: picked === c.i ? <StackFrame name={text(def.title, t)} sizes={def.stack ?? ['m']} current={sizeOf(c.i)} cell={cell} onPreview={(size, side) => reflow(c.i, side, () => setLook({ i: c.i, size }))} onResize={(next, side) => resize(c.i, next, side)} /> : undefined })
+          const stack = look?.i === c.i ? look.size : sizeOf(c.i)
+          return renderWidget(c, index, items, { stack, overlay: picked === c.i ? <StackFrame name={text(def.title, t)} sizes={def.stack ?? ['m']} current={stack} cell={cell} onPreview={(size, side) => reflow(c.i, side, () => setLook({ i: c.i, size }))} onResize={(next, side) => resize(c.i, next, side)} /> : undefined })
         })}
         {/* 옮기는 중 놓일 칸 — follow 가 자리 · 크기를 맞춘다 */}
         {preview && <div ref={slotRef} aria-hidden="true" className="stack-slot" />}

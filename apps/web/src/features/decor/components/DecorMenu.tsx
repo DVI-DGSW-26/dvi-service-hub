@@ -25,24 +25,11 @@ interface DecorMenuProps {
 export function DecorMenu({ kind, decor, className, panelClassName = '' }: DecorMenuProps) {
   const { open, toggle, close, ref } = usePopover()
   const { t } = useI18n()
-  const buttonRef = useRef<HTMLButtonElement>(null)
 
   return (
     // data-open — 열려 있는 동안 위젯 칸을 다른 위젯 위로(styles/widgets/grid.css)
-    // Esc 는 메뉴만 닫고 여는 버튼으로 초점을 돌린다 — 문서까지 올라가면 홈 편집(App)도 함께 끝난다
-    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 안쪽 메뉴에서 올라오는 Esc 만 받는다
-    <div
-      ref={ref}
-      data-open={open || undefined}
-      className="relative"
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape' || !open) return
-        e.stopPropagation()
-        close()
-        buttonRef.current?.focus()
-      }}
-    >
-      <button ref={buttonRef} type="button" onClick={toggle} aria-expanded={open} className={className}>
+    <div ref={ref} data-open={open || undefined} className="relative">
+      <button type="button" onClick={toggle} aria-expanded={open} className={className}>
         <Image className="size-[18px]" aria-hidden="true" />
         <span className="max-sm:sr-only">{t.widgets.decor.button[kind]}</span>
       </button>

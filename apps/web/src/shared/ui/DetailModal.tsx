@@ -83,7 +83,7 @@ export function DetailModal<T>({ items, index, onIndexChange, content, prevLabel
 
   const detail = c && (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6 pr-16 sm:p-8 sm:pr-20 dv:px-6 dv:pt-5 dv:pb-6 dv:pr-16 dv:sm:px-6 dv:sm:pt-5 dv:sm:pb-6 dv:sm:pr-16">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6 pr-16 sm:p-8 sm:pr-20">
         <div className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-accent tabular-nums dv:min-h-6 dv:text-sm dv:font-medium dv:text-fg-muted">{c.eyebrow}</div>
         <h2 id={titleId} className="mt-2 text-[clamp(22px,2.4vw,28px)]/[1.35] font-bold tracking-[-0.025em] break-keep dv:text-xl dv:font-semibold dv:tracking-normal">
           {c.title}
@@ -93,7 +93,7 @@ export function DetailModal<T>({ items, index, onIndexChange, content, prevLabel
       </div>
 
       {(c.link ?? items.length > 1) && (
-        <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4 sm:px-8 dv:gap-2 dv:sm:px-6">
+        <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4 sm:px-8 dv:gap-2">
           {c.link ? <OpenLink href={c.link.url} label={c.link.label} /> : <span />}
           {items.length > 1 && <Pager index={shown} count={items.length} onChange={onIndexChange} prevLabel={prevLabel} nextLabel={nextLabel} />}
         </div>

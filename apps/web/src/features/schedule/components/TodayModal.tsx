@@ -5,7 +5,7 @@ import { fromIso, toIso } from '@/shared/lib'
 import { longToday, shortDate, toMinutes } from '@/shared/format'
 import { scheduleQueries } from '../api/queries'
 import type { ScheduleItem } from '@/shared/types'
-import { DV_MODAL_EYEBROW, DV_MODAL_HEAD, DV_MODAL_TITLE, SearchBox, Modal, SourceTag, Skeleton } from '@/shared/ui'
+import { DV_MODAL_EYEBROW, DV_MODAL_TITLE, SearchBox, Modal, SourceTag, Skeleton } from '@/shared/ui'
 import { statusOf } from '../lib/status'
 import { NowGuide, ScheduleRow } from './ScheduleRow'
 
@@ -75,7 +75,7 @@ export function TodayModal({ items, now, date, open, onClose }: TodayModalProps)
 
   return (
     <Modal open={open} onClose={onClose} labelledBy={titleId} wide className="lg:h-[70dvh]">
-      <div className={`flex flex-none flex-wrap items-end justify-between gap-4 border-b border-line p-6 pr-16 sm:p-8 sm:pr-20 ${DV_MODAL_HEAD}`}>
+      <div className="flex flex-none flex-wrap items-end justify-between gap-4 border-b border-line p-6 pr-16 sm:p-8 sm:pr-20">
         <div className="min-w-0">
           <p className={`text-[15px] font-semibold text-accent ${DV_MODAL_EYEBROW}`}>{longToday(isToday || q ? date : fromIso(selected.date), lang)}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2.5 dv:mt-1 dv:gap-2">

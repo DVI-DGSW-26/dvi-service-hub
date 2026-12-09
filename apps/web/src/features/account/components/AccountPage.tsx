@@ -1,27 +1,37 @@
-import { ArrowUpRight, LayoutGrid, LogOut, MonitorSmartphone, Palette, ShieldCheck } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-import type { Service } from '@/features/systems'
+import { ArrowUpRight, LogOut, MonitorSmartphone, Palette, ShieldCheck, UserRound } from 'lucide-react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { SignInMethods } from './SignInMethods'
 import { DeviceList } from './DeviceList'
 import { ThemeSettings } from '@/features/theme'
 import { OpenWithSettings } from '@/features/quick-links'
-import { ServiceLogo, services as catalog } from '@/features/systems'
-import { Badge, PageTitle, CountTag, PANEL_LINK, Panel, LoadError, Skeleton, SkeletonLine, SkeletonText } from '@/shared/ui'
-import { hrefOf } from '@/shared/hooks'
+import { Badge, PageTitle, PANEL_LINK, Panel, LoadError, Skeleton, SkeletonLine, SkeletonText } from '@/shared/ui'
 import type { PortalTheme } from '@/features/theme'
+import { hrefOf } from '@/shared/hooks'
 import { ACCOUNT_URL } from '../lib/account'
 import { LogoutConfirm } from './LogoutConfirm'
 import { useDepartment } from '../hooks/useDepartment'
+import { useArriveAtSection } from '../hooks/useArriveAtSection'
 import { useI18n } from '@/shared/i18n'
 import { hasNoDepartment } from '@/shared/lib'
 import type { Me } from '@/shared/types'
+
+/** PC 왼쪽 메뉴의 항목 — 주소의 두 번째 조각(#/account/display) */
+const SECTIONS = [
+  { id: 'display', icon: Palette },
+  { id: 'profile', icon: UserRound },
+  { id: 'sign-in', icon: ShieldCheck },
+  { id: 'devices', icon: MonitorSmartphone },
+] as const
+type Section = (typeof SECTIONS)[number]['id']
+const NAV_ITEM = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[15px] font-semibold transition-colors dv:min-h-10 dv:rounded-lg dv:text-sm'
+const NAV_OFF = 'text-muted hover:bg-subtle hover:text-fg dv:hover:bg-surface-2'
 
 interface AccountPageProps {
   me: Me | null
   /** 로그인 정보를 받는 중 */
   loading: boolean
-  /** 권한으로 거른 서비스 */
-  services: Service[]
+  /** PC 에서 고른 메뉴 — #/account/<이 값> */
+  section?: string
   theme: PortalTheme
   /** 화면 설정의 '홈 배경 · 그림 바꾸기' */
   onCustomize: () => void
@@ -33,24 +43,87 @@ interface AccountPageProps {
  *
  * 로그인 수단의 바꾸기 · 등록 · 삭제는 통합 로그인으로 보낸다. 목록과 로그인한 기기는 허브 서버의 /account/*.
  */
-export function AccountPage({ me, loading, services, theme, onCustomize }: AccountPageProps) {
-  const { t, rich } = useI18n()
+export function AccountPage({ me, loading, section, theme, onCustomize }: AccountPageProps) {
+  const { t } = useI18n()
   const [confirm, setConfirm] = useState(false)
+  // 모르는 값이나 #/account 뿐이면 화면(로그아웃은 항목이 아니라 확인 창을 여는 버튼이라 #/account/logout 도 화면) — 사용자가 PC 에서 찾기 어렵다고 한 곳
+  const sel = SECTIONS.find((s) => s.id === section)?.id ?? 'display'
+  const label: Record<Section, string> = {
+    display: t.account.display,
+    profile: t.account.nav.profile,
+    'sign-in': t.account.signIn.title,
+    devices: t.account.devices.title,
+  }
+  // PC 는 고른 항목만 보인다. 휴대폰은 늘 전부(lg:hidden 은 lg 이상에서만)
+  const pc = (id: Section) => (id === sel ? '' : 'lg:hidden')
+
+  // 메뉴로 고른 뒤에만 초점을 내용 제목으로 — 주소로 들어올 때는 옮기지 않는다
+  const contentRef = useRef<HTMLDivElement>(null)
+  const moved = useRef(false)
+  useEffect(() => {
+    if (!moved.current) return
+    moved.current = false
+    const box = contentRef.current
+    const h = [...(box?.querySelectorAll('h2') ?? [])].find((el) => el.offsetParent)
+    if (h) h.tabIndex = -1
+    ;(h ?? box)?.focus({ preventScroll: true })
+  }, [sel])
+  // 휴대폰: 하위 주소로 들어오면 그 칸 제목을 상단 바 아래로(display · 프로필 맨 위 칸 처리는 hook 안)
+  useArriveAtSection(contentRef, sel === 'display', () =>
+    sel === 'profile' ? contentRef.current?.firstElementChild : [...(contentRef.current?.querySelectorAll('h2') ?? [])].find((h) => h.textContent === label[sel])?.closest('section'),
+  )
+  // 메뉴 사이 이동은 기록을 쌓지 않는다 — 뒤로 가기는 설정을 나간다. 새 탭 열기(Ctrl · Shift 등)는 링크 그대로
+  const choose = (e: MouseEvent, id: Section) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    if (id === sel) return
+    moved.current = true
+    history.replaceState(history.state, '', hrefOf('account', id))
+    dispatchEvent(new HashChangeEvent('hashchange'))
+  }
 
   return (
     <>
       <PageTitle title={t.account.title} description={t.account.description} />
 
-      {/* 휴대폰은 한 줄로 — 두 칸을 풀어(contents) 자주 쓰는 순서로: 내 정보 · 화면 · 로그인 수단 · 내 서비스 · 기기 · 로그아웃 */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px] dv:gap-4">
-        <div className="min-w-0 max-lg:contents lg:space-y-5 dv:lg:space-y-4">
-          <ProfileCard me={me} loading={loading} />
+      {/* PC 는 설정 앱처럼 왼쪽 메뉴 + 고른 항목. 메뉴 · 내용 폭은 화면 폭 단계(lg · xl · 2xl · 2200px)마다 커지고, 넓으면 화면 설정 칸 안이 두 열(ThemeSettings)이 된다. 휴대폰은 메뉴 없이 한 줄로, 자주 쓰는 순서(order): 내 정보 · 화면 · 로그인 수단 · 기기 · 로그아웃 */}
+      <div className="lg:grid lg:grid-cols-[200px_minmax(0,760px)] lg:items-start lg:gap-8 xl:grid-cols-[220px_minmax(0,800px)] 2xl:grid-cols-[240px_minmax(0,1120px)] min-[137.5rem]:grid-cols-[260px_minmax(0,1440px)] dv:lg:gap-6">
+        {/* 긴 칸을 내려도 메뉴는 남게 — 상단 바 아래 본문 첫 줄 자리에 붙인다(클래식: 떠 있는 바 0.75rem + 4rem + 본문 위 여백 1.25rem, 디비전: 헤더 6rem + 1.5rem) */}
+        <nav aria-label={t.account.nav.label} className="max-lg:hidden lg:sticky lg:top-[calc(6rem+var(--safe-top))] dv:lg:top-[calc(7.5rem+var(--safe-top))]">
+          <ul className="space-y-1">
+            {SECTIONS.map(({ id, icon: I }) => (
+              <li key={id}>
+                <a
+                  href={hrefOf('account', id)}
+                  onClick={(e) => choose(e, id)}
+                  aria-current={id === sel ? 'page' : undefined}
+                  className={`${NAV_ITEM} ${id === sel ? 'bg-accent-soft text-accent dv:bg-brand-soft dv:text-brand-fg' : NAV_OFF}`}
+                >
+                  <I className="size-[18px] flex-none" aria-hidden="true" />
+                  <span className="truncate">{label[id]}</span>
+                </a>
+              </li>
+            ))}
+            {/* 로그아웃은 맨 아래 구분선 아래 — 칸을 보여 주지 않고 바로 확인 창을 연다. 닫으면 초점은 이 버튼으로(dialog 가 돌려준다) */}
+            <li className="mt-3 border-t border-line pt-3 dv:mt-2 dv:pt-2">
+              <button type="button" onClick={() => setConfirm(true)} aria-haspopup="dialog" className={`${NAV_ITEM} ${NAV_OFF} cursor-pointer`}>
+                <LogOut className="size-[18px] flex-none" aria-hidden="true" />
+                <span className="truncate">{t.account.logout.title}</span>
+              </button>
+            </li>
+          </ul>
+        </nav>
+
+        <div ref={contentRef} tabIndex={-1} className="grid min-w-0 grid-cols-1 gap-5 outline-none dv:gap-4">
+          <div className={pc('profile')}>
+            <ProfileCard me={me} loading={loading} />
+          </div>
 
           <Panel
             title={t.account.signIn.title}
             icon={ShieldCheck}
             description={t.account.signIn.description}
-            className="max-lg:order-2"
+            className={`max-lg:order-2 ${pc('sign-in')}`}
             toolbar={
               <a href={ACCOUNT_URL} className={PANEL_LINK}>
                 {t.account.signIn.manage}
@@ -65,58 +138,19 @@ export function AccountPage({ me, loading, services, theme, onCustomize }: Accou
             title={t.account.devices.title}
             icon={MonitorSmartphone}
             description={t.account.devices.hint}
-            className="max-lg:order-4"
+            className={`max-lg:order-3 ${pc('devices')}`}
           >
             <DeviceList />
           </Panel>
-        </div>
 
-        <div className="min-w-0 max-lg:contents lg:space-y-5 dv:lg:space-y-4">
-          <Panel title={t.account.display} icon={Palette} className="max-lg:order-1">
+          <Panel title={t.account.display} icon={Palette} className={`max-lg:order-1 ${pc('display')}`}>
             <ThemeSettings theme={theme} onCustomize={onCustomize} />
           </Panel>
-          {/* 화면 칸 바로 아래 — 휴대폰도 같은 순서(order-1, 그다음 DOM 순서) */}
-          <OpenWithSettings className="max-lg:order-1" />
+          {/* 화면 칸 바로 아래 — 휴대폰도 같은 순서(order-1, 그다음 DOM 순서). 넓은 PC(2xl)는 칸이 넓어도 버튼 묶음은 화면 설정 한 열 폭까지만 */}
+          <OpenWithSettings className={`max-lg:order-1 2xl:[&_[role=radiogroup]]:max-w-[520px] ${pc('display')}`} />
 
-          <Panel
-            title={t.account.services.title}
-            icon={LayoutGrid}
-            meta={<CountTag>{rich(t.account.services.count, { count: loading ? <SkeletonText className="h-3 w-3" /> : services.length })}</CountTag>}
-            action={{ label: t.common.viewAll, href: hrefOf('systems') }}
-            className="max-lg:order-3"
-          >
-            <p className="mb-3 text-sm text-muted">{t.account.services.hint}</p>
-            {loading ? (
-              // 받은 뒤와 같은 줄(작은 로고 · 이름) — 권한으로 거르기 전 전체 서비스 수만큼. 큰 상자 6개였을 때는 받은 뒤(9줄)보다 100px 남짓 낮았다
-              <ul className="grid grid-cols-2 gap-2" role="status" aria-label={t.common.loading}>
-                {catalog.map((s) => (
-                  <li key={s.id} className="flex min-h-11 items-center gap-2.5 px-2 py-1.5 text-sm" aria-hidden="true">
-                    <Skeleton className="size-7 flex-none rounded-lg" />
-                    <SkeletonText className="h-[0.9em] w-16" />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <ul className="grid grid-cols-2 gap-2">
-                {services.map((s) => (
-                  <li key={s.id}>
-                    <a
-                      href={s.links[0].url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1.5 text-sm font-semibold transition-colors hover:bg-subtle dv:rounded-lg"
-                    >
-                      <ServiceLogo service={s} size="sm" />
-                      <span className="min-w-0 truncate">{s.name}</span>
-                      <span className="sr-only"> {t.common.newTab}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-
-          <section aria-labelledby="logout-title" className="glass rounded-3xl p-5 max-lg:order-5 sm:p-6 dv:rounded-xl dv:sm:p-5">
+          {/* 휴대폰만 — PC 는 왼쪽 메뉴의 로그아웃 버튼 */}
+          <section aria-labelledby="logout-title" className="glass rounded-3xl p-5 max-lg:order-4 sm:p-6 lg:hidden dv:rounded-xl dv:sm:p-5">
             <h2 id="logout-title" className="text-lg font-bold tracking-[-0.015em] dv:text-base dv:font-semibold dv:tracking-normal">
               {t.account.logout.title}
             </h2>
@@ -131,10 +165,11 @@ export function AccountPage({ me, loading, services, theme, onCustomize }: Accou
               <LogOut className="size-[18px]" aria-hidden="true" />
               {t.account.logout.action}
             </button>
-            <LogoutConfirm open={confirm} onClose={() => setConfirm(false)} />
           </section>
         </div>
       </div>
+      {/* 칸 밖에 둔다 — PC 는 로그아웃 칸이 숨어(display: none) 그 안의 창도 뜨지 않는다 */}
+      <LogoutConfirm open={confirm} onClose={() => setConfirm(false)} />
     </>
   )
 }

@@ -74,7 +74,7 @@ export function PickerPopover({ open, anchor, onClose, label, matchWidth = false
       }}
       // 재는 동안은 투명하게만 — visibility: hidden 이면 펼치자마자 안쪽 칸에 초점을 줄 수 없다
       style={{ position: 'fixed', ...(pos ?? { top: 0, left: 0, opacity: 0, pointerEvents: 'none' }) }}
-      className={`glass-strong animate-materialize z-50 rounded-2xl p-3 text-fg dv:rounded-xl dv:shadow-lg ${className}`}
+      className={`glass-strong glass-appear z-50 rounded-2xl p-3 text-fg dv:rounded-xl dv:shadow-lg ${className}`}
     >
       {children}
     </div>

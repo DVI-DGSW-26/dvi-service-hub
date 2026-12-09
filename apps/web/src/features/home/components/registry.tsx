@@ -9,6 +9,10 @@ import { QuickLinksPanel } from '@/features/quick-links'
 
 import { STACK_SIZES, lookOf } from '../lib/stackLayout'
 import type { WidgetDef } from '../lib/widgetDef'
+import type { CompactLook } from '../lib/widgetLayout'
+
+/** 넓은 화면에서 넓은 크기보다 작게 줄일 때 빌려 그리는 좁은 화면 모양 — 넓게 5 × 3 · 작게 3 × 3 · 띠 5 × 2 칸쯤(1920 × 1080) */
+const COMPACT: CompactLook[] = ['w', 's', '4x1']
 
 /** 기존 패널이 칸 높이에 맞춰 줄고 넘치는 것은 자른다 */
 const FILL = 'h-full min-h-0 overflow-hidden'
@@ -25,6 +29,8 @@ export const WIDGETS: WidgetDef[] = [
     description: (t) => t.widgets.builtin.hero.description,
     sizes: ['m', 'l'],
     min: { w: 560, h: 300 },
+    // 넓은 화면에서는 띠(4×1)까지 — 작게(2×2)는 인사 · 공지가 같이 들어가지 않는다
+    compact: ['w', '4x1'],
     decor: 'hero',
     // 1×1 · 1×2 는 인사 · 배경 그림이 들어가지 않아 뺀다
     stack: ['4x1', 's', '3x2', 'w', '2x3', 'm', 'l'],
@@ -38,6 +44,7 @@ export const WIDGETS: WidgetDef[] = [
     title: (t) => t.home.quickLinks.title,
     description: (t) => t.widgets.builtin.quickLinks,
     sizes: ['s', 'm', 'l'],
+    compact: COMPACT,
     stack: STACK_SIZES,
     render: ({ stack }) => <QuickLinksPanel size={lookOf(stack)} className={FILL} />,
   },
@@ -50,6 +57,8 @@ export const WIDGETS: WidgetDef[] = [
     sizes: ['m', 'xl'],
     // 카드(240px 이상)가 서너 장씩 한 줄에 서는 폭 — 좁아도 깨지지는 않지만(가로 카드 한두 줄) 한 페이지에 보이는 카드가 적다
     min: { w: 860, h: 300 },
+    // 작게(카드 한두 장)까지 — 띠 한 줄에는 카드가 안 선다
+    compact: ['w', 's'],
     stack: STACK_SIZES,
     render: (ctx) => <SystemsPanel {...ctx} stack={lookOf(ctx.stack)} loading={ctx.meLoading || ctx.servicesLoading} className={FILL} />,
   },
@@ -60,6 +69,7 @@ export const WIDGETS: WidgetDef[] = [
     description: (t) => t.widgets.builtin.today,
     sizes: ['s', 'm', 'l'],
     min: { w: 320, h: 300 },
+    compact: COMPACT,
     stack: STACK_SIZES,
     render: ({ stack }) => <TodayPanel size={lookOf(stack)} className={FILL} />,
   },
@@ -70,6 +80,7 @@ export const WIDGETS: WidgetDef[] = [
     description: (t) => t.widgets.builtin.maintenance,
     sizes: ['s', 'm', 'l'],
     min: { w: 320, h: 300 },
+    compact: COMPACT,
     stack: STACK_SIZES,
     render: ({ stack }) => <MaintenancePanel size={lookOf(stack)} className={FILL} />,
   },
@@ -79,6 +90,7 @@ export const WIDGETS: WidgetDef[] = [
     title: (t) => t.home.news.title,
     description: (t) => t.widgets.builtin.news,
     sizes: ['s', 'm', 'l'],
+    compact: COMPACT,
     stack: STACK_SIZES,
     render: ({ stack }) => <NewsPanel size={lookOf(stack)} className={FILL} />,
   },
@@ -89,6 +101,7 @@ export const WIDGETS: WidgetDef[] = [
     description: (t) => t.widgets.builtin.calendar,
     sizes: ['s', 'm', 'l'],
     min: { w: 340, h: 300 },
+    compact: COMPACT,
     stack: STACK_SIZES,
     render: ({ stack }) => <CalendarPanel size={lookOf(stack)} className={FILL} />,
   },
@@ -100,6 +113,7 @@ export const WIDGETS: WidgetDef[] = [
     description: (t) => t.widgets.builtin.flow,
     sizes: ['s', 'm', 'l'],
     min: { w: 320, h: 300 },
+    compact: COMPACT,
     stack: STACK_SIZES,
     render: ({ stack }) => <FlowPanel size={lookOf(stack)} className={FILL} />,
   },

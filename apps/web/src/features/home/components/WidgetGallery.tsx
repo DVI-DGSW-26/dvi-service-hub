@@ -43,7 +43,7 @@ export function WidgetEditBar({ layout, defs, picking = false }: GalleryProps) {
 
   return (
     <>
-      <aside aria-labelledby={titleId} className="glass-chrome fixed inset-y-3 left-3 z-30 hidden w-[380px] animate-materialize flex-col overflow-hidden rounded-3xl lg:flex dv:rounded-xl dv:shadow-lg">
+      <aside aria-labelledby={titleId} className="glass-chrome fixed inset-y-3 left-3 z-30 hidden w-[380px] glass-appear flex-col overflow-hidden rounded-3xl lg:flex dv:rounded-xl dv:shadow-lg">
         <div className="rise px-6 pt-6 pb-4" style={rise(0)}>
           <h2 id={titleId} className="text-xl font-bold tracking-[-0.015em] dv:font-semibold dv:tracking-normal">
             {t.widgets.galleryTitle}

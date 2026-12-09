@@ -14,10 +14,11 @@
 // 4. 페이지 사이 이동 · 추가는 그 페이지에서 처음 들어가는 빈칸(위 → 아래, 왼쪽 → 오른쪽)에. 없으면 받지 않는다.
 // 5. 빈칸 정리(tidy)는 사람이 누를 때만 — 읽는 순서대로 위 · 왼쪽으로 당겨 붙이고, 줄에 남은 가로 빈칸은 옆 위젯이 넓혀 채운다.
 // 6. 위젯마다 최소 크기(px)를 지금 칸 크기로 칸 수(minW · minH)로 바꿔 지킨다. 그릴 크기(S · M · L · XL)는 칸이 그려진 px 로 정한다.
+//    넓은 크기가 안 들어가는 작은 칸은 좁은 화면의 모양(넓게 · 작게 · 띠)을 빌려 그린다(lookFor) — 띠를 그리는 위젯은 넓으면 작게보다 낮아질 수 있다(MinCells 의 band).
 // React 없이 값만 다룬다.
 
 import { bottom, collides } from 'react-grid-layout/core'
-import type { WidgetSize } from '../../../shared/widget/index.ts' // Node 테스트도 읽어 상대 경로
+import type { StackSize, WidgetSize } from '../../../shared/widget/index.ts' // Node 테스트도 읽어 상대 경로
 import { COLS, GAP, MAX_PER_PAGE, ROWS } from './constants.ts'
 
 /** 위젯 하나의 자리 — i 는 위젯 type */
@@ -47,6 +48,74 @@ export function sizeFor(sizes: WidgetSize[], w: number, h: number): WidgetSize {
   const ok = SIZES.filter((s) => sizes.includes(s))
   return ok.filter((s) => PX[s].w <= w && PX[s].h <= h).at(-1) ?? ok.at(0) ?? 's'
 }
+
+/** 넓은 화면 작은 칸에 빌려 그리는 좁은 화면 모양 — 넓게(4×2) · 작게(2×2) · 띠(4×1) */
+export type CompactLook = Extract<StackSize, 'w' | 's' | '4x1'>
+/** 빌린 모양이 들어가는 가장 작은 칸(px). 고르는 순서(넓게 → 작게 → 띠)이기도 하다 */
+export const LOOK_PX: Record<CompactLook, { w: number; h: number }> = {
+  w: { w: 300, h: 160 },
+  s: { w: 160, h: 160 },
+  '4x1': { w: 300, h: 80 },
+}
+/**
+ * 넓은 크기는 가장 작은 PX 보다 이만큼 작은 칸(폭은 1/8, 높이는 40px)까지는 줄여 그리고(docs/widget-overflow.md), 그보다 작으면 빌린 모양으로 — S 는 280 × 180, M 은 490 × 180.
+ * 클래식 칸이 디비전보다 조금 커서(1920 × 1080 에서 49 × 62 · 47 × 59px) 칸 경계 사이에 둔다 — 1920 의 4 · 5칸(250 · 317px) · 7 · 8칸(472 · 519px), 2 · 3행(138 · 217px),
+ * 2560 의 3 · 4칸(262 · 356px) · 2행(198px)이 두 디자인에서 같은 쪽. 1280 폭 처음 배치의 8칸(300px)도 넓은 크기 그대로
+ */
+const BORROW = { w: 7 / 8, h: 40 }
+
+/**
+ * 칸(px)에 그릴 빌린 모양 — 넓은 크기가 들어가면 undefined. compact(위젯이 넓은 화면에서 빌려 쓰는 모양) 중 들어가는 것을 넓게 → 작게 → 띠 순으로.
+ * 하나도 안 들어가면(큰 화면에서 정한 배치를 작은 화면에서 볼 때) 좁은 화면의 작게, 그것도 없으면 첫 모양
+ */
+export function lookFor(def: { sizes: WidgetSize[]; compact?: CompactLook[]; stack?: StackSize[] }, w: number, h: number): CompactLook | undefined {
+  const min = minSize(def.sizes)
+  const looks = def.compact ?? []
+  if (!looks.length || (w >= min.w * BORROW.w && h >= min.h - BORROW.h)) return undefined
+  const ok = (Object.keys(LOOK_PX) as CompactLook[]).filter((s) => looks.includes(s))
+  return ok.find((s) => w >= LOOK_PX[s].w && h >= LOOK_PX[s].h) ?? (def.stack?.includes('s') ? 's' : ok[0])
+}
+
+/** 위젯의 최소 칸 — w × h, band 가 있으면 band.w 칸 이상 넓을 때는 band.h 행까지 낮아질 수 있다(띠) */
+export interface MinCells {
+  w: number
+  h: number
+  band?: { w: number; h: number }
+}
+/** 이 크기가 최소 칸에 맞는지 */
+export const fitsMin = (m: MinCells, w: number, h: number) => (w >= m.w && h >= m.h) || (!!m.band && w >= m.band.w && h >= m.band.h)
+
+/** 빌린 모양들의 최소 칸 — 가장 좁은 모양이 w × h, 그보다 낮은 모양(띠)이 있으면 band. cells 는 px 를 칸 수로 */
+export function minOfLooks(looks: CompactLook[], cells: (px: { w: number; h: number }) => { w: number; h: number }): MinCells {
+  const boxes = looks.map((s) => cells(LOOK_PX[s]))
+  const main = boxes.reduce((a, b) => (b.w < a.w || (b.w === a.w && b.h < a.h) ? b : a))
+  const band = boxes.filter((b) => b.h < main.h).sort((a, b) => a.h - b.h || a.w - b.w).at(0)
+  return band ? { ...main, band } : main
+}
+
+/** 띠 기준을 react-grid-layout 의 칸 항목에 싣는 제약 — 칸 항목을 복제할 때 남는 것이 constraints 뿐이라 기준(min)도 여기에 */
+interface BandRule {
+  name: 'band'
+  min: MinCells
+  constrainSize: (item: unknown, w: number, h: number, handle: string) => { w: number; h: number }
+}
+/**
+ * react-grid-layout 칸 항목에 붙일 최소 크기 — 축마다의 바닥(minW · minH)과, 띠가 있으면 그 기준.
+ * 기준에 안 맞게 줄이면 옆 손잡이(e · w)는 띠 폭에서, 위 · 아래 · 모서리 손잡이는 작게 높이에서 멈춘다
+ */
+export function minProps(m: MinCells) {
+  const band = m.band
+  if (!band) return { minW: m.w, minH: m.h }
+  const rule: BandRule = {
+    name: 'band',
+    min: m,
+    constrainSize: (_item, w, h, handle) => (fitsMin(m, w, h) ? { w, h } : handle === 'e' || handle === 'w' ? { w: band.w, h } : { w, h: m.h }),
+  }
+  return { minW: m.w, minH: band.h, constraints: [rule] }
+}
+/** 칸 항목의 최소 칸 — minProps 로 붙인 것을 읽는다 */
+type Sized = Item & { minW?: number; minH?: number; constraints?: readonly { name: string }[] }
+const minOfItem = (c: Sized): MinCells => (c.constraints?.find((k) => k.name === 'band') as BandRule | undefined)?.min ?? { w: c.minW ?? 1, h: c.minH ?? 1 }
 
 /** 칸 n 개의 px — 칸 사이 틈 포함 */
 export const span = (n: number, unit: number) => n * unit + (n - 1) * GAP
@@ -200,16 +269,16 @@ function scatter<T extends Item>(taken: T[], cs: T[], spot: (taken: Item[], c: T
 
 /**
  * 크기 조절로 덮인 이웃 c 를 to 밖으로 — 덜 겹친 쪽(가로 · 세로)으로 밀어 보고(크기 그대로), 안 되면 그쪽에서 줄인다.
- * 줄여도 react-grid-layout 이 붙인 이웃의 최소 크기(minW · minH)는 지킨다. 둘 다 안 되면 null
+ * 줄여도 이웃의 최소 크기(minProps 로 붙인 minW · minH · 띠 기준)는 지킨다. 둘 다 안 되면 null
  */
-function yieldTo<T extends Item & { minW?: number; minH?: number }>(taken: Item[], c: T, to: Item): T | null {
+function yieldTo<T extends Sized>(taken: Item[], c: T, to: Item): T | null {
   const dx = c.x + c.w / 2 >= to.x + to.w / 2 ? to.x + to.w - c.x : to.x - (c.x + c.w)
   const dy = c.y + c.h / 2 >= to.y + to.h / 2 ? to.y + to.h - c.y : to.y - (c.y + c.h)
   const across = Math.abs(dx) <= Math.abs(dy)
   const pushed = across ? { ...c, x: c.x + dx } : { ...c, y: c.y + dy }
   if (free(taken, pushed)) return pushed
   const cut = across ? (dx > 0 ? { ...c, x: c.x + dx, w: c.w - dx } : { ...c, w: c.w + dx }) : dy > 0 ? { ...c, y: c.y + dy, h: c.h - dy } : { ...c, h: c.h + dy }
-  return cut.w >= (c.minW ?? 1) && cut.h >= (c.minH ?? 1) && free(taken, cut) ? cut : null
+  return fitsMin(minOfItem(c), cut.w, cut.h) && free(taken, cut) ? cut : null
 }
 
 /**
@@ -294,12 +363,12 @@ export function nudge(page: Page, i: string, dx: number, dy: number): Page | nul
 }
 
 /** 키보드로 크기 한 칸 — min 이상 · 판 안. 이웃이 비킬 곳이 없으면 null */
-export function grow(page: Page, i: string, dw: number, dh: number, min: { w: number; h: number }): Page | null {
+export function grow(page: Page, i: string, dw: number, dh: number, min: MinCells): Page | null {
   const item = page.find((c) => c.i === i)
   if (!item) return null
   const w = Math.max(min.w, Math.min(COLS - item.x, item.w + dw))
-  const h = Math.max(min.h, Math.min(ROWS - item.y, item.h + dh))
-  return place(page, { ...item, w, h }, false)
+  const h = Math.max(min.band?.h ?? min.h, Math.min(ROWS - item.y, item.h + dh))
+  return fitsMin(min, w, h) ? place(page, { ...item, w, h }, false) : null
 }
 
 /** 위젯 i 가 지금 자리에서 다른 위젯이나 판 끝에 닿기 전까지 넓힐 수 있는 칸 경계 — 왼쪽 x0 · 오른쪽 x1 · 위 y0 · 아래 y1(지금 높이 · 폭으로) */

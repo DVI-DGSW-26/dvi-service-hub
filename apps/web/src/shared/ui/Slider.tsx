@@ -17,7 +17,7 @@ interface SliderProps {
 }
 
 /**
- * 끄는 동안 결과가 보이게 — 막대를 품은 면(시트 · 메뉴 · 카드)을 막대만 남기고 거의 투명하게 하고, 시트 뒤 덮개도 걷는다(styles/glass.css 의 [data-peek]).
+ * 끄는 동안 결과가 보이게 — 막대를 품은 면(시트 · 메뉴 · 카드)을 막대만 남기고 감추고, 시트 뒤 덮개도 걷는다(styles/glass.css 의 [data-peek]).
  * 휴대폰 제어 센터의 밝기 막대처럼 손을 떼면 돌아온다. 키보드로 조절할 때는 하지 않는다(누름으로만 시작)
  */
 function peek(input: HTMLInputElement) {
