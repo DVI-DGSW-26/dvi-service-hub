@@ -309,9 +309,12 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
   /** 한 칸(+ 간격)의 [폭, 높이] — 높이는 그려진 첫 줄에서 잰다(넓은 화면은 폭보다 낮다, styles/widgets/stack.css) */
   const cell = (): [number, number] => {
     const board = boardRef.current
-    const w = ((board?.clientWidth ?? 0) + 16) / 4
-    const row = board ? parseFloat(getComputedStyle(board).gridTemplateRows) : NaN
-    return [w, Number.isNaN(row) ? w : row + 16]
+    // 간격은 CSS 값(styles/widgets/board.css 의 1rem) 그대로 — 글자 크기 설정으로 1rem 이 16px 가 아닐 수 있다
+    const css = board && getComputedStyle(board)
+    const [gx, gy] = css ? [parseFloat(css.columnGap), parseFloat(css.rowGap)] : [16, 16]
+    const w = ((board?.clientWidth ?? 0) + gx) / 4
+    const row = css ? parseFloat(css.gridTemplateRows) : NaN
+    return [w, Number.isNaN(row) ? w : row + gy]
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
