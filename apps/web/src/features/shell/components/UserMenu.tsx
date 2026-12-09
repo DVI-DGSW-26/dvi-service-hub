@@ -1,7 +1,6 @@
 import { ChevronDown, Download, LogOut, Settings } from 'lucide-react'
 import { useState } from 'react'
-import { PHONE } from '@/shared/constants'
-import { hrefOf, useMedia, usePopover } from '@/shared/hooks'
+import { hrefOf, usePopover } from '@/shared/hooks'
 import { inApp } from '@/shared/lib'
 import { LogoutConfirm, useDepartment } from '@/features/account'
 import { useI18n } from '@/shared/i18n'
@@ -16,8 +15,8 @@ export function UserMenu({ me }: { me: Me }) {
   const { department } = useDepartment()
   // 확인 시트는 메뉴 밖에 둔다 — 메뉴가 닫혀도(바깥 누르기) 시트는 남아야 한다
   const [confirm, setConfirm] = useState(false)
-  // 앱 받기 — 휴대폰 브라우저에서만(앱 안에서는 이미 앱이고, APK 는 Android 만 깔린다). shortcut: iPhone 앱이 생기면 조건을 넓힌다
-  const getApp = useMedia(PHONE) && !inApp() && /Android/i.test(navigator.userAgent)
+  // 앱 받기 — 앱 안에서만 뺀다. PC · iPhone 은 받기 페이지가 휴대폰 카메라로 읽을 QR 을 보여 준다(DownloadPage)
+  const getApp = !inApp()
 
   return (
     <div ref={ref} className="relative">
