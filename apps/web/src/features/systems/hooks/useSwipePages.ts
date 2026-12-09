@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from 'react'
 import { FLING_SPEED, GLIDE, VELOCITY_WINDOW } from '@/shared/constants'
-import { glide, releaseSpeed, type Trail } from '@/shared/lib'
+import { glide, motionOff, releaseSpeed, type Trail } from '@/shared/lib'
 
 // 넘길 페이지 고르기 — Android ViewPager(determineTargetPage)와 같다: 25dp 넘게 끌고 400dp/s 넘게 던졌으면 던진 쪽으로,
 // 아니면 절반 넘게 끌었을 때만. 그리고 Compose Pager 의 기본(PagerSnapDistance.atMost(1))처럼 한 번에 한 페이지까지
@@ -52,7 +52,7 @@ export function useSwipePages(ref: RefObject<HTMLElement | null>, pageCount: num
      */
     const settle = (els: HTMLElement[], axis: 'x' | 'y', from: number, v = 0) => {
       move(els, axis, 0)
-      const reduce = !from || matchMedia('(prefers-reduced-motion: reduce)').matches
+      const reduce = !from || motionOff()
       const timing = glide(from, -Math.sign(from) * v, GLIDE.min, GLIDE.max)
       const anims = reduce ? [] : els.map((el) => el.animate([{ transform: `translate${axis.toUpperCase()}(${from}px)` }, { transform: 'none' }], timing))
       const now = document.timeline.currentTime
