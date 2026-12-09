@@ -1,5 +1,5 @@
 import { Image } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef, useState, type SyntheticEvent } from 'react'
 import type { Decor, DecorKind } from '../hooks/useDecor'
 import { usePopover } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
@@ -57,6 +57,9 @@ export function DecorMenu({ kind, decor, className, panelClassName = '' }: Decor
   )
 }
 
+/** 못 불러온 미리 보기는 깨진 그림 아이콘 대신 빈 칸으로 */
+const hideBroken = (e: SyntheticEvent<HTMLImageElement>) => void (e.currentTarget.hidden = true)
+
 /** 기본 배경 · 미리보기 · 고르기 · 위치 조정 · 기본으로. 위치 조정을 시작하면 메뉴를 닫는다(onAdjust) — 기본 배경은 눌러 보며 고르게 메뉴를 둔다 */
 function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; onAdjust: () => void }) {
   const { t } = useI18n()
@@ -79,7 +82,7 @@ function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; on
                 title={t.widgets.decor.names[id]}
                 className={`block w-full cursor-pointer overflow-hidden rounded-lg transition-[scale] active:scale-95 ${kind === 'hero' ? 'aspect-[2/1]' : 'aspect-square'} ${image === url ? 'ring-2 ring-accent dv:ring-brand' : 'ring-1 ring-line'}`}
               >
-                <img src={url} alt="" loading="lazy" className="size-full object-cover" />
+                <img src={url} alt="" loading="lazy" onError={hideBroken} className="size-full object-cover" />
               </button>
             </li>
           )
@@ -87,7 +90,7 @@ function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; on
       </ul>
       <div className="flex flex-wrap items-center gap-2">
         <span className="grid h-12 w-20 flex-none place-items-center overflow-hidden rounded-lg bg-subtle ring-1 ring-line">
-          {image ? <img src={image} alt="" className="size-full object-cover" /> : <span className="text-[11px] text-muted dv:text-xs dv:text-fg-subtle">{t.widgets.decor.default}</span>}
+          {image ? <img src={image} alt="" onError={hideBroken} className="size-full object-cover" /> : <span className="text-[11px] text-muted dv:text-xs dv:text-fg-subtle">{t.widgets.decor.default}</span>}
         </span>
         <button type="button" onClick={open} className={BUTTON}>
           {t.widgets.decor.choose}
