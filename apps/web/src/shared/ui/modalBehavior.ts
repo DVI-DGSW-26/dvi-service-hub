@@ -6,6 +6,22 @@ import { EASE, PHONE } from '@/shared/constants'
 const SHEET_MS = 240
 
 /**
+ * 화면 문구(text)에 쓰는 Pretendard 조각을 앱이 한가할 때 미리 받는다. 글꼴은 글자 범위(unicode-range)별 조각(92개, 하나 약 34KB)으로 나뉘어
+ * 처음 보는 글자가 그려질 때에야 받는다 — 그래서 처음 여는 시트는 대체 글꼴로 그려졌다가 약 0.1초 뒤 조각이 오면 줄 높이가 바뀌어,
+ * 내용 높이를 따르는 시트(테마 · 사용자 메뉴)가 올라오는 도중 640 → 633px 로 줄었다(클래식, 디비전은 591 → 587px).
+ * 한국어 문구 전체가 쓰는 조각은 17개이고 홈이 이미 12~13개를 받아 더 받는 것은 몇 개뿐이다. 여는 것을 미루지는 않는다 — 첫 누름이 늦어 보이는 것이 더 거슬린다.
+ * 글꼴 stylesheet 는 load 전에 붙으니 load 뒤에 부른다
+ */
+export function preloadFonts(text: string) {
+  if (!('fonts' in document)) return
+  const chars = [...new Set(text)].join('')
+  const run = () => void document.fonts.load(`1em ${getComputedStyle(document.body).fontFamily}`, chars).catch(() => undefined)
+  const idle = () => (typeof requestIdleCallback === 'function' ? requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 1000))
+  if (document.readyState === 'complete') idle()
+  else addEventListener('load', idle, { once: true })
+}
+
+/**
  * 휴대폰 시트를 끌어 내려 닫기. 손잡이뿐 아니라 시트 어디서든 — 누른 곳이 맨 위까지 스크롤된 상태에서
  * 아래로 끌면 내용 대신 시트가 손가락과 1:1 로 내려온다(가로로 넘기는 목록 · 스크롤 중인 목록은 그대로).
  * 뒤의 어두운 막도 내려온 만큼 옅어진다(--sheet-drag). 놓을 때의 속도로 멈출 자리를 내다봐

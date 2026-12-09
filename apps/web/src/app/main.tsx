@@ -4,9 +4,10 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import { ErrorBoundary } from './ErrorScreen'
 import { hubReachable } from './hubReachable'
-import { I18nProvider } from '@/shared/i18n'
+import { I18nProvider, ko } from '@/shared/i18n'
 import { applySavedPrefs } from '@/features/theme'
 import { keepSessionAlive, queryClient } from '@/shared/api'
+import { preloadFonts } from '@/shared/ui'
 import './styles.css'
 
 // 개발 서버에서만 — 캐시 · 요청 상태를 화면 구석의 꽃 단추로 들여다본다. 운영 빌드에는 들어가지 않는다
@@ -20,6 +21,9 @@ if (location.hostname === 'dvi-service-hub.vercel.app') {
 }
 
 applySavedPrefs()
+
+// 시트 · 모달 글자의 글꼴 조각을 한가할 때 미리 받는다 — 처음 여는 시트가 올라오는 도중 줄 높이가 바뀌어 들썩이지 않게(modalBehavior.ts)
+preloadFonts(JSON.stringify(ko))
 
 // 앱 껍데기 캐시(public/sw.js) — 배포본에서만. 개발 서버는 /assets 가 없고 고친 것이 바로 보여야 한다
 if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js')

@@ -15,6 +15,6 @@
 export { useI18n } from './core/context'
 export { I18nProvider } from './core/I18nProvider'
 export { interpolate } from './core/interpolate'
-export type { Messages } from './messages/ko'
+export { ko, type Messages } from './messages/ko'
 export { LANGS, LOCALE } from './core/langs'
 export type { Lang, Plural } from './core/types'
