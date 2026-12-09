@@ -1,5 +1,14 @@
 [
   {
+    "versionCode": 9,
+    "versionName": "1.4.0",
+    "date": "2026-12-10",
+    "size": 3354818,
+    "notes": [
+      "위젯을 길게 누를 때 진동이 바로 울려요"
+    ]
+  },
+  {
     "versionCode": 8,
     "versionName": "1.3.3",
     "date": "2026-12-09",
