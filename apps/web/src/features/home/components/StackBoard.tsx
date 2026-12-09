@@ -362,7 +362,8 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
         {items.map((c, index) => {
           const def = byType.get(c.i)
           if (!def) return null
-          return renderWidget(c, index, items, { stack: look?.i === c.i ? look.size : sizeOf(c.i), overlay: picked === c.i ? <StackFrame name={text(def.title, t)} sizes={def.stack ?? ['m']} current={sizeOf(c.i)} cell={cell} onPreview={(size, side) => reflow(c.i, side, () => setLook({ i: c.i, size }))} onResize={(next, side) => resize(c.i, next, side)} /> : undefined })
+          const stack = look?.i === c.i ? look.size : sizeOf(c.i)
+          return renderWidget(c, index, items, { stack, overlay: picked === c.i ? <StackFrame name={text(def.title, t)} sizes={def.stack ?? ['m']} current={stack} cell={cell} onPreview={(size, side) => reflow(c.i, side, () => setLook({ i: c.i, size }))} onResize={(next, side) => resize(c.i, next, side)} /> : undefined })
         })}
         {/* 옮기는 중 놓일 칸 — follow 가 자리 · 크기를 맞춘다 */}
         {preview && <div ref={slotRef} aria-hidden="true" className="stack-slot" />}
