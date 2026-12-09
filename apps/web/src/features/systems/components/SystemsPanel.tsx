@@ -29,8 +29,11 @@ const SMALL = {
   s: [4, 'grid-cols-2 grid-rows-2 gap-2'],
   w: [4, 'grid-cols-4 grid-rows-1 gap-2'],
 } as const
-/** 보통(4×3) 칸의 페이지 grid — 줄 수는 칸 높이에 맞춰 잰다(useCardPages) */
-const TILE_GRID = 'grid-cols-4 gap-x-2 gap-y-1'
+/**
+ * 보통(4×3) — 한 페이지 여덟 개(네 열 × 두 줄, 휴대폰 홈 화면처럼 로고 아래 이름). 넘치면 다음 페이지로.
+ * 줄 수를 고정한다 — 카드 높이로 재면 디비전 360 폭에서 제목 줄이 높아 한 줄 × 3쪽이 되어 디자인마다 개수가 달랐다. 낮은 칸에서는 로고가 줄어든다(ServiceLogo 의 tile)
+ */
+const TILE = [8, 'grid-cols-4 grid-rows-2 gap-x-2 gap-y-1 [&>li]:min-h-0'] as const
 /** 넓은 화면의 반쪽 카드(dense) grid — 칸이 낮은 노트북에서도 한 페이지에 다 들어가게 */
 const DENSE_GRID = 'grid-cols-[repeat(auto-fill,minmax(min(170px,100%),1fr))] gap-2'
 /**
@@ -56,10 +59,10 @@ function Tile({ service: s, named, bare = false }: { service: Service; named: bo
         title={s.name}
         className={`flex h-full flex-col items-center justify-center rounded-2xl transition-[background-color,scale] duration-200 active:scale-95 dv:rounded-lg ${
           bare ? 'gap-1.5 hover:bg-subtle' : 'gap-1 bg-subtle ring-1 ring-line hover:bg-raised'
-        } ${named ? '' : '[container-type:size]'}`}
+        } ${named && !bare ? '' : '[container-type:size]'}`}
       >
-        {/* 로고만 있는 칸은 칸 높이에 맞춰 — 2×2 칸(40px 남짓)에서 로고가 칸 밖으로 나가지 않게 */}
-        <ServiceLogo service={s} size={named ? 'md' : 'fit'} />
+        {/* 로고만 있는 칸 · 4×3 칸은 칸 높이에 맞춰 — 2×2 칸(40px 남짓)에서 로고가 칸 밖으로, 낮은 4×3 에서 이름 위로 나가지 않게 */}
+        <ServiceLogo service={s} size={named ? (bare ? 'tile' : 'md') : 'fit'} />
         {named && <span className="max-w-full truncate px-1 text-xs/[14px] font-semibold">{s.name}</span>}
       </a>
     </li>
@@ -119,7 +122,7 @@ export function SystemsPanel({ loading = false, services, stack, className = '' 
         // 실제 목록과 같은 grid(넓은 화면 작은 카드 · 보통 로고 칸 · 크게 두 열)에 자리만 — 다 들어가지 않는 줄은 통째로 숨긴다
         <ul
           ref={skeletonRows}
-          className={`grid min-h-0 flex-1 content-start overflow-hidden p-1 -m-1 ${stack === 'm' ? TILE_GRID : stack === 'l' ? LARGE[1] : `auto-rows-fr ${DENSE_GRID}`}`}
+          className={`grid min-h-0 flex-1 content-start overflow-hidden p-1 -m-1 ${stack === 'm' ? TILE[1] : stack === 'l' ? LARGE[1] : `auto-rows-fr ${DENSE_GRID}`}`}
           aria-busy="true"
           aria-label={t.home.systems.loading}
         >
@@ -140,8 +143,8 @@ export function SystemsPanel({ loading = false, services, stack, className = '' 
         <CardPages
           count={services.length}
           label={t.home.systems.pages}
-          perPage={stack === 'l' ? LARGE[0] : undefined}
-          grid={stack === 'm' ? TILE_GRID : stack === 'l' ? LARGE[1] : stack ? undefined : DENSE_GRID}
+          perPage={stack === 'm' ? TILE[0] : stack === 'l' ? LARGE[0] : undefined}
+          grid={stack === 'm' ? TILE[1] : stack === 'l' ? LARGE[1] : stack ? undefined : DENSE_GRID}
           fill={!stack}
         >
           {(from, to) =>
