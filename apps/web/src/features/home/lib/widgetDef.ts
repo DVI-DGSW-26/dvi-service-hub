@@ -5,6 +5,7 @@ import type { Access, Service } from '@/features/systems'
 import type { Messages } from '@/shared/i18n'
 import type { Me } from '@/shared/types'
 import type { StackSize, WidgetSize } from '@/shared/widget'
+import type { CompactLook } from './widgetLayout'
 
 /** 위젯이 그릴 때 받는 것 — 홈 화면이 가진 것을 그대로 넘긴다 */
 export interface WidgetContext {
@@ -17,7 +18,7 @@ export interface WidgetContext {
   /** 인사 카드 배경 그림과 자리 — 위젯 편집의 꾸미기에서 고른 것, 없으면 기본 건물 그림 */
   hero?: { src: string; pos: DecorPos } | null
   size: WidgetSize
-  /** 좁은 화면에서 고른 크기 — 넓은 화면 칸 판에서는 칸이 NARROW 보다 좁을 때만 's', 아니면 없다(칸이 그려진 px 로 정하는 size 를 쓴다) */
+  /** 좁은 화면에서 고른 크기 — 넓은 화면 칸 판에서는 넓은 크기가 안 들어가는 작은 칸에 빌려 그리는 모양(lib/widgetLayout.ts 의 lookFor), 아니면 없다(칸이 그려진 px 로 정하는 size 를 쓴다) */
   stack?: StackSize
 }
 
@@ -30,8 +31,10 @@ export interface WidgetDef {
   description: string | ((t: Messages) => string)
   /** 그릴 수 있는 크기 — 칸이 클수록 큰 것으로 그린다. 가장 작은 것이 이 위젯의 최소 크기(lib/widgetLayout.ts 의 PX) */
   sizes: WidgetSize[]
-  /** 최소 크기(px)를 따로 정할 때 — 내용이 sizes 의 기본 최소(PX)보다 더 있어야 안 잘리는 위젯 */
+  /** 넓은 크기로 그릴 최소 크기(px)를 따로 정할 때 — 내용이 sizes 의 기본 최소(PX)보다 더 있어야 안 잘리는 위젯. 새로 넣을 때 이 크기 */
   min?: { w: number; h: number }
+  /** 넓은 화면에서 이보다 작게 줄일 때 빌려 그리는 좁은 화면 모양(stack 안에서) — 가장 작은 모양이 최소 크기. 없으면 min 까지만 준다 */
+  compact?: CompactLook[]
   /** 좁은 화면에서 고를 수 있는 크기 — 없으면 보통만(크기 버튼이 안 나온다). 작게(반 폭)는 그 위젯에 작은 모양이 있을 때만 */
   stack?: StackSize[]
   /** 서비스 안에서 역할이 더 필요한 위젯 (연구노트 책임자용 등). 숨기는 것은 안내이고, 막는 건 그 서비스다 */

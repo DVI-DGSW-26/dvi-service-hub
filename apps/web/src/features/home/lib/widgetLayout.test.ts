@@ -3,8 +3,9 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cellsFor, fits, grow, nudge, place, placeAt, placeOn, reach, sizeFor, span, tidy, valid, without, type Page } from './widgetLayout.ts'
+import { cellsFor, fits, fitsMin, grow, lookFor, minOfLooks, minProps, nudge, place, placeAt, placeOn, reach, sizeFor, span, tidy, valid, without, type CompactLook, type Page } from './widgetLayout.ts'
 import { fromHalf, fromRows, parsePages } from './savedLayout.ts'
+import type { WidgetSize } from '../../../shared/widget/index.ts'
 import { guides } from './guides.ts'
 import { STACK_SIZES, keepInView, parseStack, stack, stackSizeOf, stepSize } from './stackLayout.ts'
 
@@ -150,6 +151,62 @@ test('cellsFor · span — 최소 px 를 담는 칸 수', () => {
   assert.equal(cellsFor(340, 100, 12), 3)
   assert.equal(cellsFor(341, 100, 12), 4)
   assert.equal(cellsFor(5000, 100, 12), 12)
+})
+
+test('lookFor — 넓은 크기가 안 들어가는 칸은 넓게 · 작게 · 띠를 빌려, 두 디자인이 같은 칸 수에서 같은 모양', () => {
+  const ALL: CompactLook[] = ['w', 's', '4x1']
+  // 1920 × 1080 칸(편집 전 · 편집 중 행 높이) — 디비전 47.4 × 58.9 · 50.9, 클래식 48.7 × 62.3 · 54
+  const grids = [[47.4, 58.9], [47.4, 50.9], [48.7, 62.3], [48.7, 54]]
+  const look = (sizes: WidgetSize[], compact: CompactLook[], w: number, h: number) =>
+    new Set(grids.map(([cw, rh]) => lookFor({ sizes, compact }, span(w, cw), span(h, rh)) ?? 'wide'))
+  // 작게 3×3 · 4×4, 띠 5×2. 5×3 · 처음 배치(8×4)는 넓은 크기(S)
+  assert.deepEqual(look(['s', 'm', 'l'], ALL, 3, 3), new Set(['s']))
+  assert.deepEqual(look(['s', 'm', 'l'], ALL, 4, 4), new Set(['s']))
+  assert.deepEqual(look(['s', 'm', 'l'], ALL, 5, 2), new Set(['4x1']))
+  assert.deepEqual(look(['s', 'm', 'l'], ALL, 5, 3), new Set(['wide']))
+  assert.deepEqual(look(['s', 'm', 'l'], ALL, 8, 4), new Set(['wide']))
+  // 인사 카드 · 업무시스템(M 부터) — 8칸 이상은 넓은 크기, 7칸 이하는 넓게 · 띠
+  assert.deepEqual(look(['m', 'l'], ['w', '4x1'], 16, 4), new Set(['wide']))
+  assert.deepEqual(look(['m', 'l'], ['w', '4x1'], 8, 4), new Set(['wide']))
+  assert.deepEqual(look(['m', 'l'], ['w', '4x1'], 7, 4), new Set(['w']))
+  assert.deepEqual(look(['m', 'l'], ['w', '4x1'], 5, 3), new Set(['w']))
+  assert.deepEqual(look(['m', 'l'], ['w', '4x1'], 5, 2), new Set(['4x1']))
+  // 2560 × 1440(디비전 74 × 89 · 클래식 75 × 92px) — 4×2 는 둘 다 넓은 크기, 3×3 은 둘 다 작게
+  for (const [w, h, want] of [[4, 2, 'wide'], [3, 3, 's']] as const)
+    assert.deepEqual(new Set([[74, 88.9], [75.3, 92.3]].map(([cw, rh]) => lookFor({ sizes: ['s', 'm', 'l'], compact: ALL }, span(w, cw), span(h, rh)) ?? 'wide')), new Set([want]))
+  // 1280 · 1366 폭의 처음 배치 8칸(디비전 300 · 329px)은 넓은 크기 그대로
+  assert.equal(lookFor({ sizes: ['s', 'm', 'l'], compact: ALL }, 300, 340), undefined)
+  // 빌린 모양이 없는 위젯은 늘 넓은 크기, 하나도 안 들어가는 칸은 좁은 화면의 작게(인사 카드처럼 compact 에 없어도)
+  assert.equal(lookFor({ sizes: ['s'] }, 100, 100), undefined)
+  assert.equal(lookFor({ sizes: ['s'], compact: ALL, stack: ['s'] }, 100, 100), 's')
+  assert.equal(lookFor({ sizes: ['m', 'l'], compact: ['w', '4x1'], stack: ['4x1', 's', 'w'] }, 198, 160), 's')
+})
+
+test('minOfLooks · fitsMin — 작게 3×3, 띠를 그리면 5칸 이상일 때 2행까지', () => {
+  const cells = (px: { w: number; h: number }) => ({ w: cellsFor(px.w, 47.4, 24), h: cellsFor(px.h, 58.9, 12) })
+  const all = minOfLooks(['w', 's', '4x1'], cells)
+  assert.deepEqual(all, { w: 3, h: 3, band: { w: 5, h: 2 } })
+  assert.deepEqual(minOfLooks(['w', '4x1'], cells), { w: 5, h: 2 })
+  assert.deepEqual(minOfLooks(['w', 's'], cells), { w: 3, h: 3 })
+  assert.ok(fitsMin(all, 3, 3) && fitsMin(all, 5, 2))
+  assert.ok(!fitsMin(all, 4, 2) && !fitsMin(all, 2, 5))
+  // react-grid-layout 의 크기 제약 — 옆 손잡이는 띠 폭에서, 위 · 아래 손잡이는 작게 높이에서 멈춘다
+  const { minW, minH, constraints } = minProps(all) as ReturnType<typeof minProps> & { constraints: { constrainSize: (i: unknown, w: number, h: number, handle: string) => object }[] }
+  assert.deepEqual([minW, minH], [3, 2])
+  assert.deepEqual(constraints[0].constrainSize(null, 4, 2, 'e'), { w: 5, h: 2 })
+  assert.deepEqual(constraints[0].constrainSize(null, 4, 2, 's'), { w: 4, h: 3 })
+  assert.deepEqual(constraints[0].constrainSize(null, 6, 2, 's'), { w: 6, h: 2 })
+})
+
+test('grow · place — 띠 기준을 지킨다: 좁은 위젯은 낮아지지 않고, 밀려 줄어드는 이웃도 기준 아래로는 안 준다', () => {
+  const min = { w: 3, h: 3, band: { w: 5, h: 2 } }
+  const page = [it('a', 0, 0, 4, 3), it('b', 6, 0, 6, 3)]
+  assert.equal(grow(page, 'a', 0, -1, min), null)
+  assert.equal(at(grow(page, 'b', 0, -1, min)!, 'b')!.h, 2)
+  // a(오른쪽 a, 4칸)를 왼쪽으로 키워 b 를 줄인다 — b 는 3×3 까지, 띠가 아니면 그보다 좁게는 안 된다
+  const row = [it('b', 0, 0, 6, 2), it('a', 6, 0, 18, 2)].map((c) => ({ ...c, ...minProps(min) }))
+  const next = place(row, { ...row[1], x: 4, w: 20 }, false)
+  assert.ok(!next || fitsMin(min, at(next, 'b')!.w, at(next, 'b')!.h))
 })
 
 test('sizeFor — 들어가는 것 중 가장 큰 크기', () => {

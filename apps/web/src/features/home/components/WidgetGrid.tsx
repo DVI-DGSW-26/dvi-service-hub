@@ -1,9 +1,9 @@
 import { Suspense, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import type { Decor } from '@/features/decor'
 import type { WidgetLayout } from '../hooks/useWidgetLayout'
-import { colWidth, rowHeight, sizeFor, span, type Page } from '../lib/widgetLayout'
+import { colWidth, lookFor, rowHeight, sizeFor, span, type Page } from '../lib/widgetLayout'
 import { type StackSize } from '@/shared/widget'
-import { FIT, NARROW, ROW_H } from '../lib/constants'
+import { FIT, ROW_H } from '../lib/constants'
 import { BOARD } from '@/shared/constants'
 import { BoardEmpty } from './BoardEmpty'
 import { useLongPress, type PickUp } from '../hooks/useLongPress'
@@ -81,8 +81,8 @@ export function WidgetGrid({ layout, defs, ctx, editing, onEdit, onPick, onDone,
     if (!def) return null
     const { stack, overlay } = opts
     const size = sizeFor(def.sizes, opts.width ?? area.width, span(c.h, rowH))
-    // 큰 화면에서 정한 배치를 작은 화면에서 보면 칸이 최소 크기보다 좁아진다 — 그때는 좁은 화면의 '작게' 모양으로
-    const look = !stack && opts.width !== undefined && opts.width < NARROW && def.stack?.includes('s') ? 's' : undefined
+    // 넓은 크기가 안 들어가는 작은 칸(작게 줄였거나, 큰 화면에서 정한 배치를 작은 화면에서 볼 때)은 좁은 화면의 모양을 빌려 그린다
+    const look = !stack && opts.width !== undefined ? lookFor(def, opts.width, span(c.h, rowH)) : undefined
     return (
       <WidgetCell
         key={c.i}

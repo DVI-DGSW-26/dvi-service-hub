@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { COLS, ROWS } from '../lib/constants'
 import type { WidgetDef } from '../lib/widgetDef'
 import { KEYS, readPrefJson as read, writePref } from '@/shared/lib'
-import { cellsFor, minSize, placeAt, placeOn, strip, tidy, valid, without, type Page } from '../lib/widgetLayout'
+import { cellsFor, minOfLooks, minSize, placeAt, placeOn, strip, tidy, valid, without, type MinCells, type Page } from '../lib/widgetLayout'
 import { fromHalf, fromRows, parsePages } from '../lib/savedLayout'
 
 /** 처음 배치 — 위젯 이전의 고정 홈과 같은 한 화면(24 × 12 칸) */
@@ -48,11 +48,16 @@ export function useWideLayout(defs: WidgetDef[]) {
   const cur = Math.max(0, Math.min(page, pages.length - 1))
   const items = pages[cur] ?? []
 
-  /** 위젯의 최소 크기(칸) — 새로 넣을 때도 이 크기 */
-  const minCells = (type: string) => {
+  const cells = (px: { w: number; h: number }) => ({ w: cellsFor(px.w, cell.w, COLS), h: cellsFor(px.h, cell.h, ROWS) })
+  /** 새로 넣을 때 크기(칸) — 넓은 크기로 그리는 가장 작은 칸 */
+  const startCells = (type: string) => {
     const d = byType.get(type)
-    const px = d?.min ?? minSize(d?.sizes ?? ['s'])
-    return { w: cellsFor(px.w, cell.w, COLS), h: cellsFor(px.h, cell.h, ROWS) }
+    return cells(d?.min ?? minSize(d?.sizes ?? ['s']))
+  }
+  /** 위젯의 최소 크기(칸) — 빌려 그리는 좁은 화면 모양(compact)이 있으면 그 가장 작은 것까지 */
+  const minCells = (type: string): MinCells => {
+    const looks = byType.get(type)?.compact
+    return looks?.length ? minOfLooks(looks, cells) : startCells(type)
   }
 
   /** 배치를 바꾸고 저장한다 — 바꾸기 전 배치는 되돌리기에 쌓는다 */
@@ -99,17 +104,18 @@ export function useWideLayout(defs: WidgetDef[]) {
     items,
     setCell,
     minCells,
+    startCells,
     commit,
     commitPage,
     has: (type: string) => pages.some((p) => p.some((c) => c.i === type)),
     /** 보고 있는 페이지의 첫 빈칸에, 자리가 없으면 새 페이지에 넣는다 */
     add: (type: string) => {
-      const next = placeOn(pages, type, cur, minCells(type)) ?? placeOn(pages, type, pages.length, minCells(type))
+      const next = placeOn(pages, type, cur, startCells(type)) ?? placeOn(pages, type, pages.length, startCells(type))
       if (next) commit(next, type)
     },
     /** 다른 페이지로 — at 을 주면 그 칸에(덮인 위젯은 비킨다), 안 되거나 없으면 첫 빈칸에. 자리가 없으면 false(없는 페이지면 새로 만들어) */
     toPage: (type: string, p: number, at?: { x: number; y: number }) => {
-      const next = (at && placeAt(pages, type, p, at.x, at.y)) ?? placeOn(pages, type, p, minCells(type))
+      const next = (at && placeAt(pages, type, p, at.x, at.y)) ?? placeOn(pages, type, p, startCells(type))
       return !!next && (commit(next, type), true)
     },
     remove: (type: string) => commit(without(pages, type)),

@@ -3,7 +3,7 @@ import GridLayout, { type Compactor, type Layout, type LayoutItem } from 'react-
 import { calcGridItemPosition, setTransform } from 'react-grid-layout/core'
 import type { WideLayout } from '../hooks/useWideLayout'
 import { useI18n } from '@/shared/i18n'
-import { grow, nudge, place, reach, span, type Cell, type Page } from '../lib/widgetLayout'
+import { grow, minProps, nudge, place, reach, span, type Cell, type Page } from '../lib/widgetLayout'
 import { guides, type Side } from '../lib/guides'
 import { COLS, EDGE, FLIP_HOLD, GAP, ROWS, SLIDE } from '../lib/constants'
 import { useGuides } from '../hooks/useGuides'
@@ -248,7 +248,9 @@ export function WideBoard({ layout, pageCount, width, colW, rowH, editing, viewR
     const g = grab.current
     const dx = p.clientX - g.x
     const dy = p.clientY - g.y
-    const min = layout.minCells(item.i)
+    // 띠를 그리는 위젯은 띠 폭 이상일 때만 띠 높이까지, 작게 높이보다 낮을 때는 띠 폭까지만 줄어든다(minProps)
+    const m = layout.minCells(item.i)
+    const min = { w: m.band && item.h < m.h ? m.band.w : m.w, h: m.band && item.w >= m.band.w ? m.band.h : m.h }
     const cw = colW + GAP
     const rh = rowH + GAP
     const axis = /handle-(\w+)/.exec(node.className)?.[1] ?? ''
@@ -306,7 +308,7 @@ export function WideBoard({ layout, pageCount, width, colW, rowH, editing, viewR
       e.preventDefault()
       const items = layout.items
       // 크기를 키우면 이웃이 줄어들 수 있다 — 이웃의 최소 크기를 붙여 넘긴다
-      const sized = items.map((c) => ({ ...c, minW: layout.minCells(c.i).w, minH: layout.minCells(c.i).h }))
+      const sized = items.map((c) => ({ ...c, ...minProps(layout.minCells(c.i)) }))
       const moved = e.shiftKey ? grow(sized, type, d[0], d[1], layout.minCells(type)) : nudge(items, type, d[0], d[1])
       if (moved) layout.commitPage(moved, type)
       focus(view, type)
@@ -342,14 +344,14 @@ export function WideBoard({ layout, pageCount, width, colW, rowH, editing, viewR
         style={{ height: span(ROWS, rowH) }}
         autoSize={false}
         width={width}
-        layout={items.map((c) => ({ ...c, minW: minOf(c.i).w, minH: minOf(c.i).h }))}
+        layout={items.map((c) => ({ ...c, ...minProps(minOf(c.i)) }))}
         gridConfig={{ cols: COLS, rowHeight: rowH, margin: MARGIN, containerPadding: PADDING, maxRows: ROWS }}
         dragConfig={{ enabled: editing, cancel: 'button, .no-drag' }}
         resizeConfig={{ enabled: editing, handles: HANDLES }}
         dropConfig={{
           enabled: GALLERY && editing && p === page,
           defaultItem: { w: 8, h: 4 },
-          onDragOver: () => (galleryDrag.type ? minOf(galleryDrag.type) : false),
+          onDragOver: () => (galleryDrag.type ? layout.startCells(galleryDrag.type) : false),
         }}
         droppingItem={{ i: DROP, x: 0, y: 0, w: 8, h: 4 }}
         compactor={compactor}
