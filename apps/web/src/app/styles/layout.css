@@ -68,14 +68,18 @@
  * shortcut: 자판만 뒤로 가기로 내리고 입력칸에 초점이 남으면 탭바도 숨은 채다, 거슬리면 visualViewport 로 자판 높이를 본다
  */
 @media (hover: none) {
+  /* 올라오고 내려가는 시간 · 곡선은 바텀시트와 같다(theme.css 의 --sheet-in · --sheet-out) — 다시 올라올 때는 시트가 열릴 때처럼, 내려갈 때는 닫힐 때처럼 */
   .tab-bar {
     transition:
-      translate 220ms cubic-bezier(0.32, 0.72, 0, 1),
-      visibility 220ms;
+      translate var(--sheet-in),
+      visibility var(--sheet-in);
   }
   body:has(:is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='button']), textarea, [contenteditable]):focus) .tab-bar {
     translate: 0 calc(100% + 1rem);
     visibility: hidden;
+    transition:
+      translate var(--sheet-out),
+      visibility var(--sheet-out);
   }
 }
 

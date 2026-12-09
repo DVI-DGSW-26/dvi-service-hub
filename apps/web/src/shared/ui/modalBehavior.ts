@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef,  type RefObject } from 'react'
 import { project } from '@/shared/lib'
-import { EASE, PHONE } from '@/shared/constants'
+import { PHONE, SHEET_IN } from '@/shared/constants'
 
 /** 끌어 내려 닫을 때 남은 거리를 내려가는 최대 시간 */
 const SHEET_MS = 240
@@ -53,7 +53,8 @@ export function useSheetDrag(panel: RefObject<HTMLElement | null>, dialog: RefOb
     }
     // 제자리로 돌아오면 끌기 전 그대로 — 남은 transform 은 안의 fixed 판(날짜 고르기)의 기준을 바꾼다
     const back = () => {
-      settle('0', 420, EASE)
+      // 제자리로 올라가는 것도 시트가 열릴 때와 같은 시간 · 곡선(motion.ts 의 SHEET_IN)
+      settle('0', SHEET_IN.ms, SHEET_IN.ease)
       const done = (e: TransitionEvent) => {
         if (e.target !== d || e.propertyName !== 'transform') return
         d.removeEventListener('transitionend', done)
