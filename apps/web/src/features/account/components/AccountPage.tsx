@@ -20,9 +20,10 @@ const SECTIONS = [
   { id: 'profile', icon: UserRound },
   { id: 'sign-in', icon: ShieldCheck },
   { id: 'devices', icon: MonitorSmartphone },
-  { id: 'logout', icon: LogOut },
 ] as const
 type Section = (typeof SECTIONS)[number]['id']
+const NAV_ITEM = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[15px] font-semibold transition-colors dv:min-h-10 dv:rounded-lg dv:text-sm'
+const NAV_OFF = 'text-muted hover:bg-subtle hover:text-fg dv:hover:bg-surface-2'
 
 interface AccountPageProps {
   me: Me | null
@@ -44,14 +45,13 @@ interface AccountPageProps {
 export function AccountPage({ me, loading, section, theme, onCustomize }: AccountPageProps) {
   const { t } = useI18n()
   const [confirm, setConfirm] = useState(false)
-  // 모르는 값이나 #/account 뿐이면 화면 — 사용자가 PC 에서 찾기 어렵다고 한 곳
+  // 모르는 값이나 #/account 뿐이면 화면(로그아웃은 항목이 아니라 확인 창을 여는 버튼이라 #/account/logout 도 화면) — 사용자가 PC 에서 찾기 어렵다고 한 곳
   const sel = SECTIONS.find((s) => s.id === section)?.id ?? 'display'
   const label: Record<Section, string> = {
     display: t.account.display,
     profile: t.account.nav.profile,
     'sign-in': t.account.signIn.title,
     devices: t.account.devices.title,
-    logout: t.account.logout.title,
   }
   // PC 는 고른 항목만 보인다. 휴대폰은 늘 전부(lg:hidden 은 lg 이상에서만)
   const pc = (id: Section) => (id === sel ? '' : 'lg:hidden')
@@ -87,20 +87,25 @@ export function AccountPage({ me, loading, section, theme, onCustomize }: Accoun
         <nav aria-label={t.account.nav.label} className="max-lg:hidden lg:sticky lg:top-[calc(6rem+var(--safe-top))] dv:lg:top-[calc(7.5rem+var(--safe-top))]">
           <ul className="space-y-1">
             {SECTIONS.map(({ id, icon: I }) => (
-              <li key={id} className={id === 'logout' ? 'mt-3 border-t border-line pt-3 dv:mt-2 dv:pt-2' : ''}>
+              <li key={id}>
                 <a
                   href={hrefOf('account', id)}
                   onClick={(e) => choose(e, id)}
                   aria-current={id === sel ? 'page' : undefined}
-                  className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold transition-colors dv:min-h-10 dv:rounded-lg dv:text-sm ${
-                    id === sel ? 'bg-accent-soft text-accent dv:bg-brand-soft dv:text-brand-fg' : 'text-muted hover:bg-subtle hover:text-fg dv:hover:bg-surface-2'
-                  }`}
+                  className={`${NAV_ITEM} ${id === sel ? 'bg-accent-soft text-accent dv:bg-brand-soft dv:text-brand-fg' : NAV_OFF}`}
                 >
                   <I className="size-[18px] flex-none" aria-hidden="true" />
                   <span className="truncate">{label[id]}</span>
                 </a>
               </li>
             ))}
+            {/* 로그아웃은 맨 아래 구분선 아래 — 칸을 보여 주지 않고 바로 확인 창을 연다. 닫으면 초점은 이 버튼으로(dialog 가 돌려준다) */}
+            <li className="mt-3 border-t border-line pt-3 dv:mt-2 dv:pt-2">
+              <button type="button" onClick={() => setConfirm(true)} aria-haspopup="dialog" className={`${NAV_ITEM} ${NAV_OFF} cursor-pointer`}>
+                <LogOut className="size-[18px] flex-none" aria-hidden="true" />
+                <span className="truncate">{t.account.logout.title}</span>
+              </button>
+            </li>
           </ul>
         </nav>
 
@@ -139,7 +144,8 @@ export function AccountPage({ me, loading, section, theme, onCustomize }: Accoun
           {/* 화면 칸 바로 아래 — 휴대폰도 같은 순서(order-1, 그다음 DOM 순서) */}
           <OpenWithSettings className={`max-lg:order-1 ${pc('display')}`} />
 
-          <section aria-labelledby="logout-title" className={`glass rounded-3xl p-5 max-lg:order-4 sm:p-6 dv:rounded-xl dv:sm:p-5 ${pc('logout')}`}>
+          {/* 휴대폰만 — PC 는 왼쪽 메뉴의 로그아웃 버튼 */}
+          <section aria-labelledby="logout-title" className="glass rounded-3xl p-5 max-lg:order-4 sm:p-6 lg:hidden dv:rounded-xl dv:sm:p-5">
             <h2 id="logout-title" className="text-lg font-bold tracking-[-0.015em] dv:text-base dv:font-semibold dv:tracking-normal">
               {t.account.logout.title}
             </h2>
@@ -154,10 +160,11 @@ export function AccountPage({ me, loading, section, theme, onCustomize }: Accoun
               <LogOut className="size-[18px]" aria-hidden="true" />
               {t.account.logout.action}
             </button>
-            <LogoutConfirm open={confirm} onClose={() => setConfirm(false)} />
           </section>
         </div>
       </div>
+      {/* 칸 밖에 둔다 — PC 는 로그아웃 칸이 숨어(display: none) 그 안의 창도 뜨지 않는다 */}
+      <LogoutConfirm open={confirm} onClose={() => setConfirm(false)} />
     </>
   )
 }
