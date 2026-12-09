@@ -9,8 +9,11 @@ export function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, cl
       if (document.documentElement.classList.contains('theme-fade')) return
       if (ref.current && !ref.current.contains(e.target as Node)) close()
     }
+    // Esc 는 메뉴만 닫는다 — window 까지 올라가면 홈 편집(App)도 함께 끝난다
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close()
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      close()
     }
     document.addEventListener('pointerdown', onPointer)
     document.addEventListener('keydown', onKey)
