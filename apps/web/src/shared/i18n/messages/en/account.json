@@ -72,11 +72,6 @@
     "empty": "No signed-in devices."
   },
   "display": "Display",
-  "services": {
-    "title": "Your services",
-    "count": "{count}",
-    "hint": "Services shown here depend on your company account’s permissions."
-  },
   "logout": {
     "title": "Sign out",
     "body": "Signs you out of the portal and every company service that uses your company account.",

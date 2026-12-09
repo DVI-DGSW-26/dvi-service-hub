@@ -120,7 +120,7 @@ export default function App() {
   const screen = (p: Page, peek = false) =>
     p === 'systems' ? <LazySystemsPage me={me} loading={meLoading || servicesLoading} services={mine} query={query} onQueryChange={setQuery} />
     : p === 'info' ? <LazyInfoPage categoryId={peek ? undefined : route.param} />
-    : p === 'account' ? <LazyAccountPage me={me} loading={meLoading} services={mine} theme={theme} onCustomize={customize} />
+    : p === 'account' ? <LazyAccountPage me={me} loading={meLoading} theme={theme} onCustomize={customize} />
     : <HomeSkeleton layout={widgets} defs={visible} />
 
   return (

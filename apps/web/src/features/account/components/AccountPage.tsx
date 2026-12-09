@@ -1,13 +1,10 @@
-import { ArrowUpRight, LayoutGrid, LogOut, MonitorSmartphone, Palette, ShieldCheck } from 'lucide-react'
+import { ArrowUpRight, LogOut, MonitorSmartphone, Palette, ShieldCheck } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import type { Service } from '@/features/systems'
 import { SignInMethods } from './SignInMethods'
 import { DeviceList } from './DeviceList'
 import { ThemeSettings } from '@/features/theme'
 import { OpenWithSettings } from '@/features/quick-links'
-import { ServiceLogo, services as catalog } from '@/features/systems'
-import { Badge, PageTitle, CountTag, PANEL_LINK, Panel, LoadError, Skeleton, SkeletonLine, SkeletonText } from '@/shared/ui'
-import { hrefOf } from '@/shared/hooks'
+import { Badge, PageTitle, PANEL_LINK, Panel, LoadError, Skeleton, SkeletonLine, SkeletonText } from '@/shared/ui'
 import type { PortalTheme } from '@/features/theme'
 import { ACCOUNT_URL } from '../lib/account'
 import { LogoutConfirm } from './LogoutConfirm'
@@ -20,8 +17,6 @@ interface AccountPageProps {
   me: Me | null
   /** 로그인 정보를 받는 중 */
   loading: boolean
-  /** 권한으로 거른 서비스 */
-  services: Service[]
   theme: PortalTheme
   /** 화면 설정의 '홈 배경 · 그림 바꾸기' */
   onCustomize: () => void
@@ -33,15 +28,15 @@ interface AccountPageProps {
  *
  * 로그인 수단의 바꾸기 · 등록 · 삭제는 통합 로그인으로 보낸다. 목록과 로그인한 기기는 허브 서버의 /account/*.
  */
-export function AccountPage({ me, loading, services, theme, onCustomize }: AccountPageProps) {
-  const { t, rich } = useI18n()
+export function AccountPage({ me, loading, theme, onCustomize }: AccountPageProps) {
+  const { t } = useI18n()
   const [confirm, setConfirm] = useState(false)
 
   return (
     <>
       <PageTitle title={t.account.title} description={t.account.description} />
 
-      {/* 휴대폰은 한 줄로 — 두 칸을 풀어(contents) 자주 쓰는 순서로: 내 정보 · 화면 · 로그인 수단 · 내 서비스 · 기기 · 로그아웃 */}
+      {/* 휴대폰은 한 줄로 — 두 칸을 풀어(contents) 자주 쓰는 순서로: 내 정보 · 화면 · 로그인 수단 · 기기 · 로그아웃 */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px] dv:gap-4">
         <div className="min-w-0 max-lg:contents lg:space-y-5 dv:lg:space-y-4">
           <ProfileCard me={me} loading={loading} />
@@ -65,7 +60,7 @@ export function AccountPage({ me, loading, services, theme, onCustomize }: Accou
             title={t.account.devices.title}
             icon={MonitorSmartphone}
             description={t.account.devices.hint}
-            className="max-lg:order-4"
+            className="max-lg:order-3"
           >
             <DeviceList />
           </Panel>
@@ -78,45 +73,7 @@ export function AccountPage({ me, loading, services, theme, onCustomize }: Accou
           {/* 화면 칸 바로 아래 — 휴대폰도 같은 순서(order-1, 그다음 DOM 순서) */}
           <OpenWithSettings className="max-lg:order-1" />
 
-          <Panel
-            title={t.account.services.title}
-            icon={LayoutGrid}
-            meta={<CountTag>{rich(t.account.services.count, { count: loading ? <SkeletonText className="h-3 w-3" /> : services.length })}</CountTag>}
-            action={{ label: t.common.viewAll, href: hrefOf('systems') }}
-            className="max-lg:order-3"
-          >
-            <p className="mb-3 text-sm text-muted">{t.account.services.hint}</p>
-            {loading ? (
-              // 받은 뒤와 같은 줄(작은 로고 · 이름) — 권한으로 거르기 전 전체 서비스 수만큼. 큰 상자 6개였을 때는 받은 뒤(9줄)보다 100px 남짓 낮았다
-              <ul className="grid grid-cols-2 gap-2" role="status" aria-label={t.common.loading}>
-                {catalog.map((s) => (
-                  <li key={s.id} className="flex min-h-11 items-center gap-2.5 px-2 py-1.5 text-sm" aria-hidden="true">
-                    <Skeleton className="size-7 flex-none rounded-lg" />
-                    <SkeletonText className="h-[0.9em] w-16" />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <ul className="grid grid-cols-2 gap-2">
-                {services.map((s) => (
-                  <li key={s.id}>
-                    <a
-                      href={s.links[0].url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1.5 text-sm font-semibold transition-colors hover:bg-subtle dv:rounded-lg"
-                    >
-                      <ServiceLogo service={s} size="sm" />
-                      <span className="min-w-0 truncate">{s.name}</span>
-                      <span className="sr-only"> {t.common.newTab}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-
-          <section aria-labelledby="logout-title" className="glass rounded-3xl p-5 max-lg:order-5 sm:p-6 dv:rounded-xl dv:sm:p-5">
+          <section aria-labelledby="logout-title" className="glass rounded-3xl p-5 max-lg:order-4 sm:p-6 dv:rounded-xl dv:sm:p-5">
             <h2 id="logout-title" className="text-lg font-bold tracking-[-0.015em] dv:text-base dv:font-semibold dv:tracking-normal">
               {t.account.logout.title}
             </h2>
