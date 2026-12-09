@@ -24,8 +24,8 @@ interface StackFrameProps {
   /** 이 위젯이 그릴 수 있는 크기 */
   sizes: StackSize[]
   current: StackSize
-  /** 한 칸(+ 간격) 폭(px) */
-  cell: () => number
+  /** 한 칸(+ 간격)의 [폭, 높이](px) — 넓은 화면(태블릿 · 휴대폰 가로)은 칸 높이가 폭보다 낮다(styles/widgets/stack.css) */
+  cell: () => [number, number]
   /** 끄는 동안 놓으면 될 크기가 바뀌었다 — 판이 위젯을 그 크기 모양으로 그린다(칸 수는 놓을 때만) */
   onPreview: (size: StackSize) => void
   /** 놓았다(키보드면 한 단계) — 칸 수로 정한 크기와 끈 변. 판이 그 크기로 칸을 다시 놓는다 */
@@ -74,7 +74,8 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
           onPointerMove={(e) => {
             const r = resizing.current
             if (!r) return
-            const c = cell()
+            const [cw, ch] = cell()
+            const c = side === 'l' || side === 'r' ? cw : ch
             // 바깥으로 끈 거리 — 반 칸을 넘을 때마다 다음 크기로(표시 · 진동)
             const o = { l: r.x - e.clientX, r: e.clientX - r.x, t: r.y - e.clientY, b: e.clientY - r.y }[side]
             const next = stepSize(sizes, current, side, Math.round(o / c))
@@ -87,7 +88,7 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
             })
             if ('vibrate' in navigator) navigator.vibrate(8)
             // 본체는 손을 따라 늘지 않고 그 크기의 칸 크기로 바로 바뀐다(One UI · Launcher3 처럼). 가로를 끌어 세로 칸 수가 바뀌는 크기(3×2 등)면 세로도 함께
-            const [w, h] = STACK_CELLS[next].map((n) => n * c - GAP)
+            const [w, h] = [STACK_CELLS[next][0] * cw - GAP, STACK_CELLS[next][1] * ch - GAP]
             // 위 · 왼쪽 변은 반대쪽 변을 제자리에 두고 그쪽으로 자란다
             Object.assign(r.node.style, { width: `${w}px`, height: `${h}px`, translate: `${side === 'l' ? r.w - w : 0}px ${side === 't' ? r.h - h : 0}px` })
           }}

@@ -301,8 +301,13 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
       if (dx || dy) c.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 260, easing: EASE })
     }
   }
-  /** 한 칸(+ 간격) 폭 — 칸은 정사각이라 높이도 같다 */
-  const cell = () => ((boardRef.current?.clientWidth ?? 0) + 16) / 4
+  /** 한 칸(+ 간격)의 [폭, 높이] — 높이는 그려진 첫 줄에서 잰다(넓은 화면은 폭보다 낮다, styles/widgets/stack.css) */
+  const cell = (): [number, number] => {
+    const board = boardRef.current
+    const w = ((board?.clientWidth ?? 0) + 16) / 4
+    const row = board ? parseFloat(getComputedStyle(board).gridTemplateRows) : NaN
+    return [w, Number.isNaN(row) ? w : row + 16]
+  }
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const node = e.target as HTMLElement
