@@ -21,3 +21,16 @@ export function whenIdle(fn: () => void) {
   if ('requestIdleCallback' in window) requestIdleCallback(fn)
   else setTimeout(fn, 2000)
 }
+
+/**
+ * 화면 문구(text)가 쓰는 Pretendard 조각(unicode-range)을 load 뒤 한가할 때 미리 받는다 — 처음 보는 글자가 그려질 때에야 받으면
+ * 처음 여는 시트가 대체 글꼴로 그려졌다가 줄 높이가 바뀌어 올라오는 도중 줄었다. 글꼴 stylesheet 가 load 전에 붙으니 load 뒤에 부른다
+ */
+export function preloadFonts(text: string) {
+  if (!('fonts' in document)) return
+  const chars = [...new Set(text)].join('')
+  const run = () => void document.fonts.load(`1em ${getComputedStyle(document.body).fontFamily}`, chars).catch(() => undefined)
+  const idle = () => (typeof requestIdleCallback === 'function' ? requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 1000))
+  if (document.readyState === 'complete') idle()
+  else addEventListener('load', idle, { once: true })
+}

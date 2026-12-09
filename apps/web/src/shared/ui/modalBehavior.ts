@@ -6,22 +6,6 @@ import { PHONE, SHEET_IN } from '@/shared/constants'
 const SHEET_MS = 240
 
 /**
- * 화면 문구(text)에 쓰는 Pretendard 조각을 앱이 한가할 때 미리 받는다. 글꼴은 글자 범위(unicode-range)별 조각(92개, 하나 약 34KB)으로 나뉘어
- * 처음 보는 글자가 그려질 때에야 받는다 — 그래서 처음 여는 시트는 대체 글꼴로 그려졌다가 약 0.1초 뒤 조각이 오면 줄 높이가 바뀌어,
- * 내용 높이를 따르는 시트(테마 · 사용자 메뉴)가 올라오는 도중 640 → 633px 로 줄었다(클래식, 디비전은 591 → 587px).
- * 한국어 문구 전체가 쓰는 조각은 17개이고 홈이 이미 12~13개를 받아 더 받는 것은 몇 개뿐이다. 여는 것을 미루지는 않는다 — 첫 누름이 늦어 보이는 것이 더 거슬린다.
- * 글꼴 stylesheet 는 load 전에 붙으니 load 뒤에 부른다
- */
-export function preloadFonts(text: string) {
-  if (!('fonts' in document)) return
-  const chars = [...new Set(text)].join('')
-  const run = () => void document.fonts.load(`1em ${getComputedStyle(document.body).fontFamily}`, chars).catch(() => undefined)
-  const idle = () => (typeof requestIdleCallback === 'function' ? requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 1000))
-  if (document.readyState === 'complete') idle()
-  else addEventListener('load', idle, { once: true })
-}
-
-/**
  * 시트가 다 열렸는지(dialog 의 여는 애니메이션이 끝났는지). 화면 밖의 무거운 것(캘린더의 앞 · 뒤 달)만 이때 그린다 — 올라오는 도중에 그리면 프레임이 멈췄다.
  * inside 는 dialog 안의 아무 요소. 모달은 열 때마다 새로 붙으니(useLazyModal 의 key) 붙을 때 한 번만 기다린다
  */
