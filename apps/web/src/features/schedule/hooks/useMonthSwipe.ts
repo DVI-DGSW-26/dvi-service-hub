@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { startTransition, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { project, settle, snap, spring, step, motionOff } from '@/shared/lib'
 import { DRAG_START, VELOCITY_WINDOW } from '@/shared/constants'
@@ -57,11 +57,18 @@ export function useMonthSwipe(onCommit: (dir: Dir) => void, keyboard: boolean) {
     paint()
   }
 
-  const run = () => {
+  // 제목은 낮은 우선순위로 바꾼다 — 바로 바꾸면 달력 전체를 다시 그리느라(CPU 4 배에서 230ms 넘게) 놓은 뒤 첫 프레임이 그만큼 멈췄다
+  const showAhead = (dir: 0 | Dir) => startTransition(() => setAhead(dir))
+
+  /**
+   * 스프링을 프레임마다 — since(ms, 이벤트 timeStamp 와 같은 시계)부터 흐른 시간만큼 첫 프레임을 움직인다.
+   * 손을 떼면 손가락을 마지막으로 본 시각을 준다 — 지금(performance.now())에서 세면 놓은 프레임의 rAF 가 그보다 앞서거나 같아 한 프레임 멈췄다
+   */
+  const run = (since = Number(document.timeline.currentTime ?? performance.now())) => {
     cancelAnimationFrame(raf.current)
-    let last = performance.now()
+    let last = since
     const tick = (now: number) => {
-      step(s.current, Math.min(0.064, (now - last) / 1000), 1, 0.4)
+      step(s.current, Math.min(0.064, Math.max(0, now - last) / 1000), 1, 0.4)
       last = now
       if (settle(s.current, 0.5)) {
         if (pending.current) commit(pending.current)
@@ -83,7 +90,7 @@ export function useMonthSwipe(onCommit: (dir: Dir) => void, keyboard: boolean) {
       return
     }
     pending.current = dir
-    setAhead(dir)
+    showAhead(dir)
     s.current.to = -dir * width()
     run()
   }
@@ -135,9 +142,9 @@ export function useMonthSwipe(onCommit: (dir: Dir) => void, keyboard: boolean) {
     }
     s.current.v = v
     pending.current = dir
-    setAhead(dir)
+    showAhead(dir)
     s.current.to = -dir * w
-    run()
+    run(d.history.at(-1)?.t)
   }
 
   const onClickCapture = (e: ReactMouseEvent) => {
