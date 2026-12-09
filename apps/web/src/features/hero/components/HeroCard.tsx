@@ -54,13 +54,16 @@ export function HeroCard({ me, loading = false, image, size, className = '' }: H
   const schedule = useQuery({ ...scheduleQueries.recent(toIso(now)), select: (days) => days.at(-1)?.items ?? [] })
   const maintenance = useQuery(maintenanceQueries.list())
   const { t, lang } = useI18n()
+  // 못 불러온 그림(오프라인 · 지운 주소 등)은 깨진 그림 대신 기본 카드로 — 저장해 둔 선택은 그대로 두어 다음에 다시 불러 본다(Wallpaper 와 같다)
+  const [failed, setFailed] = useState<string | null>(null)
   // 고른 그림은 카드 전체를 덮고, 글자가 있는 왼쪽부터 바탕색으로 옅게 덮는다(styles/home.css 의 .hero-scrim)
-  const picture = image && (
-    <>
-      <img data-decor="hero" src={image.src} alt="" style={placeStyle(image.pos)} className="pointer-events-none absolute inset-0 size-full object-cover" />
-      <div aria-hidden="true" className="hero-scrim pointer-events-none absolute inset-0" />
-    </>
-  )
+  const picture =
+    image && failed !== image.src ? (
+      <>
+        <img data-decor="hero" src={image.src} alt="" style={placeStyle(image.pos)} onError={() => setFailed(image.src)} className="pointer-events-none absolute inset-0 size-full object-cover" />
+        <div aria-hidden="true" className="hero-scrim pointer-events-none absolute inset-0" />
+      </>
+    ) : null
 
   // 한 줄(4×1) — 날짜와 인사 한 줄. 공지는 넓게 이상에서
   if (size === '4x1') {
@@ -119,10 +122,10 @@ export function HeroCard({ me, loading = false, image, size, className = '' }: H
         {/* 휴대폰 · 좁은 칸에서는 요약을 뺀다 — 일정 · 점검 위젯이 같은 숫자를 보여준다. 크게면 휴대폰에서도 */}
         <div className={`mt-6 flex flex-wrap gap-2.5 fit:mt-4 fit:@max-[720px]:hidden ${size === 'l' ? 'max-sm:mt-4 max-sm:gap-2' : 'max-sm:hidden'}`}>
           <Pill icon={<CalendarDays className="size-[18px]" aria-hidden="true" />}>
-            <Count entry={t.home.hero.schedule} value={schedule.data?.length} loading={schedule.isPending} />
+            <Count entry={t.home.hero.schedule} unknown={t.schedule.title} value={schedule.data?.length} loading={schedule.isPending} />
           </Pill>
           <Pill icon={<Wrench className="size-[18px]" aria-hidden="true" />}>
-            <Count entry={t.home.hero.maintenance} value={maintenance.data?.length} loading={maintenance.isPending} />
+            <Count entry={t.home.hero.maintenance} unknown={t.home.maintenance.title} value={maintenance.data?.length} loading={maintenance.isPending} />
           </Pill>
         </div>
       </div>
@@ -132,10 +135,11 @@ export function HeroCard({ me, loading = false, image, size, className = '' }: H
   )
 }
 
-/** 요약 문구. 숫자가 오기 전에는 숫자 폭만큼 자리를 잡아 두고, 못 불러왔으면 '–' */
-function Count({ entry, value, loading }: { entry: Plural; value?: number; loading: boolean }) {
+/** 요약 문구. 숫자가 오기 전에는 숫자 폭만큼 자리를 잡아 두고, 못 불러왔으면 숫자 없이 그 위젯 이름(unknown) — '오늘 일정 –건'으로 보였다 */
+function Count({ entry, unknown, value, loading }: { entry: Plural; unknown: string; value?: number; loading: boolean }) {
   const { rich } = useI18n()
-  return rich(entry, { count: loading ? <SkeletonText className="h-4 w-5" /> : (value ?? '–') }, value)
+  if (!loading && value === undefined) return unknown
+  return rich(entry, { count: loading ? <SkeletonText className="h-4 w-5" /> : value }, value)
 }
 
 /**
@@ -216,7 +220,7 @@ function NoticeTicker({ compact = false, className = '' }: { compact?: boolean; 
         <span className={compact ? 'sr-only' : ''}>{t.home.notice.label}</span>
       </span>
       {/* 좌우로 쓸면 이전 · 다음 공지 (위아래는 화면 스크롤 그대로 — touch-pan-y) */}
-      <div {...swipe} className={`min-w-0 touch-pan-y overflow-hidden ${compact ? 'flex-1' : 'order-last w-full pr-1.5 @min-[720px]:order-none @min-[720px]:w-auto @min-[720px]:flex-1 @min-[720px]:pr-0'}`} aria-live="polite">
+      <div {...swipe} className={`min-w-0 touch-pan-y overflow-hidden ${compact ? 'grid flex-1 items-center self-stretch' : 'order-last w-full pr-1.5 @min-[720px]:order-none @min-[720px]:w-auto @min-[720px]:flex-1 @min-[720px]:pr-0'}`} aria-live="polite">
         {loading ? (
           <div className="h-12 animate-pulse rounded-lg bg-fg/[0.07] dv:bg-surface-3" />
         ) : error ? (
@@ -321,11 +325,12 @@ function useSwipe(onStep: (d: 1 | -1) => void) {
   }
 }
 
+/** 공지 한 건 — 누르면 전체를 연다. brief(휴대폰 공지 줄)는 제목 한 줄이라 누르는 칸이 19px 였다 — 공지 줄 높이(44px)를 꽉 채운다 */
 function NoticeBody({ notice: n, onOpen, brief = false }: { notice: Notice; onOpen: () => void; brief?: boolean }) {
   const { t } = useI18n()
   return (
-    <button type="button" onClick={onOpen} aria-haspopup="dialog" title={t.home.notice.more} className="group block w-full min-w-0 animate-[notice-in_220ms_cubic-bezier(0.2,0.8,0.2,1)] cursor-pointer rounded-lg text-left">
-      <span className="flex items-center gap-2.5">
+    <button type="button" onClick={onOpen} aria-haspopup="dialog" title={t.home.notice.more} className={`group w-full min-w-0 ${brief ? 'flex items-center self-stretch' : 'block'} animate-[notice-in_220ms_cubic-bezier(0.2,0.8,0.2,1)] cursor-pointer rounded-lg text-left`}>
+      <span className="flex min-w-0 items-center gap-2.5">
         {n.important && <span className={`flex-none rounded-md bg-danger-fill px-2 py-0.5 text-xs font-bold text-white ${DV_IMPORTANT}`}>{t.home.notice.important}</span>}
         {/* min-w-0: flex 안에서 글자 길이만큼 버티지 않고 줄어들어 말줄임이 된다 — 없으면 긴 제목이 공지 줄을 화면 밖으로 넓힌다 */}
         <span className="min-w-0 truncate text-base font-bold group-hover:text-accent group-hover:underline dv:text-sm dv:font-semibold">{n.title}</span>

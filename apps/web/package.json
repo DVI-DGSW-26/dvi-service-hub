@@ -23,7 +23,8 @@
     "lucide-react": "^1.73.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-grid-layout": "2.3.0"
+    "react-grid-layout": "2.3.0",
+    "toqr": "^0.1.1"
   },
   "devDependencies": {
     "@babel/core": "^7.29.13",

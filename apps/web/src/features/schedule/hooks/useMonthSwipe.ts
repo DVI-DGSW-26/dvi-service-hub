@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { project, settle, snap, spring, step, motionOff } from '@/shared/lib'
 import { DRAG_START, VELOCITY_WINDOW } from '@/shared/constants'
@@ -24,6 +24,8 @@ export function useMonthSwipe(onCommit: (dir: Dir) => void, keyboard: boolean) {
   const raf = useRef(0)
   /** 지금 넘어가는 중인 방향 (0: 제자리로) */
   const pending = useRef<0 | Dir>(0)
+  /** 화면에 알릴 넘어가는 방향 — 제목은 미끄러짐이 끝나기 전에 갈 달을 보여 준다(끝난 뒤에 바꾸면 0.7초쯤 늦었다) */
+  const [ahead, setAhead] = useState<0 | Dir>(0)
   const drag = useRef<{ id: number; x0: number; y0: number; from: number; live: boolean; history: { t: number; p: number }[] } | null>(null)
   /** 방금 끌기를 마쳤으면 이어지는 클릭(날짜 고르기)을 먹는다 */
   const dragged = useRef(false)
@@ -48,7 +50,10 @@ export function useMonthSwipe(onCommit: (dir: Dir) => void, keyboard: boolean) {
     s.current.to += dir * w
     // 연달아 넘기면 세 장 밖(빈 곳)까지 밀릴 수 있어 옆 달 자리까지만 둔다
     s.current.x = Math.max(-w, Math.min(w, s.current.x + dir * w))
-    flushSync(() => commitRef.current(dir))
+    flushSync(() => {
+      commitRef.current(dir)
+      setAhead(0)
+    })
     paint()
   }
 
@@ -78,6 +83,7 @@ export function useMonthSwipe(onCommit: (dir: Dir) => void, keyboard: boolean) {
       return
     }
     pending.current = dir
+    setAhead(dir)
     s.current.to = -dir * width()
     run()
   }
@@ -129,6 +135,7 @@ export function useMonthSwipe(onCommit: (dir: Dir) => void, keyboard: boolean) {
     }
     s.current.v = v
     pending.current = dir
+    setAhead(dir)
     s.current.to = -dir * w
     run()
   }
@@ -174,6 +181,7 @@ export function useMonthSwipe(onCommit: (dir: Dir) => void, keyboard: boolean) {
   })
 
   return {
+    ahead,
     viewportRef,
     trackRef,
     go,

@@ -6,6 +6,22 @@ import { EASE, PHONE } from '@/shared/constants'
 const SHEET_MS = 240
 
 /**
+ * 화면 문구(text)에 쓰는 Pretendard 조각을 앱이 한가할 때 미리 받는다. 글꼴은 글자 범위(unicode-range)별 조각(92개, 하나 약 34KB)으로 나뉘어
+ * 처음 보는 글자가 그려질 때에야 받는다 — 그래서 처음 여는 시트는 대체 글꼴로 그려졌다가 약 0.1초 뒤 조각이 오면 줄 높이가 바뀌어,
+ * 내용 높이를 따르는 시트(테마 · 사용자 메뉴)가 올라오는 도중 640 → 633px 로 줄었다(클래식, 디비전은 591 → 587px).
+ * 한국어 문구 전체가 쓰는 조각은 17개이고 홈이 이미 12~13개를 받아 더 받는 것은 몇 개뿐이다. 여는 것을 미루지는 않는다 — 첫 누름이 늦어 보이는 것이 더 거슬린다.
+ * 글꼴 stylesheet 는 load 전에 붙으니 load 뒤에 부른다
+ */
+export function preloadFonts(text: string) {
+  if (!('fonts' in document)) return
+  const chars = [...new Set(text)].join('')
+  const run = () => void document.fonts.load(`1em ${getComputedStyle(document.body).fontFamily}`, chars).catch(() => undefined)
+  const idle = () => (typeof requestIdleCallback === 'function' ? requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 1000))
+  if (document.readyState === 'complete') idle()
+  else addEventListener('load', idle, { once: true })
+}
+
+/**
  * 휴대폰 시트를 끌어 내려 닫기. 손잡이뿐 아니라 시트 어디서든 — 누른 곳이 맨 위까지 스크롤된 상태에서
  * 아래로 끌면 내용 대신 시트가 손가락과 1:1 로 내려온다(가로로 넘기는 목록 · 스크롤 중인 목록은 그대로).
  * 뒤의 어두운 막도 내려온 만큼 옅어진다(--sheet-drag). 놓을 때의 속도로 멈출 자리를 내다봐
@@ -108,6 +124,7 @@ export function useSheetDrag(panel: RefObject<HTMLElement | null>, dialog: RefOb
 /**
  * 뒤로 가기(휴대폰 뒤로 단추 · 브라우저 뒤로)로 닫기. 열 때 방문 기록을 하나 쌓고, 뒤로 가서 그 기록이 빠지면 닫는다.
  * 닫기 단추 · Esc · 바깥 누름으로 닫으면 쌓아 둔 기록을 되돌린다. 모달 위에 모달이 뜨면 기록도 차례로 쌓여 하나씩 닫힌다.
+ * 하나가 닫히며 다른 하나가 열리면(메뉴 시트 → 로그아웃 확인) 새 창이 닫히는 창의 칸을 넘겨받는다.
  * 주소(#/...)는 바꾸지 않으니 화면 이동(hashchange)은 일어나지 않는다.
  */
 export function useBackToClose(open: boolean, onClose: () => void) {
@@ -122,24 +139,37 @@ export function useBackToClose(open: boolean, onClose: () => void) {
   useEffect(() => {
     if (!open) return
     active.current = true
+    closing.delete(id)
     const modals = () => (history.state as { portalModals?: string[] } | null)?.portalModals
     const mine = () => modals()?.includes(id)
-    if (!mine()) history.pushState({ ...history.state, portalModals: [...(modals() ?? []), id] }, '')
+    if (!mine()) {
+      // 같은 순간에 닫히는 창(메뉴 시트 → 로그아웃 확인)의 기록 칸은 넘겨받는다. 새 칸을 쌓으면 닫히는 창의 history.back() 이 이 칸을 빼 곧바로 닫힌다
+      const stale = (modals() ?? []).filter((m) => closing.has(m))
+      stale.forEach((m) => closing.delete(m))
+      const rest = (modals() ?? []).filter((m) => !stale.includes(m))
+      const state = { ...(history.state as object | null), portalModals: [...rest, id] }
+      if (stale.length) history.replaceState(state, '')
+      else history.pushState(state, '')
+    }
     const onPop = () => {
       if (!mine()) close.current()
     }
     addEventListener('popstate', onPop)
     return () => {
       active.current = false
+      closing.add(id)
       removeEventListener('popstate', onPop)
       // 한 박자 뒤에 — 그새 다시 열렸으면(StrictMode 의 정리 → 재실행) 기록을 그대로 둔다.
-      // 뒤로 가기로 닫혔으면 기록은 이미 빠졌다
+      // 뒤로 가기로 닫혔으면 기록은 이미 빠졌고, 다른 창이 넘겨받았으면 closing 에서 빠져 있다
       window.setTimeout(() => {
-        if (!active.current && mine()) history.back()
+        if (closing.delete(id) && !active.current && mine()) history.back()
       })
     }
   }, [open, id])
 }
+
+/** 정리됐지만 아직 기록 칸을 되돌리지 않은 창(useBackToClose 의 id) */
+const closing = new Set<string>()
 
 const SCROLL_KEYS: Record<string, number> = { ArrowDown: 1, PageDown: 1, End: 1, ' ': 1, ArrowUp: -1, PageUp: -1, Home: -1 }
 

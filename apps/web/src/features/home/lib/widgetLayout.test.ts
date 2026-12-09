@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { cellsFor, fits, grow, nudge, place, placeAt, placeOn, reach, sizeFor, span, tidy, valid, without, type Page } from './widgetLayout.ts'
 import { fromHalf, fromRows, parsePages } from './savedLayout.ts'
 import { guides } from './guides.ts'
-import { parseStack, stack, stackSizeOf } from './stackLayout.ts'
+import { STACK_SIZES, parseStack, stack, stackSizeOf, stepSize } from './stackLayout.ts'
 
 const it = (i: string, x: number, y: number, w: number, h: number) => ({ i, x, y, w, h })
 const at = (page: Page, i: string) => page.find((c) => c.i === i)
@@ -247,4 +247,18 @@ test('parseStack · stackSizeOf — 틀린 순서 · 크기는 버리고, 그릴
   assert.equal(stackSizeOf(['m', 'l'], 's'), 'm')
   assert.equal(stackSizeOf(['s', 'm'], undefined), 'm')
   assert.equal(stackSizeOf(['l'], undefined), 'l')
+})
+
+test('stepSize — 손잡이는 칸 단위 크기로만: 끈 쪽 칸 수를 먼저 맞추고, 없는 조합은 가까운 크기, 1~4 칸 밖은 끝에서 멈춘다', () => {
+  assert.equal(stepSize(STACK_SIZES, 'l', 'b', -1), 'm')
+  assert.equal(stepSize(STACK_SIZES, 'l', 't', -2), 'w')
+  assert.equal(stepSize(STACK_SIZES, 'l', 'b', -3), '4x1')
+  assert.equal(stepSize(STACK_SIZES, 'l', 'b', 2), 'l')
+  assert.equal(stepSize(STACK_SIZES, 'm', 'b', 1), 'l')
+  // 3×4 는 없다 — 가로 3 칸을 지키고 세로가 가까운 3×2
+  assert.equal(stepSize(STACK_SIZES, 'l', 'l', -1), '3x2')
+  assert.equal(stepSize(STACK_SIZES, 's', 'r', -1), '1x2')
+  // 그릴 수 없는 크기로는 가지 않는다(인사 카드는 1×1 · 1×2 가 없다)
+  assert.equal(stepSize(['4x1', 's', '3x2', 'w', '2x3', 'm', 'l'], 's', 'l', -1), 's')
+  assert.equal(stepSize(['m', 'l'], 'l', 'b', -2), 'm')
 })

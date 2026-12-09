@@ -8,7 +8,7 @@ import {
   readAccountActionResult,
   type AccountAction,
 } from '../lib/account'
-import { dateTime } from '@/shared/format'
+import { clockTime, dateTime } from '@/shared/format'
 import { accountQueries } from '../api/queries'
 import type { Credential } from '@/shared/types'
 import { LoadError, Skeleton } from '@/shared/ui'
@@ -152,7 +152,9 @@ function Created({ credential }: { credential: Credential }) {
     <p className="mt-1 text-sm text-muted">
       {/* 사이에 띄어쓰기를 둔다 — 여백(mr)만 두면 'Added' 와 날짜가 한 낱말이 되어 낱말 가운데서 꺾였다(Septembe / r) */}
       <span className="mr-1 font-semibold">{t.account.signIn.created}</span>{' '}
-      {dateTime(credential.createdDate, credential.createdTime, lang)}
+      {/* 날짜와 시각을 각각 한 덩이로 — 360 폭에서 '2026년 9월 / 30일'처럼 날짜 가운데서 꺾였다. 둘을 묶으면 삭제 버튼 옆 좁은 줄에서 넘친다 */}
+      <span className="whitespace-nowrap">{dateTime(credential.createdDate, undefined, lang)}</span>
+      {credential.createdTime && <> <span className="whitespace-nowrap">{clockTime(credential.createdTime, lang)}</span></>}
     </p>
   )
 }

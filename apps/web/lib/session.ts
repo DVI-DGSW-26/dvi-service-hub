@@ -158,18 +158,14 @@ export async function buildAccessCookie(session: Signed & Partial<Pick<Session, 
  * 휴대폰 앱(apps/mobile)의 로그인을 시스템 브라우저에서 앱 WebView 로 넘기는 티켓
  *
  * Google 은 앱 WebView 의 Google 로그인을 막는다(400 invalid_request). 그래서 앱은 /api/auth/login 을 Custom Tab(Chrome)에서 열고,
- * callback 은 Chrome 에 쿠키를 심는 대신 그 쿠키를 암호화한 티켓을 앱 주소(APP_RETURN)로 넘긴다. 앱은 티켓을 /api/auth/app 에 내고
+ * callback 은 Chrome 에 쿠키를 심는 대신 그 쿠키를 암호화한 티켓을 앱 주소(APP_LINK)로 넘긴다. 앱은 티켓을 /api/auth/app 에 내고
  * WebView 가 쿠키를 받는다. 티켓은 로그인을 시작할 때 앱이 낸 challenge 의 verifier(그 앱만 안다)가 있어야 열린다(PKCE 와 같다).
  *
- * 돌아가는 주소는 둘이다.
- *   APP_LINK    https 주소(App Link). Android 가 public/.well-known/assetlinks.json 으로 이 도메인의 앱임을 확인한 앱만 받는다.
- *               앱이 ?link=1 로 시작한 로그인(2026-12 판부터)
- *   APP_RETURN  앱 주소(custom scheme). 다른 앱도 같은 이름을 걸 수 있다 — 그 앱이 자기 challenge 로 로그인을 시작하면 Custom Tab 의 SSO 로
- *               화면 없이 티켓이 그 앱에 가서 열린다. 이미 깔린 옛 앱이 이 주소만 알아 당분간 둔다(막는 시점은 docs/adr/0008)
+ * 돌아가는 주소는 https 주소(App Link) 하나다. Android 가 public/.well-known/assetlinks.json 으로 이 도메인의 앱임을 확인한 앱만 받는다.
+ * 앱 주소(custom scheme com.dviind.servicehub://auth)는 닫았다 — 다른 앱도 같은 이름을 걸어 자기 challenge 로 로그인을 시작하면
+ * Custom Tab 의 SSO 로 화면 없이 티켓을 가져갈 수 있었다. 그 길을 쓰는 배포판은 없었다(1.3.0 부터 link=1, docs/adr/0008)
  */
 
-/** 옛 앱의 AndroidManifest intent-filter 와 같은 주소 */
-export const APP_RETURN = 'com.dviind.servicehub://auth';
 /** 새 앱의 autoVerify intent-filter 와 같은 경로 — 앱이 열리지 않아 브라우저에 뜨면 api/auth/return.ts 가 앱으로 넘기는 버튼을 보인다 */
 export const APP_LINK = '/api/auth/return';
 /**

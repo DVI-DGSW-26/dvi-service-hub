@@ -33,7 +33,7 @@ export function CalendarModal({ open, start, today, onClose }: CalendarModalProp
   const events = data ?? []
   const dayItems = eventsOn(events, selected)
 
-  const { go, viewportRef, trackRef, bind } = useMonthSwipe((dir) => {
+  const { ahead, go, viewportRef, trackRef, bind } = useMonthSwipe((dir) => {
     const next = addMonths(month, dir)
     setMonth(next)
     // 고른 날이 새 달에 없으면 — 오늘이 그 달이면 오늘, 아니면 1일
@@ -89,7 +89,7 @@ export function CalendarModal({ open, start, today, onClose }: CalendarModalProp
               {t.calendar.title} · {t.calendar.today} {longToday(fromIso(today), lang)}
             </p>
             <h2 id={titleId} className={`mt-1.5 text-[clamp(22px,2.4vw,30px)]/[1.3] font-bold tracking-[-0.025em] ${DV_MODAL_TITLE}`} aria-live="polite">
-              {monthTitle(month, locale)}
+              {monthTitle(addMonths(month, ahead), locale)}
             </h2>
             <p className="mt-1 text-base text-muted dv:text-sm">{counts}</p>
           </div>
@@ -186,8 +186,10 @@ function MonthPane({ month, today, selected, onSelect, inert, enabled }: { month
 function EventRow({ event: e }: { event: CalendarEvent }) {
   const { t, f, lang } = useI18n()
   const title = useTitle()
-  const period = e.end && e.end !== e.date ? f(t.calendar.period, { start: shortDate(e.date, lang), end: shortDate(e.end, lang) }) : t.calendar.oneDay
+  // 하루짜리는 기간을 적지 않는다 — 캘린더 API 에는 시각이 없어 '하루 일정'으로 적으면 시각이 있는 플로우 일정도 종일처럼 읽혔다
+  const period = e.end && e.end !== e.date ? f(t.calendar.period, { start: shortDate(e.date, lang), end: shortDate(e.end, lang) }) : undefined
   const kind = e.source === 'hub' ? t.calendar.kind[e.kind as CalendarEntryKind] : undefined
+  const meta = [kind, period].filter(Boolean).join(' · ')
   return (
     <li className="flex items-start gap-3 rounded-2xl bg-subtle p-3 ring-1 ring-line dv:rounded-lg">
       <span className="grid size-9 flex-none place-items-center rounded-xl bg-raised ring-1 ring-line dv:rounded-lg dv:bg-surface">
@@ -195,7 +197,7 @@ function EventRow({ event: e }: { event: CalendarEvent }) {
       </span>
       <span className="min-w-0">
         <span className="block text-[15px] font-bold dv:text-sm dv:font-semibold">{title(e.title)}</span>
-        <span className="mt-0.5 block text-[13px] text-muted dv:text-xs">{kind ? `${kind} · ${period}` : period}</span>
+        {meta && <span className="mt-0.5 block text-[13px] text-muted dv:text-xs">{meta}</span>}
         {e.body && <span className="mt-1.5 block text-sm/relaxed whitespace-pre-line break-keep">{e.body}</span>}
         {e.url && (
           <a href={e.url} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-0.5 text-sm font-semibold text-accent hover:underline">

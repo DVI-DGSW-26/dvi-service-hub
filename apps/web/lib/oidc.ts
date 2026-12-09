@@ -20,10 +20,8 @@ export interface PendingLogin extends Signed {
   action?: string;
   /** authentication_expired 로 한 번 다시 시작한 로그인. 또 그러면 다시 시작하지 않고 오류를 보인다 (callback) */
   retried?: boolean;
-  /** 휴대폰 앱이 시작한 로그인의 challenge. 있으면 callback 이 쿠키 대신 앱에 넘길 티켓을 만든다 (lib/session.ts) */
+  /** 휴대폰 앱이 시작한 로그인의 challenge. 있으면 callback 이 쿠키 대신 App Link(lib/session.ts 의 APP_LINK)로 앱에 넘길 티켓을 만든다 */
   app?: string;
-  /** 앱이 App Link(lib/session.ts 의 APP_LINK)로 티켓을 받는다. 없으면 옛 앱 — 앱 주소(APP_RETURN)로 */
-  link?: boolean;
 }
 
 /** discovery 문서 중 이 허브가 쓰는 항목 */

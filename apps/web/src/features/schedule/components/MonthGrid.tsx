@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { useI18n } from '@/shared/i18n'
 import { eventsOn, inMonth, monthWeeks, toIso, weekdayNames, type Month } from '@/shared/lib'
 import { longToday, useTitle } from '@/shared/format'
@@ -6,6 +6,8 @@ import type { CalendarEvent } from '@/shared/types'
 
 /** 모달 칸에 이름으로 보여줄 개수 — 나머지는 '+n' */
 const CHIPS = 3
+/** 홈 카드 날짜 칸 사이를 옮기는 방향키 — 한 칸 · 한 주 */
+const STEP: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
 
 /**
  * 일정 색 점 — 플로우 일정 색(color), 없으면 강조색. 칸 · 점 · 목록이 같은 색을 쓴다.
@@ -64,9 +66,24 @@ export function MonthGrid({ month, events, today, variant, selected, onSelect, c
   const title = useTitle()
   const full = variant === 'full'
   const weeks = monthWeeks(month, full)
+  const days = weeks.flat().map(toIso)
+  // 홈 카드는 날짜 칸 하나만 Tab 으로 들어가고(오늘, 없으면 1일) 칸 사이는 방향키로 옮긴다 — 42칸을 Tab 으로 다 지나야 다음 위젯으로 갔다.
+  // 크게 보기(full)는 ← → 가 달 넘기기라(useMonthSwipe) 그대로 둔다
+  const [cursor, setCursor] = useState('')
+  const current = days.includes(cursor) ? cursor : days.includes(today) ? today : (days.find((d) => inMonth(d, month)) ?? days[0])
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = STEP[e.key]
+    if (full || !step || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+    e.preventDefault()
+    const next = Math.max(0, Math.min(days.length - 1, days.indexOf(current) + step))
+    setCursor(days[next])
+    e.currentTarget.querySelectorAll('button')[next].focus()
+  }
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 안쪽 날짜 버튼에서 올라오는 방향키만 받는다
     <div
+      onKeyDown={onKeyDown}
       className={`grid grid-cols-7 ${full ? '' : 'gap-y-0.5'} ${className}`}
       style={{ gridTemplateRows: `repeat(${weeks.length}, minmax(0, 1fr))`, '--weeks': weeks.length } as CSSProperties}
     >
@@ -102,6 +119,8 @@ export function MonthGrid({ month, events, today, variant, selected, onSelect, c
               key={iso}
               type="button"
               onClick={() => onSelect(iso)}
+              onFocus={() => setCursor(iso)}
+              tabIndex={iso === current ? 0 : -1}
               aria-label={name}
               title={items.map((e) => title(e.title)).join('\n') || undefined}
               className={`flex min-h-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl py-0.5 transition-colors hover:bg-subtle ${own ? '' : 'opacity-35 dv:opacity-100'}`}

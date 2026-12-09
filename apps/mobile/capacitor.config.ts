@@ -13,6 +13,11 @@ const config: CapacitorConfig = {
     // 허브를 열지 못하면(오프라인 · 화면 주소의 4xx · 5xx) WebView 기본 오류 대신 www/index.html — 다시 시도 버튼이 있다
     errorPath: 'index.html',
   },
+  android: {
+    // 허브는 Tailwind 4(oklch · @layer 등, Chrome 111+)라 그 아래 WebView 에서는 화면이 깨진다. 기본값 60 대신 111 —
+    // 낮으면 Capacitor 가 허브 대신 errorPath(www/index.html)를 띄운다. 그 화면 색은 hex 라 낮은 WebView 에서도 보인다
+    minWebViewVersion: 111,
+  },
   plugins: {
     // 허브가 첫 화면을 그리면 웹(useAppStart)이 내린다 — 그 전에 빈 WebView 가 보이지 않게.
     // 웹이 못 부르는 경우(통합 로그인 화면 · 연결 실패)를 위해 이만큼(ms) 지나면 저절로 내린다

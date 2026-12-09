@@ -1,5 +1,5 @@
 import { BrushCleaning, RotateCcw, Undo2 } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import type { Decor } from '@/features/decor'
 import { useI18n } from '@/shared/i18n'
 import { MAX_ZOOM, DecorMenu } from '@/features/decor'
@@ -31,6 +31,19 @@ export function EditDock({ decor, onTidy, onUndo, onReset, onDone, side }: EditD
   const { t } = useI18n()
   const kind = decor.adjusting
   const pos = kind && decor.pos[kind]
+  const doneRef = useRef<HTMLButtonElement>(null)
+
+  // 키보드로 편집을 켜면 누른 '홈 편집' 버튼이 사라져 초점이 문서 처음으로 떨어진다 — 완료로 옮기고, 끝나면 다시 생긴 '홈 편집'으로 돌려준다
+  useEffect(() => {
+    doneRef.current?.focus({ preventScroll: true })
+    return () => {
+      requestAnimationFrame(() => {
+        if (document.activeElement !== document.body) return
+        // shortcut: 상단 바(TopBar)의 '홈 편집' 버튼을 아이콘 class 로 찾는다, 버튼에 data 속성을 붙이면 그것으로
+        document.querySelector('header .lucide-pencil-ruler')?.closest('button')?.focus()
+      })
+    }
+  }, [])
 
   return (
     <div
@@ -68,7 +81,7 @@ export function EditDock({ decor, onTidy, onUndo, onReset, onDone, side }: EditD
           <button type="button" onClick={() => decor.endAdjust(false)} className={TOOL}>
             {t.widgets.decor.cancel}
           </button>
-          <button type="button" onClick={() => decor.endAdjust(true)} className={`${DONE} max-lg:ml-auto`}>
+          <button ref={doneRef} type="button" onClick={() => decor.endAdjust(true)} className={`${DONE} max-lg:ml-auto`}>
             {t.widgets.done}
           </button>
         </>
@@ -91,7 +104,7 @@ export function EditDock({ decor, onTidy, onUndo, onReset, onDone, side }: EditD
             </button>
           )}
           <span className="mx-1 h-6 w-px bg-line" aria-hidden="true" />
-          <button type="button" onClick={onDone} className={DONE}>
+          <button ref={doneRef} type="button" onClick={onDone} className={DONE}>
             {t.widgets.done}
           </button>
         </>

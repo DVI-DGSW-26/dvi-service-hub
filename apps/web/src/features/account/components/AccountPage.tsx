@@ -136,7 +136,7 @@ export function AccountPage({ me, loading, services, theme, onCustomize }: Accou
   )
 }
 
-/** 이름 · 이메일 · 부서. 바꾸는 일은 관리팀 몫이라 보기만 한다 */
+/** 이름 · 이메일 · 부서. 바꾸는 일은 R&D 부서 몫이라 보기만 한다 */
 function ProfileCard({ me, loading }: { me: Me | null; loading: boolean }) {
   const { t, f } = useI18n()
   const dept = useDepartment()

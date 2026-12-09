@@ -18,8 +18,9 @@ const BAR = 'tab-bar glass-chrome fixed inset-x-3 bottom-[calc(0.75rem+var(--saf
  * 탭 한 칸의 모양 — 아이콘 위 · 글자 아래. 글자는 rem 이라 글자 크기 설정을 따르고, 넘치면 말줄임 대신 줄 간격을 좁혀 낱말 사이에서 두 줄로 감싼다(낱말 가운데서는 꺾지 않는다).
  * 낱말 하나가 칸보다 길면(큰 글자 크기) 네 칸 글자를 같이 줄인다(--tab-fit, useFitLabels). 칸은 h-full 로 줄(grid)의 높이를 채워, 한 칸만 두 줄이 돼도 네 칸 높이가 같다
  */
+// 낮은 화면(휴대폰 가로 등, 높이 500px 아래)은 아이콘 옆에 글자 — 탭 바가 60px 에서 48px 로 낮아진다. 가로라 칸 폭은 넉넉하다
 const CELL =
-  'flex h-full min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-2xl text-center text-[calc(0.6875rem*var(--tab-fit,1))]/[1.15] font-semibold [overflow-wrap:normal] dv:rounded-xl dv:text-[calc(0.75rem*var(--tab-fit,1))]/[1.15]'
+  'flex h-full min-h-12 w-full flex-col items-center justify-center gap-0.5 [@media(max-height:500px)]:min-h-9 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:gap-1.5 rounded-2xl text-center text-[calc(0.6875rem*var(--tab-fit,1))]/[1.15] font-semibold [overflow-wrap:normal] dv:rounded-xl dv:text-[calc(0.75rem*var(--tab-fit,1))]/[1.15]'
 
 /**
  * 큰 글자 크기(브라우저 글자 크기 · 앱의 휴대폰 글자 크기)에서 가장 긴 낱말이 칸보다 넓으면 그만큼 네 칸 글자를 같이 줄인다 — 넘친 글자가 옆 칸 글자와 겹쳤다.

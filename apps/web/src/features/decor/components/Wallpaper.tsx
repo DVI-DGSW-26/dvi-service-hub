@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import type { Decor, DecorPos } from '../hooks/useDecor'
 import { panBy, placeStyle } from '../lib/wallpaper'
 
@@ -16,9 +16,12 @@ export function Wallpaper({ src, pos, muted = false, pagesOff = false }: { src: 
     el?.style.removeProperty('--wall-shown')
     if (el) delete el.dataset.swiping
   }, [muted, pagesOff])
+  // 못 불러온 그림(오프라인 · 지운 주소 등)은 깨진 그림 대신 기본 바탕으로 — 저장해 둔 선택은 그대로 두어 다음에 다시 불러 본다
+  const [failed, setFailed] = useState<string | null>(null)
+  if (failed === src) return null
   return (
     <div ref={ref} aria-hidden="true" data-muted={muted || undefined} data-pages-off={pagesOff || undefined} data-off={(muted && pagesOff) || undefined} className="wallpaper">
-      <img data-decor="wallpaper" src={src} alt="" style={placeStyle(pos)} />
+      <img data-decor="wallpaper" src={src} alt="" style={placeStyle(pos)} onError={() => setFailed(src)} />
       <div className="wallpaper-muted">
         <img src={src} alt="" style={placeStyle(pos)} />
       </div>

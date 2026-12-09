@@ -31,7 +31,7 @@ const HINTS = {
   'refresh.unreachable': 'Keycloak 에 닿지 못해 세션을 늘리지 못했다 — 세션은 지우지 않고 오류를 보인다',
   'refresh.no_claims': 'Keycloak 갱신 응답에 사용자(sub)가 든 토큰이 없다 — Keycloak 클라이언트 설정을 본다',
   'login.start': '통합 로그인(Keycloak)으로 보냈다(302) — app 이 있으면 휴대폰 앱이 Custom Tab 에서 시작한 로그인',
-  'login.ok': '로그인을 마쳤다 — 웹은 쿠키를 심어 원래 페이지로, 앱은 티켓을 앱으로 보냈다(302, link 면 App Link · 아니면 옛 앱 주소)',
+  'login.ok': '로그인을 마쳤다 — 웹은 쿠키를 심어 원래 페이지로, 앱은 티켓을 App Link 로 앱에 보냈다(302)',
   'login.retry_expired': '오래 열어 둔 로그인 탭에서 돌아와 로그인을 한 번 다시 시작했다 — 정상',
   'login.app_ok': '앱이 낸 로그인 티켓으로 WebView 에 쿠키를 심었다(302)',
   'login.app_ticket_invalid': '앱 로그인 티켓이 깨졌거나 · 60초가 지났거나 · verifier 가 맞지 않는다',

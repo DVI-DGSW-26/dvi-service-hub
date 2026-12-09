@@ -12,34 +12,38 @@
     <title>DVI 서비스 허브</title>
     <!-- 테마는 시스템 설정을 따른다 — 이 화면은 https://localhost/ 로 떠서(Capacitor 의 hostname) 허브에서 고른 테마(localStorage)를 읽지 못한다 -->
     <style>
+      /* 색은 hex 로 둔다 — 허브(Tailwind 4)의 oklch 와 같은 색이지만, 이 화면은 WebView 가 낮아(minWebViewVersion 아래) 허브를 못 띄울 때도 뜬다.
+         oklch 를 모르는 WebView 에서는 var() 가 통째로 무효라 버튼이 흰 바탕에 흰 글자가 됐다. 100dvh · max() 앞의 줄도 같은 까닭의 대체값 */
       :root {
-        --bg: oklch(0.968 0.004 262);
-        --fg: oklch(0.23 0.01 262);
-        --muted: oklch(0.5 0.012 262);
-        --fill: oklch(0.53 0.2 262);
+        --bg: #f3f4f7;
+        --fg: #1a1d22;
+        --muted: #5f636a;
+        --fill: #2261dd;
         color-scheme: light;
       }
       @media (prefers-color-scheme: dark) {
         :root:not([data-theme='light']) {
-          --bg: oklch(0.16 0.008 262);
-          --fg: oklch(0.97 0.003 262);
-          --muted: oklch(0.76 0.01 262);
+          --bg: #0b0d11;
+          --fg: #f4f5f7;
+          --muted: #aeb1b8;
           color-scheme: dark;
         }
       }
       :root[data-theme='dark'] {
-        --bg: oklch(0.16 0.008 262);
-        --fg: oklch(0.97 0.003 262);
-        --muted: oklch(0.76 0.01 262);
+        --bg: #0b0d11;
+        --fg: #f4f5f7;
+        --muted: #aeb1b8;
         color-scheme: dark;
       }
       body {
         margin: 0;
+        min-height: 100vh;
         min-height: 100dvh;
         box-sizing: border-box;
         display: grid;
         place-items: center;
         /* 앱이 바 뒤까지 그리고 바 높이를 넣어 준다(EdgeToEdge) — 없으면 env() */
+        padding: 24px;
         padding: max(24px, var(--safe-area-inset-top, env(safe-area-inset-top))) max(24px, var(--safe-area-inset-right, env(safe-area-inset-right)))
           max(24px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom))) max(24px, var(--safe-area-inset-left, env(safe-area-inset-left)));
         background: var(--bg);
@@ -61,7 +65,7 @@
         margin-bottom: 24px;
         border-radius: 18px;
         background: #fff;
-        box-shadow: 0 2px 8px oklch(0 0 0 / 0.12), 0 0 0 1px oklch(0 0 0 / 0.05);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.05);
       }
       .logo svg {
         width: 46px;
