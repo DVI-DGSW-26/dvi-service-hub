@@ -18,7 +18,7 @@ import java.security.SecureRandom;
 /**
  * 통합 로그인을 Custom Tab(Chrome)에서 한다 — Google 은 WebView 의 Google 로그인을 막는다(400 invalid_request).
  * 허브 로그인(/api/auth/login)으로 가는 이동을 가로채 Custom Tab 으로 열고, 끝나면 허브가 App Link(https://허브/api/auth/return?ticket=)로
- * 로그인 쿠키를 담은 티켓을 넘긴다(옛 앱은 com.dviind.servicehub://auth). 그 티켓과 여기서 만든 verifier 를 WebView 로 /api/auth/app 에 내면 WebView 가 쿠키를 받는다
+ * 로그인 쿠키를 담은 티켓을 넘긴다. 그 티켓과 여기서 만든 verifier 를 WebView 로 /api/auth/app 에 내면 WebView 가 쿠키를 받는다
  * (apps/web/lib/session.ts 의 sealTicket). 통합 로그인 세션이 Chrome 에 있어 계정 콘솔(설정의 로그인 수단)도 Custom Tab 으로 연다.
  * 다른 사내 서비스 · 바깥 링크도 시스템 브라우저 대신 Custom Tab 으로 — 앱 위에 떠서 닫으면 돌아오고, 그 통합 로그인 세션을 같이 쓴다
  */
@@ -96,7 +96,7 @@ public class AppLogin extends Plugin {
     @Override
     protected void handleOnNewIntent(Intent intent) {
         Uri data = intent.getData();
-        if (data == null || !(isAppLink(data) || ("com.dviind.servicehub".equals(data.getScheme()) && "auth".equals(data.getHost())))) return;
+        if (data == null || !isAppLink(data)) return;
         waiting = false;
         // 로그아웃을 마친 Custom Tab — 로그인 안내는 로그아웃을 열 때 이미 띄웠다
         if ("1".equals(data.getQueryParameter("logout"))) return;

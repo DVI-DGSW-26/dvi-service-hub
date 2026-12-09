@@ -31,15 +31,6 @@
                 <data android:scheme="https" android:host="service-hub.dvi-ind.com" android:path="/api/auth/return" />
             </intent-filter>
 
-            <!-- 옛 주소(APP_RETURN). 이 판의 로그인은 위 App Link 로 돌아온다. 서버가 옛 앱 몫으로 아직 이 주소도 보내는 동안은 남겨 둔다 —
-                 다른 앱이 같은 주소를 걸면 그 앱으로 조용히 가지 않고 고르는 창이 뜬다. 서버에서 그 길을 막을 때(docs/adr/0008) 함께 지운다 -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="com.dviind.servicehub" android:host="auth" />
-            </intent-filter>
-
         </activity>
 
         <provider
