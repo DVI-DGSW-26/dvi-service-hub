@@ -15,7 +15,6 @@
   "monthEmpty": "이 달은 일정이 없어요.",
   "swipeHint": "좌우로 넘기거나 ← → 키로 다른 달을 볼 수 있어요",
   "period": "{start} ~ {end}",
-  "oneDay": "하루 일정",
   "kind": { "EVENT": "행사", "CONGRATS": "경사", "CONDOLENCE": "조사" },
   "open": "링크 열기",
   "partial": { "flow": "플로우 일정을 불러오지 못했어요.", "hub": "경조사 · 행사를 불러오지 못했어요." }
