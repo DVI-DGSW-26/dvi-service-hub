@@ -92,7 +92,8 @@ export function ThemeSettings({
   })
 
   return (
-    <div ref={boxRef}>
+    // @container — 설정 화면의 넓은 칸(2xl, 48rem 이상)에서만 일반 설정을 두 열로. 테마 메뉴(340px) · 좁은 설정 화면은 한 열 그대로
+    <div ref={boxRef} className="@container">
       {detail || detailOnly ? (
         <div>
           <button
@@ -109,7 +110,7 @@ export function ThemeSettings({
           <Saved />
         </div>
       ) : (
-        <div>
+        <div className="@3xl:grid @3xl:grid-cols-2 @3xl:items-start @3xl:gap-x-8">
           <GeneralSettings theme={theme} onCustomize={onCustomize} rowRef={rowRef} onDetail={onDetail} />
         </div>
       )}
@@ -122,75 +123,80 @@ function GeneralSettings({ theme, onCustomize, rowRef, onDetail }: { theme: Port
   const { t, lang, setLang } = useI18n()
   const modes = MODES.map((m) => ({ ...m, label: t.theme.modes[m.value] }))
   const dvision = theme.design === 'dvision'
+  // 두 묶음 — 한 열이면 이어 붙고(감싼 div 는 여백을 바꾸지 않는다), 두 열이면 왼쪽 · 오른쪽
   return (
     <>
-      <p className="mb-2 text-xs font-semibold text-muted dv:font-medium">{t.theme.design}</p>
-      <Segmented
-        label={t.theme.design}
-        value={theme.design}
-        onChange={theme.setDesign}
-        options={DESIGNS.map((d) => ({ value: d, label: t.theme.designs[d] }))}
-        className="w-full"
-      />
+      <div>
+        <p className="mb-2 text-xs font-semibold text-muted dv:font-medium">{t.theme.design}</p>
+        <Segmented
+          label={t.theme.design}
+          value={theme.design}
+          onChange={theme.setDesign}
+          options={DESIGNS.map((d) => ({ value: d, label: t.theme.designs[d] }))}
+          className="w-full"
+        />
 
-      <p className="mt-5 mb-2 text-xs font-semibold text-muted dv:font-medium">{t.theme.mode}</p>
-      <Segmented label={t.theme.mode} value={theme.mode} onChange={theme.setMode} options={modes} className="w-full" />
+        <p className="mt-5 mb-2 text-xs font-semibold text-muted dv:font-medium">{t.theme.mode}</p>
+        <Segmented label={t.theme.mode} value={theme.mode} onChange={theme.setMode} options={modes} className="w-full" />
 
-      <p className="mt-5 mb-2 text-xs font-semibold text-muted dv:font-medium">{t.theme.language}</p>
-      <Segmented label={t.theme.language} value={lang} onChange={setLang} options={LANGS} className="w-full" />
+        <p className="mt-5 mb-2 text-xs font-semibold text-muted dv:font-medium">{t.theme.language}</p>
+        <Segmented label={t.theme.language} value={lang} onChange={setLang} options={LANGS} className="w-full" />
 
-      <p className="mt-5 mb-2.5 text-xs font-semibold text-muted dv:font-medium">{t.theme.accent}</p>
-      <div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label={t.theme.accent}>
-        {ACCENTS.map((a) => {
-          const active = a.id === theme.accent
-          const label = t.theme.accents[a.id]
-          return (
-            <button
-              key={a.id}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              aria-label={label}
-              title={label}
-              onClick={() => theme.setAccent(a.id)}
-              style={{ background: `oklch(0.6 ${a.c} ${a.h})` }}
-              className={`grid size-8 cursor-pointer place-items-center rounded-full text-white shadow-[inset_0_1px_0_oklch(1_0_0/0.35),0_2px_6px_oklch(0_0_0/0.2)] transition-[scale] duration-150 hover:scale-110 active:scale-95 ${
-                active ? 'ring-2 ring-fg/70 ring-offset-2 ring-offset-transparent' : ''
-              }`}
-            >
-              {active && <Check className="size-4" strokeWidth={3} aria-hidden="true" />}
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="mt-5 space-y-4 border-t border-line pt-4">
-        {/* 디비전은 유리 없이 불투명한 면만 써서 스위치가 할 일이 없다 — 숨기고, 고른 값은 남겨 두어 클래식으로 돌아오면 다시 쓴다 */}
-        {!dvision && <SwitchRow label={t.theme.glass.label} hint={t.theme.glass.hint} on={theme.glass} onChange={theme.setGlass} />}
-        <div>
-          <span className="block text-sm font-semibold">{t.theme.motion.label}</span>
-          <span className="mb-2 block text-xs text-muted">{t.theme.motion.hint}</span>
-          <Segmented
-            label={t.theme.motion.label}
-            value={theme.motion}
-            onChange={theme.setMotion}
-            options={MOTIONS.map((m) => ({ value: m, label: t.theme.motion.levels[m] }))}
-            className="w-full"
-          />
+        <p className="mt-5 mb-2.5 text-xs font-semibold text-muted dv:font-medium">{t.theme.accent}</p>
+        <div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label={t.theme.accent}>
+          {ACCENTS.map((a) => {
+            const active = a.id === theme.accent
+            const label = t.theme.accents[a.id]
+            return (
+              <button
+                key={a.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                aria-label={label}
+                title={label}
+                onClick={() => theme.setAccent(a.id)}
+                style={{ background: `oklch(0.6 ${a.c} ${a.h})` }}
+                className={`grid size-8 cursor-pointer place-items-center rounded-full text-white shadow-[inset_0_1px_0_oklch(1_0_0/0.35),0_2px_6px_oklch(0_0_0/0.2)] transition-[scale] duration-150 hover:scale-110 active:scale-95 ${
+                  active ? 'ring-2 ring-fg/70 ring-offset-2 ring-offset-transparent' : ''
+                }`}
+              >
+                {active && <Check className="size-4" strokeWidth={3} aria-hidden="true" />}
+              </button>
+            )
+          })}
         </div>
       </div>
-      <button type="button" ref={rowRef} onClick={onDetail} className={`mt-4 ${ROW}`}>
-        <SlidersHorizontal className="size-[18px] text-accent" aria-hidden="true" />
-        <span className="flex-1">{t.theme.detail.open}</span>
-        <ChevronRight className="size-4 text-muted" aria-hidden="true" />
-      </button>
-      {/* 배경 · 인사 카드 그림은 홈 편집에서 바꾼다 — '모양 바꾸기'를 찾아 여기 온 사람도 길을 찾게 */}
-      <button type="button" onClick={onCustomize} className={`mt-2 ${ROW}`}>
-        <Image className="size-[18px] text-accent" aria-hidden="true" />
-        <span className="flex-1">{t.theme.customize}</span>
-        <ChevronRight className="size-4 text-muted" aria-hidden="true" />
-      </button>
-      <Saved />
+
+      <div>
+        <div className="mt-5 space-y-4 border-t border-line pt-4 @3xl:mt-0 @3xl:border-t-0 @3xl:pt-0">
+          {/* 디비전은 유리 없이 불투명한 면만 써서 스위치가 할 일이 없다 — 숨기고, 고른 값은 남겨 두어 클래식으로 돌아오면 다시 쓴다 */}
+          {!dvision && <SwitchRow label={t.theme.glass.label} hint={t.theme.glass.hint} on={theme.glass} onChange={theme.setGlass} />}
+          <div>
+            <span className="block text-sm font-semibold">{t.theme.motion.label}</span>
+            <span className="mb-2 block text-xs text-muted">{t.theme.motion.hint}</span>
+            <Segmented
+              label={t.theme.motion.label}
+              value={theme.motion}
+              onChange={theme.setMotion}
+              options={MOTIONS.map((m) => ({ value: m, label: t.theme.motion.levels[m] }))}
+              className="w-full"
+            />
+          </div>
+        </div>
+        <button type="button" ref={rowRef} onClick={onDetail} className={`mt-4 ${ROW}`}>
+          <SlidersHorizontal className="size-[18px] text-accent" aria-hidden="true" />
+          <span className="flex-1">{t.theme.detail.open}</span>
+          <ChevronRight className="size-4 text-muted" aria-hidden="true" />
+        </button>
+        {/* 배경 · 인사 카드 그림은 홈 편집에서 바꾼다 — '모양 바꾸기'를 찾아 여기 온 사람도 길을 찾게 */}
+        <button type="button" onClick={onCustomize} className={`mt-2 ${ROW}`}>
+          <Image className="size-[18px] text-accent" aria-hidden="true" />
+          <span className="flex-1">{t.theme.customize}</span>
+          <ChevronRight className="size-4 text-muted" aria-hidden="true" />
+        </button>
+        <Saved />
+      </div>
     </>
   )
 }

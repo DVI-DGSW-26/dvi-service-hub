@@ -86,7 +86,7 @@ export function AccountPage({ me, loading, section, theme, onCustomize }: Accoun
     <>
       <PageTitle title={t.account.title} description={t.account.description} />
 
-      {/* PC 는 설정 앱처럼 왼쪽 메뉴 + 고른 항목. 메뉴 · 내용 폭은 화면 폭 단계(lg · xl · 2xl · 2200px)마다 커지고, 2xl 부터 화면 항목은 두 열(화면 설정 2 : 바로가기 1), 나머지는 두 열을 다 쓴다. 휴대폰은 메뉴 없이 한 줄로, 자주 쓰는 순서(order): 내 정보 · 화면 · 로그인 수단 · 기기 · 로그아웃 */}
+      {/* PC 는 설정 앱처럼 왼쪽 메뉴 + 고른 항목. 메뉴 · 내용 폭은 화면 폭 단계(lg · xl · 2xl · 2200px)마다 커지고, 넓으면 화면 설정 칸 안이 두 열(ThemeSettings)이 된다. 휴대폰은 메뉴 없이 한 줄로, 자주 쓰는 순서(order): 내 정보 · 화면 · 로그인 수단 · 기기 · 로그아웃 */}
       <div className="lg:grid lg:grid-cols-[200px_minmax(0,760px)] lg:items-start lg:gap-8 xl:grid-cols-[220px_minmax(0,800px)] 2xl:grid-cols-[240px_minmax(0,1120px)] min-[137.5rem]:grid-cols-[260px_minmax(0,1440px)] dv:lg:gap-6">
         {/* 긴 칸을 내려도 메뉴는 남게 — 상단 바 아래 본문 첫 줄 자리에 붙인다(클래식: 떠 있는 바 0.75rem + 4rem + 본문 위 여백 1.25rem, 디비전: 헤더 6rem + 1.5rem) */}
         <nav aria-label={t.account.nav.label} className="max-lg:hidden lg:sticky lg:top-[calc(6rem+var(--safe-top))] dv:lg:top-[calc(7.5rem+var(--safe-top))]">
@@ -114,8 +114,8 @@ export function AccountPage({ me, loading, section, theme, onCustomize }: Accoun
           </ul>
         </nav>
 
-        <div ref={contentRef} tabIndex={-1} className="grid min-w-0 grid-cols-1 gap-5 outline-none 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] 2xl:items-start dv:gap-4">
-          <div className={`2xl:col-span-2 ${pc('profile')}`}>
+        <div ref={contentRef} tabIndex={-1} className="grid min-w-0 grid-cols-1 gap-5 outline-none dv:gap-4">
+          <div className={pc('profile')}>
             <ProfileCard me={me} loading={loading} />
           </div>
 
@@ -123,7 +123,7 @@ export function AccountPage({ me, loading, section, theme, onCustomize }: Accoun
             title={t.account.signIn.title}
             icon={ShieldCheck}
             description={t.account.signIn.description}
-            className={`max-lg:order-2 2xl:col-span-2 ${pc('sign-in')}`}
+            className={`max-lg:order-2 ${pc('sign-in')}`}
             toolbar={
               <a href={ACCOUNT_URL} className={PANEL_LINK}>
                 {t.account.signIn.manage}
@@ -138,7 +138,7 @@ export function AccountPage({ me, loading, section, theme, onCustomize }: Accoun
             title={t.account.devices.title}
             icon={MonitorSmartphone}
             description={t.account.devices.hint}
-            className={`max-lg:order-3 2xl:col-span-2 ${pc('devices')}`}
+            className={`max-lg:order-3 ${pc('devices')}`}
           >
             <DeviceList />
           </Panel>
@@ -146,8 +146,8 @@ export function AccountPage({ me, loading, section, theme, onCustomize }: Accoun
           <Panel title={t.account.display} icon={Palette} className={`max-lg:order-1 ${pc('display')}`}>
             <ThemeSettings theme={theme} onCustomize={onCustomize} />
           </Panel>
-          {/* 화면 칸 바로 아래 — 휴대폰도 같은 순서(order-1, 그다음 DOM 순서). 넓은 PC(2xl)는 화면 칸 오른쪽 열에 */}
-          <OpenWithSettings className={`max-lg:order-1 ${pc('display')}`} />
+          {/* 화면 칸 바로 아래 — 휴대폰도 같은 순서(order-1, 그다음 DOM 순서). 넓은 PC(2xl)는 칸이 넓어도 버튼 묶음은 화면 설정 한 열 폭까지만 */}
+          <OpenWithSettings className={`max-lg:order-1 2xl:[&_[role=radiogroup]]:max-w-[520px] ${pc('display')}`} />
 
           {/* 휴대폰만 — PC 는 왼쪽 메뉴의 로그아웃 버튼 */}
           <section aria-labelledby="logout-title" className="glass rounded-3xl p-5 max-lg:order-4 sm:p-6 lg:hidden dv:rounded-xl dv:sm:p-5">
