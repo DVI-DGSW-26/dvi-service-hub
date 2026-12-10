@@ -34,9 +34,9 @@ self.addEventListener('fetch', (e) => {
   const req = e.request
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== location.origin) return
-  // /api/auth(로그인 · 로그아웃) 같은 이동은 그대로 서버로. 로그아웃만 받아 둔 화면을 먼저 버린다
+  // /api/auth(로그인 · 로그아웃) 같은 이동은 그대로 서버로. 로그아웃의 두 이동(logout → refresh?logout=1)만 받아 둔 화면을 버린다
   if (req.mode === 'navigate' && url.pathname === '/') e.respondWith(page(e))
-  else if (req.mode === 'navigate' && url.pathname === '/api/auth/logout') e.respondWith(signOut(req))
+  else if (req.mode === 'navigate' && (url.pathname === '/api/auth/logout' || (url.pathname === '/api/auth/refresh' && url.searchParams.get('logout') === '1'))) e.respondWith(signOut(req))
   else if (url.pathname.startsWith('/assets/')) e.respondWith(asset(req))
   else if (url.pathname === LOGO) e.respondWith(logo(req))
 })
@@ -111,14 +111,16 @@ async function page(e) {
 }
 
 /**
- * 로그아웃 — 받아 둔 index.html 을 버리고 서버로 보낸다. 남기면 로그아웃 뒤 돌아온 / 에 로그인 없이 허브 화면을 내주고,
+ * 로그아웃 — 서버로 보내고 받아 둔 index.html 을 버린다. 남기면 로그아웃 뒤 돌아온 / 에 로그인 없이 허브 화면을 내주고,
  * 다음에 열 때도 그렇다. 버리면 / 는 서버로 가서 middleware 의 '로그인이 필요해요' 안내가 뜬다.
- * 로그인하면 서버가 주는 index.html 을 다시 받아 둔다(store). 파일(/assets)은 남겨 다시 받지 않는다.
- * 받아 두는 중인 일(page 의 store)이 버린 뒤에 다시 넣지 않게 같은 줄에 세운다
+ * 응답을 받은 뒤에 버린다 — 쿠키가 로그아웃 표시로 바뀌는 것은 refresh?logout=1 의 응답이라, 그 전에 버리면 그 사이 다른 탭의 알림(revalidate)이
+ * 아직 살아 있는 쿠키로 다시 받아 둔다. 그 뒤의 받아 두기는 로그아웃 표시라 401 · 안내 화면을 받아 넣지 않는다.
+ * 받아 두는 중인 일(page 의 store)이 버린 뒤에 다시 넣지 않게 같은 줄에 세운다. 로그인하면 다시 받아 둔다(store). 파일(/assets)은 남긴다
  */
 async function signOut(req) {
+  const res = await fetch(req).catch(() => failed(req))
   await serial(() => caches.open(SHELL).then((cache) => cache.delete('/'))).catch(() => undefined)
-  return fetch(req).catch(() => failed(req))
+  return res
 }
 
 /**

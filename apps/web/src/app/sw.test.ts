@@ -85,10 +85,12 @@ function fakeCaches() {
 function fakeFetch(server: Server) {
   return (input: string | { url: string; mode?: string }) => {
     if (!server.online) return Promise.reject(new TypeError('Failed to fetch'))
-    const path = new URL(typeof input === 'string' ? input : input.url, ORIGIN).pathname
+    const where = new URL(typeof input === 'string' ? input : input.url, ORIGIN)
+    const path = where.pathname
     const navigate = typeof input !== 'string' && input.mode === 'navigate'
-    // 로그아웃 — 서버가 쿠키를 로그아웃 표시로 바꾸고 302(갱신 경로를 거쳐 / 로)
-    if (path === '/api/auth/logout') {
+    // 로그아웃 — /api/auth/logout 은 쿠키를 그대로 두고 302(갱신 경로로), 거기서 쿠키를 로그아웃 표시로 바꾸고 302(/ 로)
+    if (path === '/api/auth/logout') return Promise.resolve(typed(new Response(null, { status: 200 }), 'opaqueredirect'))
+    if (path === '/api/auth/refresh' && where.searchParams.get('logout') === '1') {
       Object.assign(server, { session: false, signedOut: true })
       return Promise.resolve(typed(new Response(null, { status: 200 }), 'opaqueredirect'))
     }
@@ -307,6 +309,7 @@ test('로그아웃하면 받아 둔 화면을 버려, 돌아온 / 와 다음 실
   const sw = await start(server)
   assert.equal((await sw.open()).shown, true)
   assert.equal((await sw.request('/api/auth/logout', 'navigate'))?.type, 'opaqueredirect') // 서버로 보냈다
+  assert.equal((await sw.request('/api/auth/refresh?logout=1', 'navigate'))?.type, 'opaqueredirect')
   for (let i = 0; i < 2; i++) {
     const res = await sw.request('/', 'navigate')
     assert.equal(await res?.text(), '<html>로그인이 필요해요</html>')
@@ -325,5 +328,21 @@ test('로그아웃 중 서버에 닿지 못하면 브라우저 오류 화면 대
   await sw.open()
   server.online = false
   assert.equal((await sw.request('/api/auth/logout', 'navigate'))?.status, 503)
+  assert.equal(await sw.caches.match('/', { cacheName: 'shell-v2' }), undefined)
+})
+
+test('로그아웃 이동 사이에 다른 탭이 화면을 다시 받아 두어도, 쿠키가 로그아웃 표시로 바뀐 뒤 다시 버린다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  await sw.open()
+  await sw.request('/api/auth/logout', 'navigate')
+  // 아직 쿠키가 살아 있는 사이 — 다른 탭이 세션을 늘리고 알린다(revalidate)
+  await sw.message('revalidate')
+  assert.ok(await sw.caches.match('/', { cacheName: 'shell-v2' }))
+  await sw.request('/api/auth/refresh?logout=1', 'navigate')
+  assert.equal(await sw.caches.match('/', { cacheName: 'shell-v2' }), undefined)
+  assert.equal(await (await sw.request('/', 'navigate'))?.text(), '<html>로그인이 필요해요</html>')
+  // 그 뒤의 알림은 쿠키가 로그아웃 표시라 401 — 받아 두지 않는다
+  await sw.message('revalidate')
   assert.equal(await sw.caches.match('/', { cacheName: 'shell-v2' }), undefined)
 })
