@@ -28,6 +28,8 @@ type Outcome = { cookies: string[]; exp: number } | 'rejected' | 'missing' | 'si
 async function renew(req: Request, secret: string, issuer: string, clientId: string): Promise<Outcome> {
   const rid = requestId(req);
   // 로그아웃한 브라우저 — 남은 refresh token 이 있어도 늘리지 않는다. 열려 있던 다른 탭은 이 401 의 이유를 보고 로그인 안내(/)로 간다(src/shared/api/session.ts)
+  // shortcut: 로그아웃 직전에 떠난 다른 탭의 갱신은 살아 있던 쿠키를 싣고 와 이 검사를 지나고, Keycloak 에 로그아웃보다 먼저 닿으면 응답의 새 hub_session 이
+  // 로그아웃 표시를 덮어 로그아웃이 풀린다(docs/operations.md 4절). 드물어 두었다, 잦으면 끝낸 세션(sid)을 서버에 적어 두고 갱신에서 거른다
   if (readCookie(req, SESSION_COOKIE) === SIGNED_OUT) return 'signed_out';
   const refreshToken = readCookie(req, REFRESH_COOKIE);
   if (!refreshToken) {
