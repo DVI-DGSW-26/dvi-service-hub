@@ -40,14 +40,6 @@ function call<T = void>(plugin: string, method: string, options?: object): Promi
   return cap ? (cap.nativePromise(plugin, method, options) as Promise<T>) : Promise.reject(new Error('앱 밖에서는 부를 수 없다'))
 }
 
-/** 앱이 메모리에서 내려갔다 돌아온 동안 끝난 플러그인 부름의 결과(Capacitor App 의 appRestoredResult) */
-interface RestoredResult {
-  pluginId?: string
-  methodName?: string
-  success?: boolean
-  data?: { uri?: string }
-}
-
 let restoredListening = false
 
 export const native = {
@@ -89,7 +81,8 @@ export const native = {
     if (restoredListening || !cap?.nativeCallback || !hasPlugin('PhotoPicker')) return
     restoredListening = true
     cap.nativeCallback('App', 'addListener', { eventName: 'appRestoredResult' }, (data) => {
-      const r = data as RestoredResult | null
+      // 앱이 메모리에서 내려갔다 돌아온 동안 끝난 플러그인 부름의 결과(Capacitor App 의 appRestoredResult)
+      const r = data as { pluginId?: string; methodName?: string; success?: boolean; data?: { uri?: string } } | null
       const uri = r?.pluginId === 'PhotoPicker' && r.methodName === 'pick' && r.success ? r.data?.uri : undefined
       if (uri) onFile(readContent(uri))
     })

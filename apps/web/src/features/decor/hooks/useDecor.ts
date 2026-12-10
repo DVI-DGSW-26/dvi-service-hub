@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { fitImage, KEYS, native, readPref, readPrefJson, writePref } from '@/shared/lib'
 import { CENTER, MAX_ZOOM, type DecorPos } from '../lib/wallpaper'
 import { knownImage, type DecorKind } from '../lib/presets'
@@ -55,11 +55,8 @@ export function useDecor(onRestoredPick?: () => void) {
     }
   }
 
-  // 고르는 동안 앱이 메모리에서 내려갔다 돌아오면 DecorMenu 는 사라졌다 — 고른 그림을 그 칸에 넣고, 고를 때처럼 위치 조정과 편집(onRestoredPick)을 연다
-  const latest = useRef({ set, onRestoredPick })
-  useEffect(() => {
-    latest.current = { set, onRestoredPick }
-  })
+  // 고르는 동안 앱이 메모리에서 내려갔다 돌아오면 DecorMenu 는 사라졌다 — 고른 그림을 그 칸에 넣고, 고를 때처럼 위치 조정과 편집(onRestoredPick)을 연다.
+  // 한 번만 듣는다 — set 은 state setter 만 쓰고 onRestoredPick 도 setter 하나라 첫 클로저가 낡지 않는다
   useEffect(() => {
     native.onRestoredPhoto((file) => {
       const kind = readPref(KEYS.decorPicking)
@@ -67,10 +64,11 @@ export function useDecor(onRestoredPick?: () => void) {
       if (kind !== 'wallpaper' && kind !== 'hero') return
       // 넣고 위치 조정이 시작된 뒤에만 편집을 연다. 못 읽었거나 저장하지 못하면 안내를 보일 메뉴가 없으니 편집을 열지 않는다 — 설명 없이 편집만 열리면 '왜?' 가 된다
       void file
-        .then((f) => latest.current.set(kind, f))
-        .then((saved) => saved && latest.current.onRestoredPick?.())
+        .then((f) => set(kind, f))
+        .then((saved) => saved && onRestoredPick?.())
         .catch(() => undefined)
     })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 위 주석: 첫 클로저로 충분하다
   }, [])
 
   return {

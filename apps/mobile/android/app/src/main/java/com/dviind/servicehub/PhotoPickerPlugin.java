@@ -111,7 +111,8 @@ public class PhotoPickerPlugin extends Plugin {
             }
             if (found != null) return intent.setClassName(found.packageName, found.name);
         }
-        // 삼성 갤러리가 이미지 고르기를 GET_CONTENT 로만 받는 판이어도 놓치지 않게
+        // 삼성 갤러리가 이미지 고르기를 GET_CONTENT 로만 받는 판이어도 놓치지 않게.
+        // shortcut: 어느 판이 PICK 을 받는지 아직 모른다(에뮬레이터에는 삼성 갤러리가 없다) — S26 실기기에서 PICK 으로 열리는 것을 확인하면 지운다
         Intent content = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE).setPackage(SAMSUNG_GALLERY);
         return content.resolveActivity(pm) == null ? null : content;
     }
