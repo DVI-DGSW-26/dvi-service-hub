@@ -1,6 +1,6 @@
-// 크기 손잡이를 끄는 끝이 머물 화면 안 — DOM(안전 영역 CSS 값)을 재서 StackBoard 가 쓴다. 손잡이를 둘지(resizable)도 여기서 잰다
+// 크기 손잡이를 끄는 끝이 머물 화면 안 — DOM(안전 영역 CSS 값)을 재서 StackBoard 가 쓴다. 들어가는 크기(fit)도 여기서 잰다
 import type { StackSize } from '../../../shared/widget/index.ts'
-import { STACK_CELLS, blocked, shifted, stepSize } from './stackLayout.ts'
+import { STACK_CELLS, blocked, shifted } from './stackLayout.ts'
 
 /** 크기를 바꾸는 위젯 가장자리와 화면 위 · 아래 끝(상태 표시줄 · 내비 바 안쪽) 사이에 남길 거리(px) — 테두리(6) + 변 밖으로 나온 손잡이 누르는 칸(22) */
 const HANDLE_ROOM = 28
@@ -18,7 +18,7 @@ export const reach = () => {
 }
 
 /**
- * 손잡이 side 로 바꿀 크기 후보(sizes) 가운데 처음으로 들어가는 것 — 없으면 undefined. 끄기 · 키보드 · 손잡이를 둘지(resizable)가 함께 쓴다.
+ * 손잡이 side 로 바꿀 크기 후보(sizes) 가운데 처음으로 들어가는 것 — 없으면 undefined. 끄기 · 키보드 · 손잡이를 둘지(StackFrame)가 함께 쓴다.
  * 들어간다 = 붙들 끝이 그대로이고(shifted), 스크롤 at 에서 끄는 끝이 손 닿는 화면 안이다(blocked). 지금 크기는 늘 들어간다.
  * 칸 수를 잠깐 바꿔 재고 그리기 전에 되돌린다 — 판은 순서대로 흘려 놓아(grid auto-flow) 이웃도 그 크기일 때 자리로 간다.
  * 칸 자리는 offset 으로 잰다 — 놓은 뒤 미끄러지는 중(translate)이어도 칸 자리는 그대로다
@@ -39,10 +39,7 @@ export function fit(node: HTMLElement, side: 'r' | 't' | 'b', sizes: StackSize[]
 }
 
 /**
- * 손잡이 side 로 지금 크기(current)에서 들어가는 다른 크기가 하나라도 있는지 — 없으면 그 손잡이는 늘 저항만 보여 숨긴다(StackFrame).
- * 가장 넉넉한 스크롤에서 본다 — 위로 키우면 맨 위로, 아래로 키우면 맨 아래로 스크롤했을 때
+ * 가장 넉넉한 스크롤 — 위로 키우면 맨 위, 아래로 키우면 맨 아래로 스크롤했을 때. 손잡이를 둘지 · 키보드가 그 쪽으로 들어가는지를 이 자리에서 본다(StackFrame).
+ * 화면 끝 제한은 손이 닿느냐의 일이라 스크롤하면 풀린다 — 지금 스크롤로 보면 알린 키가 어느 때는 듣지 않는다
  */
-export function resizable(node: HTMLElement, sizes: StackSize[], current: StackSize, side: 'r' | 't' | 'b') {
-  const next = [1, -1, 2, -2, 3, -3].map((n) => stepSize(sizes, current, side, n)).filter((s) => s !== current)
-  return !!fit(node, side, next, side === 't' ? 0 : document.documentElement.scrollHeight - innerHeight)
-}
+export const roomiest = (side: 'r' | 't' | 'b') => (side === 't' ? 0 : document.documentElement.scrollHeight - innerHeight)

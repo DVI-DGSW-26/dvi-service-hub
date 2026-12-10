@@ -5,7 +5,7 @@ import { useI18n } from '@/shared/i18n'
 import type { StackSize } from '@/shared/widget'
 import { STACK_CELLS, stepSize, stretch } from '../lib/stackLayout'
 import { SHEET_IN } from '@/shared/constants'
-import { fit, resizable } from '../lib/reach'
+import { fit, roomiest } from '../lib/reach'
 import { haptic, motionOff } from '@/shared/lib'
 
 /**
@@ -20,6 +20,14 @@ const HANDLE = {
 }
 export type Side = keyof typeof HANDLE
 const SIDE_PROP = { r: 'right', t: 'top', b: 'bottom' } as const
+/** 손잡이의 화살표 키 — 화살표 쪽으로 그 끝을 한 단계 옮긴다(1 늘리기 · -1 줄이기). 다른 축의 화살표는 받지 않는다 */
+const ARROWS: Record<Side, Partial<Record<string, 1 | -1>>> = { r: { ArrowRight: 1, ArrowLeft: -1 }, t: { ArrowUp: 1, ArrowDown: -1 }, b: { ArrowDown: 1, ArrowUp: -1 } }
+/** 손잡이마다 들어가는 쪽 — 하나도 없으면 숨긴다 */
+interface Ways {
+  grow: boolean
+  shrink: boolean
+}
+const usable = (w: Ways | undefined) => w !== undefined && (w.grow || w.shrink)
 
 interface StackFrameProps {
   /** 위젯 이름 — 손잡이의 읽는 이름 */
@@ -66,23 +74,28 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
   const heights = new Set(sizes.map((s) => STACK_CELLS[s][1]))
   const all: Side[] = [...(heights.size > 1 ? (['t', 'b'] as const) : []), ...(widths.size > 1 ? (['r'] as const) : [])]
   // 지금 크기 · 자리에서 어느 쪽으로도 바꿀 수 없는 손잡이는 숨긴다 — 누를 수 있는데 늘 저항만 보이면 '왜 안 되지?'다.
-  const [sides, setSides] = useState(all)
+  // 쪽마다 들어가는지는 가장 넉넉한 스크롤에서 본다(lib/reach.ts 의 roomiest) — 화살표 · Enter 도 같은 자리에서 고르고, 읽는 이름도 이것으로 쓸 수 있는 키를 알린다
+  const [ways, setWays] = useState<Partial<Record<Side, Ways>>>(() => Object.fromEntries(all.map((side) => [side, { grow: true, shrink: true }])))
+  const sides = all.filter((side) => usable(ways[side]))
+  /** 손잡이 side 로 d 쪽(1 늘리기 · -1 줄이기) 들어가는 다음 크기 — 없으면 undefined */
+  const step = (node: HTMLElement, side: Side, d: 1 | -1) =>
+    fit(node, side, [d, 2 * d, 3 * d].map((n) => stepSize(sizes, current, side, n)).filter((s) => s !== current), roomiest(side))
   const handles = useRef<Partial<Record<Side, HTMLButtonElement | null>>>({})
   // 초점이 있던 손잡이가 숨는지 — 숨으면 그린 뒤 초점을 옮긴다
   const lost = useRef(false)
   const measure = () => {
     const node = frame.current?.closest<HTMLElement>('[data-type]')
     if (!node || resizing.current) return
-    const next = all.filter((side) => resizable(node, sizes, current, side))
-    lost.current = sides.some((side) => handles.current[side] === document.activeElement && !next.includes(side))
-    setSides(next)
+    const next: Partial<Record<Side, Ways>> = Object.fromEntries(all.map((side) => [side, { grow: !!step(node, side, 1), shrink: !!step(node, side, -1) }]))
+    lost.current = sides.some((side) => handles.current[side] === document.activeElement && !usable(next[side]))
+    setWays(next)
   }
   // 초점이 사라지지 않게 — 남은 첫 손잡이(위 · 아래가 오른쪽보다 앞이라 같은 축이 먼저), 없으면 위젯(편집 중 초점을 받는 칸)으로
   useLayoutEffect(() => {
     if (!lost.current) return
     lost.current = false
     ;(handles.current[sides[0]] ?? frame.current?.closest<HTMLElement>('[data-type]'))?.focus()
-  }, [sides])
+  })
   // 고를 때, 그리고 판 배치가 바뀌면(크기를 바꿈 · 위젯이 들고 남 · 화면을 돌림) 다시 잰다. 끄는 동안은 재지 않는다(잡은 손잡이가 사라지지 않게).
   // 판이 다 놓인 뒤에 잰다 — 이 렌더는 판이 크기를 바꾸는 중(StackBoard 의 reflow)이라 붙든 빈 자리 · 문서 높이가 남아 있다. 이 일이 끝나면 그리기 전에 잰다
   const portrait = useMedia('(orientation: portrait)')
@@ -94,6 +107,12 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
     resizing.current = null
     onResize(to, side)
   }
+  /** 키보드 — ds 쪽을 차례로 보고 처음 들어가는 크기로 한 단계. 없으면 그대로 */
+  const press = (button: HTMLElement, side: Side, ds: (1 | -1)[]) => {
+    const node = button.closest<HTMLElement>('[data-type]')
+    const next = node ? ds.map((d) => step(node, side, d)).find(Boolean) : undefined
+    if (next) onResize(next, side)
+  }
   return (
     // 테두리 층은 누름을 받지 않는다(손잡이만) — 위젯을 덮어 그 위젯의 빼기 버튼이 눌리지 않았다. 위젯 안을 누르면 판이 받는다(고르기 끄기 · 길게 눌러 옮기기)
     <div ref={frame} className="stack-frame @container pointer-events-none absolute -inset-1.5 z-10 animate-materialize rounded-[30px] border-2 border-accent dv:rounded-[1.125rem] dv:border-brand">
@@ -104,7 +123,9 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
             handles.current[side] = el
           }}
           type="button"
-          aria-label={f(t.widgets.resizeStack, { name, size: t.widgets.stackSize[current] })}
+          aria-label={[f(t.widgets.resizeStack, { name, size: t.widgets.stackSize[current] }), ways[side]?.grow && t.widgets.resizeKeys[side].grow, ways[side]?.shrink && t.widgets.resizeKeys[side].shrink, t.widgets.resizeEnter]
+            .filter(Boolean)
+            .join(' ')}
           onPointerDown={(e) => {
             const node = e.currentTarget.closest<HTMLElement>('[data-type]')
             if (!node) return
@@ -140,15 +161,16 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
           // 시스템이 손을 가져가면(스크롤 등) 처음 크기로 내려앉는다
           onPointerCancel={() => resizing.current && end(side, resizing.current.from)}
           onLostPointerCapture={() => resizing.current && end(side, resizing.current.to)}
-          // 키보드(Enter · Space)로 누르면 한 단계 — 오른쪽 · 아래는 늘리고 위는 줄인다. 끄기와 같이 들어가는 다음 크기로만(lib/reach.ts 의 fit), 없으면 그대로.
-          // 손으로 누르기만 한 것(detail > 0)은 끄기의 일부라 그냥 둔다
+          // 화살표는 그 쪽으로 그 끝을 한 단계 옮긴다(오른쪽 손잡이: → 넓히기 · ← 좁히기, 위 손잡이: ↑ 늘리기 · ↓ 줄이기, 아래 손잡이: ↓ 늘리기 · ↑ 줄이기)
+          onKeyDown={(e) => {
+            const d = ARROWS[side][e.key]
+            if (!d) return
+            e.preventDefault()
+            press(e.currentTarget, side, [d])
+          }}
+          // Enter · Space 는 늘릴 수 있으면 늘리고 안 되면 줄인다 — 누를 수 있는 손잡이가 늘 무엇이든 한다. 손으로 누르기만 한 것(detail > 0)은 끄기의 일부라 그냥 둔다
           onClick={(e) => {
-            const node = e.currentTarget.closest<HTMLElement>('[data-type]')
-            if (e.detail || !node) return
-            const d = side === 't' ? -1 : 1
-            const next = fit(node, side, [d, 2 * d, 3 * d].map((n) => stepSize(sizes, current, side, n)).filter((s) => s !== current))
-            if (!next) return
-            onResize(next, side)
+            if (!e.detail) press(e.currentTarget, side, [1, -1])
           }}
           className={`pointer-events-auto absolute grid size-11 touch-none place-items-center ${HANDLE[side]}`}
         >
