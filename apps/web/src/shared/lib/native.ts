@@ -61,6 +61,8 @@ export const native = {
    * 배경 이미지를 고를 수 있는 앱 — 제조사 갤러리 앱 · Google 포토 가운데 깔린 것(PhotoPickerPlugin, 1.5.1 부터). 빈 목록이면 input 하나로 고른다.
    * 웹 브라우저 · 1.4.0 은 플러그인이 없고, 1.5.0 은 gallery 를 모른다(그 앱의 갤러리 갈래는 Google 포토 화면이라) — 둘 다 빈 목록
    */
+  /** 앱의 이미지 고르기(PhotoPicker)가 있는지 — 없으면(웹 브라우저 · 1.4.0) 부르는 쪽이 await 없이 바로 input 을 연다 */
+  hasPhotoPicker: () => hasPlugin('PhotoPicker'),
   photoSources: async (): Promise<PhotoSource[]> => {
     if (!hasPlugin('PhotoPicker')) return []
     const s = await call<Partial<Record<PhotoSource, boolean>>>('PhotoPicker', 'sources')

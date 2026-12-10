@@ -177,11 +177,13 @@ function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void) {
       .finally(() => writePref(KEYS.decorPicking, null))
   }
   const open = async () => {
+    // 웹 브라우저(iPhone Safari 등)는 누름 안에서 바로 연다 — await 뒤로 밀리면 사용자 활성화가 끊겨 Safari 는 아무것도 열지 않는다
+    if (!native.hasPhotoPicker()) return ref.current?.click()
     const list = await native.photoSources().catch((): PhotoSource[] => [])
     setSources(list)
     if (list.length > 1) setAsking(true)
     else if (list.length === 1) pickFrom(list[0], list)
-    // 누른 뒤 1초 안이라 사용자 활성화가 남아 input 도 열린다
+    // 고를 앱이 없는 앱(1.5.0 · Pixel 에 Google 포토도 없을 때) — Android WebView 는 누른 뒤 잠깐 사용자 활성화가 남아 await 뒤에도 input 이 열린다
     else ref.current?.click()
   }
 
