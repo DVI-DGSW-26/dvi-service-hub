@@ -8,10 +8,13 @@
  * 세션(hub_session)은 짧게 끝나고 refresh token 으로 늘린다. 세션이 끝난 페이지 이동은
  * /api/auth/refresh 로 보내 늘린 뒤 돌아온다 — 거절되면 거기서 통합 로그인으로 보낸다.
  * 여기서 직접 갱신하지 않는다. 갱신은 그 경로 하나에서만 한다 (lib/keycloak.ts, docs/operations.md 4절).
+ *
+ * 로그아웃한 사람(hub_session 이 SIGNED_OUT)만 다르다 — 통합 로그인으로 바로 보내지 않고 '로그인이 필요해요' 안내를 보인다.
+ * 버튼을 눌러야 로그인을 시작한다(앱은 그 이동을 가로채 Custom Tab 으로 연다).
  */
 import { next } from '@vercel/edge';
 import { APP_LINK, APP_LOGOUT_STATE, SESSION_COOKIE, readCookie, sessionProblem, verifySession } from './lib/session.js';
-import { redirect } from './lib/oidc.js';
+import { htmlPage, redirect } from './lib/oidc.js';
 import { log, requestId } from './lib/log.js';
 
 export const config = {
@@ -81,6 +84,12 @@ export default async function middleware(req: Request): Promise<Response> {
       status: 401,
       headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
     });
+  }
+
+  // 모양 · 문구는 앱의 로그인 안내(apps/mobile/www/index.html 의 #login)와 같다. 200 이라 앱도 오류 화면 대신 이것을 띄운다(lib/oidc.ts 의 htmlError)
+  if (reason === 'signed_out') {
+    return htmlPage('로그인이 필요해요', '로그인하면 허브가 열려요.',
+      { href: `/api/auth/login?next=${encodeURIComponent(url.pathname + url.search)}`, label: '로그인' });
   }
 
   log('info', 'session.renew', 'user', { path: url.pathname, reason, rid: requestId(req) });

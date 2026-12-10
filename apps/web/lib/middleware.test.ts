@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { beforeEach, mock, test } from 'node:test'
-import { SESSION_COOKIE, signSession } from './session.ts'
+import { SESSION_COOKIE, SIGNED_OUT, signSession } from './session.ts'
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -87,6 +87,23 @@ test('API 요청은 갱신으로 보내지 않고 허브 서버와 같은 모양
   }
   // API 의 401 은 양이 많아 남기지 않는다. 깨진 쿠키만 warn 한 줄
   assert.deepEqual(logs.map((l) => l.event), ['session.invalid'])
+})
+
+test('로그아웃한 사람의 페이지 이동은 갱신 · 통합 로그인으로 보내지 않고 로그인 안내를 보인다 — 버튼이 로그인을 시작한다', async () => {
+  const res = await middleware(request('/app/?x=1', { cookie: SIGNED_OUT, mode: 'navigate' }))
+  // 200 이어야 앱(Capacitor)이 오류 화면으로 바꾸지 않고, 허브 화면이 아니라(/assets 없음) sw.js 가 받아 두지 않는다
+  assert.equal(res.status, 200)
+  assert.equal(res.headers.get('location'), null)
+  assert.equal(res.headers.get('cache-control'), 'no-store')
+  const html = await res.text()
+  assert.match(html, /로그인이 필요해요/)
+  assert.ok(html.includes('href="/api/auth/login?next=%2Fapp%2F%3Fx%3D1"'))
+  assert.ok(!html.includes('/assets/'))
+  // API 는 다른 401 과 같고 이유만 signed_out
+  const api = await middleware(request('/api/hub/notices', { cookie: SIGNED_OUT, mode: 'cors' }))
+  assert.equal(api.status, 401)
+  assert.equal(((await api.json()) as { reason: string }).reason, 'signed_out')
+  assert.deepEqual(logs, [])
 })
 
 test('살아 있는 세션은 그대로 통과시킨다', async () => {

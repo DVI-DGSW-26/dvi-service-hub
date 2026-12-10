@@ -97,3 +97,23 @@ verifier 를 함께 내야 열리게 했다(PKCE 와 같은 방식).
 - App Link 가 앱을 열지 못하면 `api/auth/return.ts` 가 '로그아웃했어요' 와 '앱으로 돌아가기' 버튼을 보인다. 닫아도 앱은 이미 로그인 안내 화면이다.
 - 웹 브라우저의 로그아웃은 그대로다. 웹은 state 를 붙이지 않는다.
 - `allowNavigation` 의 `api.dvi-ind.com` 은 이번에는 남긴다. 로그인 · 로그아웃 · 계정 콘솔은 AppLogin 이 먼저 가로채 쓰이지 않지만, 지우는 것은 다른 이동을 따로 확인한 뒤에 한다.
+
+## 고침 3 (2026-12-10): 로그아웃은 서버에서 끝내고, 앱은 Custom Tab 을 열지 않는다
+
+고침 2 뒤에도 앱에서 로그아웃하면 Custom Tab(Chrome)이 떠서, 사용자에게는 앱이 웹 페이지로 나가는 것으로 보였다.
+App Link 가 앱을 열지 못하면(확인 전 · 디버그 서명) 그 Custom Tab 에 '로그아웃했어요' 화면까지 남았다.
+웹 브라우저에서는 로그아웃해 돌아온 `/` 를 `public/sw.js` 가 받아 둔 화면으로 내줘, 로그인 없이 메인 화면이 그려졌다.
+
+- 통합 로그인 세션은 서버가 끝낸다. `/api/auth/logout` 은 `/api/auth/refresh?logout=1` 로 넘기고(refresh token 쿠키 `hub_rt` 는 그 경로에만 실린다),
+  거기서 Keycloak 로그아웃 주소에 refresh token 을 POST 한다(브라우저 없이 부르는 로그아웃, `lib/keycloak.ts` 의 `endSession`).
+  그 세션에 묶인 모든 곳이 같이 끝나, Chrome 에 남은 Keycloak 쿠키도 다음 로그인에서 다시 쓰이지 않는다. 고침 2 가 막으려던 일(다음 사람이 앞사람으로 로그인)은 그대로 막힌다.
+- 브라우저(앱의 WebView)는 Keycloak 으로 가지 않고 허브 `/` 로 돌아온다. 그래서 앱의 end_session 가로채기(AppLogin)는 더 불리지 않는다.
+  앱은 WebView 안에서 허브가 보이는 '로그인이 필요해요' 안내에 머물고, 로그인 버튼을 누를 때 처음으로 Custom Tab 을 연다. 앱(네이티브)은 고치지 않았다.
+- 허브 쿠키는 지우고 `hub_session` 자리에 로그아웃 표시(`out`, 1년)를 남긴다. middleware 는 이 표시가 있으면 세션 갱신 · 통합 로그인으로 보내지 않고
+  안내를 보인다. 세션(10분)이 끝났을 뿐인 사람은 표시가 없어 전처럼 조용히 갱신된다. 어느 로그인이든 `hub_session` 을 새로 심어 표시는 저절로 사라진다.
+- `public/sw.js` 는 `/api/auth/logout` 이동에서 받아 둔 index.html 을 버린다. 로그아웃한 뒤에는 받아 둔 화면이 없어 늘 서버(안내)로 간다.
+- Keycloak 에 닿지 못하거나 받지 않아도 허브에서는 로그아웃한다(로그 `logout` 의 `sso`). 이때 통합 로그인 세션은 남는다.
+  화면의 갱신과 같은 순간에 누르면 막 바뀐 refresh token 이라 Keycloak 이 받지 않을 수 있다(`sso: rejected`). 잦으면 id_token_hint 로 브라우저 로그아웃을 더한다.
+
+남은 정리: `state=app-logout`(middleware · `lib/session.ts` 의 `APP_LOGOUT_STATE` · `api/auth/return.ts` 의 `logout=1`)과 AppLogin 의 end_session 가로채기,
+전체 로그아웃의 id_token_hint 로만 쓰던 `hub_idt` 쿠키는 이제 쓰이지 않는다. 다음 앱 릴리스 때 같이 지운다.

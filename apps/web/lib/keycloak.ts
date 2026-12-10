@@ -14,7 +14,7 @@
  * 화면은 탭끼리 줄을 세워 부른다 (src/shared/api/session.ts). middleware 가 보내는 페이지 이동은 그 줄 밖이라 겹칠 수 있다 —
  * 그래서 거절된 갱신은 쿠키를 지우지 않고 통합 로그인으로만 보낸다(이긴 쪽 새 쿠키를 지우지 않게). SSO 가 살아 있으면 화면 없이 돌아온다.
  */
-import { ACCESS_COOKIE, IDTOKEN_COOKIE, REFRESH_COOKIE, SESSION_COOKIE, SESSION_SECONDS, buildAccessCookie, buildCookie,
+import { ACCESS_COOKIE, IDTOKEN_COOKIE, REFRESH_COOKIE, SESSION_COOKIE, SESSION_SECONDS, SIGNED_OUT, buildAccessCookie, buildCookie,
   signSession, type Session } from './session.js';
 import { decodeJwt, htmlError, type JwtClaims, type OidcMetadata } from './oidc.js';
 import { clip, errorCode, log } from './log.js';
@@ -110,9 +110,42 @@ export async function sessionCookies(
 export const tooLarge = () =>
   htmlError('로그인하지 못했어요', '계정에 권한이 너무 많아 로그인 정보를 저장하지 못했어요.\n관리자에게 알려 주세요.', 500, { who: 'user', code: 'cookie' });
 
-/** 로그인 쿠키를 모두 지운다 — 로그아웃 */
-export const clearSessionCookies = () =>
-  [SESSION_COOKIE, REFRESH_COOKIE, IDTOKEN_COOKIE, ACCESS_COOKIE].map((name) => buildCookie(name, '', 0));
+/** 로그아웃 표시(hub_session 의 SIGNED_OUT)가 남는 시간 — 그 뒤에는 처음 온 사람처럼 통합 로그인으로 바로 간다 */
+const SIGNED_OUT_SECONDS = 365 * 24 * 3600;
+
+/** 로그아웃 — 로그인 쿠키를 모두 지우고, hub_session 자리에는 로그아웃 표시를 남긴다(middleware 가 로그인 안내를 보인다) */
+export const signedOutCookies = () => [
+  buildCookie(SESSION_COOKIE, SIGNED_OUT, SIGNED_OUT_SECONDS),
+  ...[REFRESH_COOKIE, IDTOKEN_COOKIE, ACCESS_COOKIE].map((name) => buildCookie(name, '', 0)),
+];
+
+/**
+ * 통합 로그인 세션을 서버에서 끝낸다 — Keycloak 로그아웃 주소에 refresh token 을 POST 한다(브라우저를 보내지 않는 로그아웃).
+ * 그 세션에 묶인 모든 곳(앱의 Custom Tab · 다른 사내 서비스)이 같이 끝난다. 브라우저를 Keycloak 으로 보내지 않아
+ * 앱이 Custom Tab 을 열지 않고 WebView 안에서 로그인 안내로 바로 온다.
+ *   ended        끝냈다
+ *   rejected     Keycloak 이 받지 않았다 — 이미 끝난 세션 · 막 바뀐 refresh token
+ *   unreachable  Keycloak 에 닿지 못했다
+ */
+export async function endSession(
+  meta: OidcMetadata,
+  refreshToken: string,
+  client: { id: string; secret?: string },
+): Promise<'ended' | 'rejected' | 'unreachable'> {
+  const form = new URLSearchParams({ client_id: client.id, refresh_token: refreshToken });
+  if (client.secret) form.set('client_secret', client.secret);
+  try {
+    const res = await fetch(meta.end_session_endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: form,
+    });
+    if (res.ok) return 'ended';
+    return res.status >= 500 ? 'unreachable' : 'rejected';
+  } catch {
+    return 'unreachable';
+  }
+}
 
 /**
  * refresh token 으로 새 토큰을 받는다.

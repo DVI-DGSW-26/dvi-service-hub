@@ -20,6 +20,8 @@ interface Server {
   broken?: string
   /** 허브 대신 다른 HTML 이 200 으로 온다(통신망 안내 화면 등) */
   captive?: boolean
+  /** 로그아웃했다 — 페이지 이동은 middleware 의 로그인 안내(200, 허브 화면이 아니다)를 받는다 */
+  signedOut?: boolean
 }
 
 const files = (d: string) => [`/assets/index-${d}.js`, `/assets/vendor-${d}.js`, `/assets/styles-${d}.css`]
@@ -59,6 +61,7 @@ function fakeCaches() {
         store.set(key(k), { body: await res.text(), status: res.status, headers: [...res.headers] })
       },
       keys: () => Promise.resolve([...store.keys()].map((path) => ({ url: ORIGIN + path }))),
+      delete: (k: string | { url: string }) => Promise.resolve(store.delete(key(k))),
     }
   }
   return {
@@ -84,6 +87,14 @@ function fakeFetch(server: Server) {
     if (!server.online) return Promise.reject(new TypeError('Failed to fetch'))
     const path = new URL(typeof input === 'string' ? input : input.url, ORIGIN).pathname
     const navigate = typeof input !== 'string' && input.mode === 'navigate'
+    // 로그아웃 — 서버가 쿠키를 로그아웃 표시로 바꾸고 302(갱신 경로를 거쳐 / 로)
+    if (path === '/api/auth/logout') {
+      Object.assign(server, { session: false, signedOut: true })
+      return Promise.resolve(typed(new Response(null, { status: 200 }), 'opaqueredirect'))
+    }
+    if (path === '/' && server.signedOut && navigate) {
+      return Promise.resolve(typed(new Response('<html>로그인이 필요해요</html>', { headers: { 'content-type': 'text/html; charset=utf-8' } }), 'basic'))
+    }
     if (path === '/') {
       // 세션이 없으면 페이지 이동은 302(갱신으로), fetch 는 401
       if (!server.session && navigate) return Promise.resolve(typed(new Response(null, { status: 200 }), 'opaqueredirect'))
@@ -289,4 +300,30 @@ test('허브 로고는 서버 것을 쓰고 받아 두어, 오프라인으로 �
   const res = await sw.request('/favicon.svg')
   assert.ok(res?.ok)
   assert.equal(await res.text(), 'file /favicon.svg')
+})
+
+test('로그아웃하면 받아 둔 화면을 버려, 돌아온 / 와 다음 실행은 허브 화면 대신 서버의 로그인 안내를 받는다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  assert.equal((await sw.open()).shown, true)
+  assert.equal((await sw.request('/api/auth/logout', 'navigate'))?.type, 'opaqueredirect') // 서버로 보냈다
+  for (let i = 0; i < 2; i++) {
+    const res = await sw.request('/', 'navigate')
+    assert.equal(await res?.text(), '<html>로그인이 필요해요</html>')
+  }
+  // 파일은 남는다. 다시 로그인하면 index.html 을 받아 두어, 세션이 끝난 채 열어도 받아 둔 화면이 뜬다
+  assert.ok(await sw.caches.match(files('a')[0]))
+  Object.assign(server, { session: true, signedOut: false })
+  assert.equal((await sw.open()).shown, true)
+  server.session = false
+  assert.deepEqual(await sw.open(), { shown: true, why: '', deploy: 'a' })
+})
+
+test('로그아웃 중 서버에 닿지 못하면 브라우저 오류 화면 대신 안내를 주고, 받아 둔 화면은 그래도 버린다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  await sw.open()
+  server.online = false
+  assert.equal((await sw.request('/api/auth/logout', 'navigate'))?.status, 503)
+  assert.equal(await sw.caches.match('/', { cacheName: 'shell-v2' }), undefined)
 })

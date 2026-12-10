@@ -1,0 +1,117 @@
+// api/auth/logout.ts · refresh.ts 의 로그아웃 — 통합 로그인 세션은 서버에서 끝내고, 브라우저(앱의 WebView)는 Keycloak 으로 가지 않는다. pnpm test
+//
+// Edge 코드는 './session.js' 처럼 .js 로 .ts 를 가져온다 — middleware.test.ts 와 같이 불러오기 전에 .ts 로 돌린다
+
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+import { beforeEach, mock, test } from 'node:test'
+import { ACCESS_COOKIE, IDTOKEN_COOKIE, REFRESH_COOKIE, SESSION_COOKIE, SIGNED_OUT } from './session.ts'
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith('.') && specifier.endsWith('.js')) {
+      try {
+        return nextResolve(`${specifier.slice(0, -3)}.ts`, context)
+      } catch {
+        // .ts 가 없다 — 원래 경로로
+      }
+    }
+    return nextResolve(specifier, context)
+  },
+})
+
+const HUB = 'https://service-hub.dvi-ind.com'
+const ISSUER = 'https://sso.example.com/realms/dvi'
+process.env.SESSION_SECRET = 'test-secret'
+process.env.OIDC_ISSUER = ISSUER
+process.env.OIDC_CLIENT_ID = 'hub'
+process.env.OIDC_CLIENT_SECRET = 'client-secret'
+
+/** Keycloak 흉내 — 로그아웃 주소가 받은 요청을 모으고, 답(상태 또는 닿지 못함)을 정한다 */
+let keycloak: number | 'down' = 204
+const ended: URLSearchParams[] = []
+mock.method(globalThis, 'fetch', (input: string, init?: RequestInit) => {
+  if (input === `${ISSUER}/.well-known/openid-configuration`) {
+    return Promise.resolve(Response.json({ issuer: ISSUER, authorization_endpoint: `${ISSUER}/auth`, token_endpoint: `${ISSUER}/token`, end_session_endpoint: `${ISSUER}/logout` }))
+  }
+  if (input === `${ISSUER}/token`) return Promise.resolve(Response.json({ error: 'invalid_grant' }, { status: 400 }))
+  assert.equal(input, `${ISSUER}/logout`)
+  assert.equal(init?.method, 'POST')
+  ended.push(new URLSearchParams(init.body as URLSearchParams))
+  if (keycloak === 'down') return Promise.reject(new TypeError('fetch failed'))
+  return Promise.resolve(new Response(null, { status: keycloak }))
+})
+const logs: { event: string; sso?: string }[] = []
+for (const level of ['info', 'warn', 'error'] as const) {
+  mock.method(console, level, (line: string) => logs.push(JSON.parse(line) as { event: string; sso?: string }))
+}
+
+beforeEach(() => {
+  keycloak = 204
+  ended.length = 0
+  logs.length = 0
+})
+
+const { default: logout } = await import('../api/auth/logout.ts')
+const { default: refresh } = await import('../api/auth/refresh.ts')
+
+/** 로그아웃 버튼이 보내는 이동을 서버가 주는 대로 따라간다. 쿠키는 그 경로에 실리는 것만 싣는다(hub_rt 는 /api/auth/refresh 에만) */
+async function signOut(refreshToken?: string) {
+  const first = logout(new Request(`${HUB}/api/auth/logout`))
+  assert.equal(first.status, 302)
+  const to = first.headers.get('location')!
+  assert.equal(to, `${HUB}/api/auth/refresh?logout=1`)
+  const headers = new Headers({ 'sec-fetch-mode': 'navigate' })
+  if (refreshToken) headers.set('cookie', `${REFRESH_COOKIE}=${refreshToken}`)
+  return refresh(new Request(to, { headers }))
+}
+
+/** Set-Cookie 를 이름 → { 값, Max-Age } 로 */
+function cookiesOf(res: Response) {
+  return Object.fromEntries(res.headers.getSetCookie().map((c) => {
+    const [pair] = c.split(';')
+    const i = pair.indexOf('=')
+    return [pair.slice(0, i), { value: decodeURIComponent(pair.slice(i + 1)), maxAge: Number(/Max-Age=(\d+)/.exec(c)?.[1]) }]
+  }))
+}
+
+test('통합 로그인 세션은 refresh token 으로 서버에서 끝내고, 브라우저는 Keycloak 이 아니라 허브 / 로 돌아온다', async () => {
+  const res = await signOut('rt-1')
+  assert.equal(res.status, 302)
+  assert.equal(res.headers.get('location'), `${HUB}/`)
+  assert.equal(ended.length, 1)
+  assert.equal(ended[0].get('refresh_token'), 'rt-1')
+  assert.equal(ended[0].get('client_id'), 'hub')
+  assert.equal(ended[0].get('client_secret'), 'client-secret')
+  assert.deepEqual(logs.map((l) => [l.event, l.sso]), [['logout', 'ended']])
+})
+
+test('허브 쿠키는 모두 지우고 hub_session 자리에 로그아웃 표시를 남긴다 — middleware 가 로그인 안내를 보인다', async () => {
+  const c = cookiesOf(await signOut('rt-1'))
+  assert.equal(c[SESSION_COOKIE].value, SIGNED_OUT)
+  assert.ok(c[SESSION_COOKIE].maxAge > 30 * 24 * 3600)
+  for (const name of [REFRESH_COOKIE, IDTOKEN_COOKIE, ACCESS_COOKIE]) assert.equal(c[name].maxAge, 0, name)
+})
+
+test('Keycloak 이 받지 않거나 닿지 않아도 허브에서는 로그아웃한다. refresh token 이 없으면 Keycloak 을 부르지 않는다', async () => {
+  for (const [answer, sso] of [[400, 'rejected'], [503, 'unreachable'], ['down', 'unreachable']] as const) {
+    keycloak = answer
+    logs.length = 0
+    const res = await signOut('rt-1')
+    assert.equal(res.headers.get('location'), `${HUB}/`)
+    assert.equal(cookiesOf(res)[SESSION_COOKIE].value, SIGNED_OUT)
+    assert.deepEqual(logs.map((l) => [l.event, l.sso]), [['logout', sso]])
+  }
+  ended.length = 0
+  logs.length = 0
+  const res = await signOut()
+  assert.equal(cookiesOf(res)[SESSION_COOKIE].value, SIGNED_OUT)
+  assert.equal(ended.length, 0)
+  assert.deepEqual(logs.map((l) => [l.event, l.sso]), [['logout', 'none']])
+})
+
+test('logout=1 이 없는 갱신은 그대로 — 거절돼도 로그아웃 표시를 남기지 않고 통합 로그인으로', async () => {
+  const res = await refresh(new Request(`${HUB}/api/auth/refresh?next=/`, { headers: { cookie: `${REFRESH_COOKIE}=rt-1` } }))
+  assert.equal(new URL(res.headers.get('location')!).pathname, '/api/auth/login')
+  assert.equal(res.headers.getSetCookie().length, 0)
+})

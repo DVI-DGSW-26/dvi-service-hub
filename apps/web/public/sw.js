@@ -34,8 +34,9 @@ self.addEventListener('fetch', (e) => {
   const req = e.request
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== location.origin) return
-  // /api/auth(로그인 · 로그아웃) 같은 이동은 그대로 서버로
+  // /api/auth(로그인 · 로그아웃) 같은 이동은 그대로 서버로. 로그아웃만 받아 둔 화면을 먼저 버린다
   if (req.mode === 'navigate' && url.pathname === '/') e.respondWith(page(e))
+  else if (req.mode === 'navigate' && url.pathname === '/api/auth/logout') e.respondWith(signOut(req))
   else if (url.pathname.startsWith('/assets/')) e.respondWith(asset(req))
   else if (url.pathname === LOGO) e.respondWith(logo(req))
 })
@@ -107,6 +108,17 @@ async function page(e) {
   const copy = res.clone()
   e.waitUntil(serial(() => store(copy)).catch(() => undefined))
   return res
+}
+
+/**
+ * 로그아웃 — 받아 둔 index.html 을 버리고 서버로 보낸다. 남기면 로그아웃 뒤 돌아온 / 에 로그인 없이 허브 화면을 내주고,
+ * 다음에 열 때도 그렇다. 버리면 / 는 서버로 가서 middleware 의 '로그인이 필요해요' 안내가 뜬다.
+ * 로그인하면 서버가 주는 index.html 을 다시 받아 둔다(store). 파일(/assets)은 남겨 다시 받지 않는다.
+ * 받아 두는 중인 일(page 의 store)이 버린 뒤에 다시 넣지 않게 같은 줄에 세운다
+ */
+async function signOut(req) {
+  await serial(() => caches.open(SHELL).then((cache) => cache.delete('/'))).catch(() => undefined)
+  return fetch(req).catch(() => failed(req))
 }
 
 /**
