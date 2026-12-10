@@ -27,8 +27,8 @@
   --color-accent-fill: oklch(0.53 var(--accent-c) var(--accent-h));
   --color-accent-soft: oklch(0.58 var(--accent-c) var(--accent-h) / 0.12);
 
-  /* 상태색 글자는 자기 연한 바탕(배지) 위에서 4.5:1 */
-  --color-ok: oklch(0.49 0.14 155);
+  /* 상태색 글자는 자기 연한 바탕(배지) 위에서 4.5:1. 초록은 홈 밖의 어두운 배경 그림이 반투명 카드 · 배지 바탕으로 비치면 0.49 로는 4.14 까지 떨어져 조금 더 진하게 둔다 */
+  --color-ok: oklch(0.45 0.14 155);
   --color-ok-soft: oklch(0.6 0.14 155 / 0.14);
   /*
    * 일정 '진행 중' — 글자 / 연한 바탕 / 흰 글자를 얹는 채움. 강조색을 따르지 않는 고정 초록이지만,
@@ -38,7 +38,8 @@
   --color-live: oklch(0.49 0.14 155);
   --color-live-soft: oklch(0.6 0.14 155 / 0.14);
   --color-live-fill: oklch(0.52 0.14 155);
-  --color-warn: oklch(0.52 0.13 65);
+  /* 주황 배지(개별 로그인)도 같은 까닭으로 0.52 에서 4.41 까지 떨어져 조금 더 진하게 */
+  --color-warn: oklch(0.49 0.13 65);
   --color-warn-soft: oklch(0.75 0.14 75 / 0.18);
   --color-danger: oklch(0.53 0.21 25);
   --color-danger-soft: oklch(0.62 0.2 25 / 0.14);
