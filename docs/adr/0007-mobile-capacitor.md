@@ -84,6 +84,7 @@
 | `POST /api/auth/app` | 앱이 받은 티켓을 WebView 로 낸다 | 본문 `ticket=…&verifier=…`(form). 허브가 쿠키를 심고 원래 페이지로 보낸다. 티켓은 60초 | `AppLogin.handleOnNewIntent` · `api/auth/app.ts` |
 | 통합 로그아웃(end_session) | 앱이 가로채 Custom Tab 에서 마친다 | 앱이 `state=app-logout` 을 붙이고, 돌아온 허브(middleware)가 `/api/auth/return?logout=1` 로 앱에 돌려보낸다 | `AppLogin` 의 `LOGOUT_STATE` · `lib/session.ts` 의 `APP_LOGOUT_STATE` |
 | `intent://` 링크 | 빠른 바로가기의 플로우 · Gmail 앱 열기 | 앱이 Chrome 처럼 연다. 앱이 없으면 `browser_fallback_url`(https 만)로 | `IntentLinks.java` |
+| 다른 서비스의 https 링크 | 업무시스템 카드 · 줄 · 타일 등 허브 · 통합 로그인 밖 주소 | 그 주소를 맡은 앱(App Link 로 확인된 앱 · 설치된 PWA 의 WebAPK)이 있으면 그 앱으로(`FLAG_ACTIVITY_REQUIRE_NON_BROWSER`, Android 11 부터), 없으면 Custom Tab 으로. 웹은 아무것도 하지 않는다(2026-12-10) | `IntentLinks.openInApp` · `AppLogin.shouldOverrideLoad` |
 
 서명 키를 바꾸면 `assetlinks.json` 의 지문도 같이 바꿔야 App Link 가 산다. 지문을 뽑는 법은 ADR 0008 에 있다.
 

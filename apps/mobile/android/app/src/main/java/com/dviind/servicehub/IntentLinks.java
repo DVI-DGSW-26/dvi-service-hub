@@ -1,8 +1,10 @@
 package com.dviind.servicehub;
 
+import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.net.URISyntaxException;
@@ -40,6 +42,25 @@ public class IntentLinks extends Plugin {
         String fallback = intent.getStringExtra("browser_fallback_url");
         if (fallback != null && fallback.startsWith("https://")) open(AppLogin.tab(Uri.parse(fallback)));
         return true;
+    }
+
+    /**
+     * 웹 주소를 그 주소를 맡은 앱(App Links 로 확인된 앱 · 설치된 PWA 의 WebAPK)으로 연다. 맡은 앱이 없으면(브라우저만 받으면) false —
+     * 부르는 쪽(AppLogin)이 지금처럼 Custom Tab 으로 연다. 서비스마다 패키지를 적지 않아도 Android 가 고른다.
+     * shortcut: Android 10 이하는 FLAG_ACTIVITY_REQUIRE_NON_BROWSER 가 없어 늘 false(Custom Tab), 그 버전 사용자가 생기면 queryIntentActivities 로 가린다
+     */
+    static boolean openInApp(Activity activity, Uri url) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false;
+        Intent intent = new Intent(Intent.ACTION_VIEW, url)
+                .addCategory(Intent.CATEGORY_BROWSABLE)
+                .addFlags(Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER | Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            activity.startActivity(intent);
+            return true;
+        } catch (RuntimeException e) {
+            // 맡은 앱이 없다(ActivityNotFoundException) · 그 앱이 막혔다(SecurityException) — Custom Tab 으로 넘긴다
+            return false;
+        }
     }
 
     /** 받을 화면이 없으면 false. 그 밖의 실패는 열린 것으로 친다(다음 수단으로 넘기지 않고 버린다) */
