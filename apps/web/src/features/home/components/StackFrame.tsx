@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { useMedia } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
 import type { StackSize } from '@/shared/widget'
 import { STACK_CELLS, stepSize, stretch } from '../lib/stackLayout'
@@ -34,6 +36,8 @@ interface StackFrameProps {
   onPreview: (size: StackSize, side: Side) => void
   /** 놓았다(키보드면 한 단계) — 칸 수로 정한 크기와 끈 변. 판이 그 크기로 칸을 다시 놓는다 */
   onResize: (size: StackSize, side: Side) => void
+  /** 판 배치(위젯 순서 · 저장한 크기) — 바뀌면 손잡이를 다시 잰다 */
+  arrangement: string
 }
 
 /**
@@ -41,7 +45,7 @@ interface StackFrameProps {
  * 끄는 동안은 반 칸을 넘을 때마다 판이 위젯을 그 크기의 칸으로 다시 놓는다(onPreview) — 칸 사이 크기로는 그리지 않고,
  * 이웃도 그때 같이 밀려 내려가거나 올라와 빈칸을 채운다(One UI · iOS 홈 화면처럼). 저장은 놓을 때만
  */
-export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: StackFrameProps) {
+export function StackFrame({ name, sizes, current, cell, onPreview, onResize, arrangement }: StackFrameProps) {
   const { t, f } = useI18n()
   // from 은 끄기 시작할 때의 크기 — 칸 수는 늘 여기서 센다(current 는 끄는 동안 바뀐다)
   const resizing = useRef<{ x: number; y: number; from: StackSize; to: StackSize; node: HTMLElement } | null>(null)
@@ -64,15 +68,14 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
   const heights = new Set(sizes.map((s) => STACK_CELLS[s][1]))
   const all: Side[] = [...(heights.size > 1 ? (['t', 'b'] as const) : []), ...(widths.size > 1 ? (['r'] as const) : [])]
   // 지금 크기 · 자리에서 어느 쪽으로도 바꿀 수 없는 손잡이는 숨긴다 — 누를 수 있는데 늘 저항만 보이면 '왜 안 되지?'다.
-  // 고를 때 재고, 크기를 바꾼 뒤(손을 놓거나 키보드 한 단계) 다시 잰다. 끄는 동안은 재지 않는다(잡은 손잡이가 사라지지 않게)
   const [sides, setSides] = useState(all)
   const handles = useRef<Partial<Record<Side, HTMLButtonElement | null>>>({})
   // 초점이 있던 손잡이가 숨으면(키보드 한 단계 뒤 등) 그린 뒤 초점을 옮길 손잡이
   const lost = useRef<Side | null>(null)
-  const measure = (size: StackSize) => {
+  const measure = () => {
     const node = frame.current?.closest<HTMLElement>('[data-type]')
-    if (!node) return
-    const next = all.filter((side) => resizable(node, sizes, size, side))
+    if (!node || resizing.current) return
+    const next = all.filter((side) => resizable(node, sizes, current, side))
     lost.current = sides.find((side) => handles.current[side] === document.activeElement && !next.includes(side)) ?? null
     setSides(next)
   }
@@ -84,14 +87,16 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
     const to = PEERS[gone].find((side) => sides.includes(side))
     ;(to ? handles.current[to] : frame.current?.closest<HTMLElement>('[data-type]'))?.focus()
   }, [sides])
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 고를 때 한 번. 그 뒤로는 크기를 바꾼 쪽(end · 키보드)이 다시 잰다
-  useLayoutEffect(() => measure(current), [])
+  // 고를 때, 그리고 판 배치가 바뀌면(크기를 바꿈 · 위젯이 들고 남 · 화면을 돌림) 다시 잰다. 끄는 동안은 재지 않는다(잡은 손잡이가 사라지지 않게).
+  // 판이 다 놓인 뒤에 잰다 — 이 렌더는 판이 크기를 바꾸는 중(StackBoard 의 reflow)이라 붙든 빈 자리 · 문서 높이가 남아 있다. 이 일이 끝나면 그리기 전에 잰다
+  const portrait = useMedia('(orientation: portrait)')
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- measure 는 그 렌더의 크기로 잰다
+  useLayoutEffect(() => queueMicrotask(() => flushSync(measure)), [arrangement, portrait])
   const end = (side: Side, to: StackSize) => {
     band(side, 0, true)
     delete resizing.current?.node.dataset.resizing
     resizing.current = null
     onResize(to, side)
-    measure(to)
   }
   return (
     // 테두리 층은 누름을 받지 않는다(손잡이만) — 위젯을 덮어 그 위젯의 빼기 버튼이 눌리지 않았다. 위젯 안을 누르면 판이 받는다(고르기 끄기 · 길게 눌러 옮기기)
@@ -148,7 +153,6 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
             const next = fit(node, side, [d, 2 * d, 3 * d].map((n) => stepSize(sizes, current, side, n)).filter((s) => s !== current))
             if (!next) return
             onResize(next, side)
-            measure(next)
           }}
           className={`pointer-events-auto absolute grid size-11 touch-none place-items-center ${HANDLE[side]}`}
         >

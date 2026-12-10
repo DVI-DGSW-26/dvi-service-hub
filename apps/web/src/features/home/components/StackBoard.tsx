@@ -57,6 +57,7 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
   const ids = preview ?? layout.items.map((c) => c.i)
   const items = ids.map((i) => layout.items.find((c) => c.i === i)).filter((c): c is Item => c !== undefined && byType.has(c.i))
   const sizeOf = (i: string) => stackSizeOf(byType.get(i)?.stack ?? ['m'], layout.sizes[i])
+  const arrangement = items.map((c) => `${c.i}:${sizeOf(c.i)}`).join()
 
   const el = (i: string) => boardRef.current?.querySelector<HTMLElement>(`:scope > [data-type="${i}"]`)
   const children = () => [...(boardRef.current?.querySelectorAll<HTMLElement>(':scope > [data-type]') ?? [])]
@@ -380,7 +381,7 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
           const def = byType.get(c.i)
           if (!def) return null
           const stack = look?.i === c.i ? look.size : sizeOf(c.i)
-          return renderWidget(c, index, items, { stack, overlay: picked === c.i ? <StackFrame name={text(def.title, t)} sizes={def.stack ?? ['m']} current={stack} cell={cell} onPreview={(size, side) => reflow(c.i, side, () => setLook({ i: c.i, size }))} onResize={(next, side) => resize(c.i, next, side)} /> : undefined })
+          return renderWidget(c, index, items, { stack, overlay: picked === c.i ? <StackFrame name={text(def.title, t)} sizes={def.stack ?? ['m']} current={stack} cell={cell} onPreview={(size, side) => reflow(c.i, side, () => setLook({ i: c.i, size }))} onResize={(next, side) => resize(c.i, next, side)} arrangement={arrangement} /> : undefined })
         })}
         {/* 옮기는 중 놓일 칸 — follow 가 자리 · 크기를 맞춘다 */}
         {preview && <div ref={slotRef} aria-hidden="true" className="stack-slot" />}
