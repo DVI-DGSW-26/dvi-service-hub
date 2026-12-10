@@ -125,7 +125,7 @@ export const signedOutCookies = () => [
  * 앱이 Custom Tab 을 열지 않고 WebView 안에서 로그인 안내로 바로 온다.
  *   ended        끝냈다
  *   rejected     Keycloak 이 받지 않았다 — 이미 끝난 세션 · 막 바뀐 refresh token
- *   unreachable  Keycloak 에 닿지 못했다
+ *   unreachable  Keycloak 에 닿지 못했다 · 3초 안에 답하지 않았다(그동안 로그아웃 이동이 멈춰 있다 — 기다리면 Edge 함수 제한 시간에 걸려 로그아웃 자체가 안 된다)
  */
 export async function endSession(
   meta: OidcMetadata,
@@ -139,6 +139,7 @@ export async function endSession(
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: form,
+      signal: AbortSignal.timeout(3000),
     });
     if (res.ok) return 'ended';
     return res.status >= 500 ? 'unreachable' : 'rejected';

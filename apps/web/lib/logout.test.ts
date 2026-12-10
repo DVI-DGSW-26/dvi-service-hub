@@ -28,7 +28,7 @@ process.env.OIDC_CLIENT_ID = 'hub'
 process.env.OIDC_CLIENT_SECRET = 'client-secret'
 
 /** Keycloak 흉내 — 로그아웃 주소가 받은 요청을 모으고, 답(상태 또는 닿지 못함)을 정한다 */
-let keycloak: number | 'down' = 204
+let keycloak: number | 'down' | 'hang' = 204
 const ended: URLSearchParams[] = []
 mock.method(globalThis, 'fetch', (input: string, init?: RequestInit) => {
   if (input === `${ISSUER}/.well-known/openid-configuration`) {
@@ -39,6 +39,8 @@ mock.method(globalThis, 'fetch', (input: string, init?: RequestInit) => {
   assert.equal(init?.method, 'POST')
   ended.push(new URLSearchParams(init.body as URLSearchParams))
   if (keycloak === 'down') return Promise.reject(new TypeError('fetch failed'))
+  // 답하지 않는다 — 시간 제한(signal)이 끊을 때만 끝난다
+  if (keycloak === 'hang') return new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(init.signal?.reason as Error)))
   return Promise.resolve(new Response(null, { status: keycloak }))
 })
 const logs: { event: string; sso?: string }[] = []
@@ -94,8 +96,8 @@ test('허브 쿠키는 모두 지우고 hub_session 자리에 로그아웃 표�
   for (const name of [REFRESH_COOKIE, IDTOKEN_COOKIE, ACCESS_COOKIE]) assert.equal(c[name].maxAge, 0, name)
 })
 
-test('Keycloak 이 받지 않거나 닿지 않아도 허브에서는 로그아웃한다. refresh token 이 없으면 Keycloak 을 부르지 않는다', async () => {
-  for (const [answer, sso] of [[400, 'rejected'], [503, 'unreachable'], ['down', 'unreachable']] as const) {
+test('Keycloak 이 받지 않거나 닿지 않거나 3초 안에 답하지 않아도 허브에서는 로그아웃한다. refresh token 이 없으면 Keycloak 을 부르지 않는다', async () => {
+  for (const [answer, sso] of [[400, 'rejected'], [503, 'unreachable'], ['down', 'unreachable'], ['hang', 'unreachable']] as const) {
     keycloak = answer
     logs.length = 0
     const res = await signOut('rt-1')
