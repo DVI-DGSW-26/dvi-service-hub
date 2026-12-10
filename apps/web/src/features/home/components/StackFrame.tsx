@@ -20,8 +20,6 @@ const HANDLE = {
 }
 export type Side = keyof typeof HANDLE
 const SIDE_PROP = { r: 'right', t: 'top', b: 'bottom' } as const
-/** 숨은 손잡이에 있던 초점을 옮길 차례 — 같은 축 먼저 */
-const PEERS: Record<Side, Side[]> = { t: ['b', 'r'], b: ['t', 'r'], r: ['b', 't'] }
 
 interface StackFrameProps {
   /** 위젯 이름 — 손잡이의 읽는 이름 */
@@ -70,22 +68,20 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
   // 지금 크기 · 자리에서 어느 쪽으로도 바꿀 수 없는 손잡이는 숨긴다 — 누를 수 있는데 늘 저항만 보이면 '왜 안 되지?'다.
   const [sides, setSides] = useState(all)
   const handles = useRef<Partial<Record<Side, HTMLButtonElement | null>>>({})
-  // 초점이 있던 손잡이가 숨으면(키보드 한 단계 뒤 등) 그린 뒤 초점을 옮길 손잡이
-  const lost = useRef<Side | null>(null)
+  // 초점이 있던 손잡이가 숨는지 — 숨으면 그린 뒤 초점을 옮긴다
+  const lost = useRef(false)
   const measure = () => {
     const node = frame.current?.closest<HTMLElement>('[data-type]')
     if (!node || resizing.current) return
     const next = all.filter((side) => resizable(node, sizes, current, side))
-    lost.current = sides.find((side) => handles.current[side] === document.activeElement && !next.includes(side)) ?? null
+    lost.current = sides.some((side) => handles.current[side] === document.activeElement && !next.includes(side))
     setSides(next)
   }
-  // 초점이 사라지지 않게 — 같은 축의 남은 손잡이, 없으면 다른 손잡이, 그것도 없으면 위젯(편집 중 초점을 받는 칸)으로
+  // 초점이 사라지지 않게 — 남은 첫 손잡이(위 · 아래가 오른쪽보다 앞이라 같은 축이 먼저), 없으면 위젯(편집 중 초점을 받는 칸)으로
   useLayoutEffect(() => {
-    const gone = lost.current
-    if (!gone) return
-    lost.current = null
-    const to = PEERS[gone].find((side) => sides.includes(side))
-    ;(to ? handles.current[to] : frame.current?.closest<HTMLElement>('[data-type]'))?.focus()
+    if (!lost.current) return
+    lost.current = false
+    ;(handles.current[sides[0]] ?? frame.current?.closest<HTMLElement>('[data-type]'))?.focus()
   }, [sides])
   // 고를 때, 그리고 판 배치가 바뀌면(크기를 바꿈 · 위젯이 들고 남 · 화면을 돌림) 다시 잰다. 끄는 동안은 재지 않는다(잡은 손잡이가 사라지지 않게).
   // 판이 다 놓인 뒤에 잰다 — 이 렌더는 판이 크기를 바꾸는 중(StackBoard 의 reflow)이라 붙든 빈 자리 · 문서 높이가 남아 있다. 이 일이 끝나면 그리기 전에 잰다
