@@ -26,6 +26,12 @@ const PENDING = ASSETS + 'pending'
 const LEGACY = ['shell', 'assets']
 /** 허브 로고 — 머리말 · 로고 화면(#boot) · 안내가 부른다. 이름에 해시가 없어 /assets 와 따로 받아 둔다 */
 const LOGO = '/favicon.svg'
+/**
+ * 로그아웃 표시 — SHELL 안의 빈 응답. 있으면 / 는 받아 둔 화면 대신 서버(middleware 의 안내)로 간다.
+ * 로그아웃 뒤에도 받아 둔 화면이 남는 틈(지운 뒤 늦게 받아 둔 것)이 있으면 안내 전에 메인 화면이 0.1~0.8초 보였다.
+ * 로그인한 화면이 세션을 받고 알리는 revalidate 가 서버에서 허브 화면을 받으면 지운다. 서비스 워커가 다시 켜져도 남도록 캐시에 둔다
+ */
+const SIGNED_OUT = '/signed-out'
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => e.waitUntil(activate()))
@@ -45,7 +51,13 @@ self.addEventListener('fetch', (e) => {
 // 페이지 이동이 아니라 fetch 라 세션이 없으면 middleware 가 401 을 주고, store 가 받아 두지 않는다
 self.addEventListener('message', (e) => {
   if (e.data !== 'revalidate') return
-  e.waitUntil(serial(() => fetch('/', { headers: { Accept: 'text/html' } }).then(store)).catch(() => undefined))
+  const job = async () => {
+    const res = await fetch('/', { headers: { Accept: 'text/html' } })
+    const live = res.ok
+    await store(res)
+    if (live) await (await caches.open(SHELL)).delete(SIGNED_OUT)
+  }
+  e.waitUntil(serial(job).catch(() => undefined))
 })
 
 // 열린 화면은 다시 열지 않는다 — 쓰던 글이 사라진다. 옛 판으로 떠 있는 화면은 지연 로딩이 서버에 없으면 main.tsx 가 새로 고친다
@@ -90,7 +102,7 @@ async function complete(shell) {
 }
 
 async function page(e) {
-  const shell = await saved()
+  const shell = (await caches.match(SIGNED_OUT, { cacheName: SHELL })) ? null : await saved()
   if (shell && (await complete(shell))) {
     // 지난 판을 먼저 비우고 새 배포를 본다 — 순서가 바뀌면 방금 받아 둔 다음 판을 비운다.
     // 세션이 끝났으면 302(opaqueredirect)가 와서 store 가 받아 두지 않는다
@@ -119,7 +131,12 @@ async function page(e) {
  */
 async function signOut(req) {
   const res = await fetch(req).catch(() => failed(req))
-  await serial(() => caches.open(SHELL).then((cache) => cache.delete('/'))).catch(() => undefined)
+  const forget = async () => {
+    const cache = await caches.open(SHELL)
+    await cache.put(SIGNED_OUT, new Response(''))
+    await cache.delete('/')
+  }
+  await serial(forget).catch(() => undefined)
   // 열려 있던 다른 창(탭)도 바로 안내로 — 두지 않으면 다음 401 까지(길게는 세션 10분) 메인 화면과 데이터가 남는다.
   // 쓰던 글은 사라지지만 로그아웃은 확인 창(LogoutConfirm)을 거쳐 사람이 고른 일이다. 보낸 창도 같이 / 로 가 안내를 받는다
   // shortcut: 서비스 워커가 없는 브라우저(개발 서버 · 지원 안 함)의 다른 탭은 다음 401 에 따라온다, 그런 사용자가 생기면 BroadcastChannel 을 더한다

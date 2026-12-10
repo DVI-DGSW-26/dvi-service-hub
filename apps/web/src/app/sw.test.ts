@@ -323,6 +323,7 @@ test('로그아웃하면 받아 둔 화면을 버려, 돌아온 / 와 다음 실
   assert.ok(await sw.caches.match(files('a')[0]))
   Object.assign(server, { session: true, signedOut: false })
   assert.equal((await sw.open()).shown, true)
+  await sw.message('revalidate') // 로그인한 화면이 세션을 받고 알린다 — 그때부터 받아 둔 화면을 다시 쓴다
   server.session = false
   assert.deepEqual(await sw.open(), { shown: true, why: '', deploy: 'a' })
 })
@@ -374,4 +375,24 @@ test('로그아웃하면 열려 있던 다른 창도 / 로 보내 안내를 받�
   await sw.request('/api/auth/refresh?logout=1', 'navigate')
   assert.deepEqual(sw.windows.map((w) => w.sent), [['/'], ['/']])
   assert.equal(await (await sw.request('/', 'navigate'))?.text(), '<html>로그인이 필요해요</html>')
+})
+
+test('로그아웃을 본 뒤에는 받아 둔 화면이 늦게 다시 들어와도 / 에 내주지 않고, 다시 로그인한 화면이 알린 뒤에야 쓴다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  await sw.open()
+  await sw.request('/api/auth/logout', 'navigate')
+  await sw.request('/api/auth/refresh?logout=1', 'navigate')
+  // 지운 뒤 늦게 받아 둔 메인 화면(로그아웃 전에 받은 응답)이 다시 들어왔다
+  await (await sw.caches.open('shell-v2')).put('/', new Response(htmlOf('a'), { headers: { 'content-type': 'text/html' } }))
+  for (let i = 0; i < 2; i++) assert.equal(await (await sw.request('/', 'navigate'))?.text(), '<html>로그인이 필요해요</html>')
+  // 서비스 워커가 다시 켜져도 그대로
+  const again = await start(server, sw.caches)
+  assert.equal(await (await again.request('/', 'navigate'))?.text(), '<html>로그인이 필요해요</html>')
+  // 다시 로그인 — 처음 / 는 서버에서 받고, 화면이 알린 뒤로는 받아 둔 화면이 바로 뜬다
+  Object.assign(server, { session: true, signedOut: false })
+  assert.equal((await again.open()).shown, true)
+  await again.message('revalidate')
+  server.online = false
+  assert.deepEqual(await again.open(), { shown: true, why: '', deploy: 'a' })
 })
