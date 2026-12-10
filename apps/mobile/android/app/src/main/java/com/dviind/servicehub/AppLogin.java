@@ -69,9 +69,11 @@ public class AppLogin extends Plugin {
             openTab(url, false);
             return true;
         }
-        // 허브 · 통합 로그인(위에서 가로채지 않은 이동은 앱 안에서) · 앱의 오류 화면(localhost) 밖의 웹 주소
+        // 허브 · 통합 로그인(위에서 가로채지 않은 /dauth/ 이동은 앱 안에서) · 앱의 오류 화면(localhost) 밖의 웹 주소.
+        // 같은 api.dvi-ind.com 이라도 /dauth/ 밖(Debrief 같은 사내 서비스)은 다른 서비스와 같이 그 앱 · Custom Tab 으로 — 전에는 호스트째 빼서 허브 안에서 열렸다
         boolean web = "https".equals(url.getScheme()) || "http".equals(url.getScheme());
-        if (web && !HUB_HOST.equals(host) && !appHost().equals(host) && !"api.dvi-ind.com".equals(host) && !"localhost".equals(host)) {
+        boolean keycloak = "api.dvi-ind.com".equals(host) && path.startsWith("/dauth/");
+        if (web && !HUB_HOST.equals(host) && !appHost().equals(host) && !keycloak && !"localhost".equals(host)) {
             // 그 주소를 맡은 앱(설치된 PWA · App Link 앱)이 있으면 그 앱으로
             if (!IntentLinks.openInApp(getActivity(), url)) openTab(url, false);
             return true;

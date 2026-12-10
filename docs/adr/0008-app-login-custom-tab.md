@@ -133,3 +133,20 @@ App Link 가 앱을 열지 못하면(확인 전 · 디버그 서명) 그 Custom 
   옛 앱(1.4 · 1.5.0)은 그 길을 가진 채지만, 서버가 더는 end_session 으로 보내지 않아 불리지 않는다. 배포하는 그 순간 Custom Tab 에서 로그아웃을 마치던 사람만
   Chrome 에 Keycloak 로그인 화면이 남을 수 있다.
 - 남은 위험: 다른 탭의 갱신 요청이 로그아웃 직전에 떠나 직후에 돌아오면, 그 응답의 새 `hub_session` 이 로그아웃 표시를 덮어 로그아웃이 풀린다. 서버에 상태를 두지 않는 한 막을 수 없어 두었다.
+
+## 고침 5 (2026-12-10): api.dvi-ind.com 은 통합 로그인 경로(/dauth/)만 앱 안에 둔다
+
+AppLogin 은 `api.dvi-ind.com` 을 호스트째 바깥 링크에서 빼, 같은 호스트의 Debrief(`api.dvi-ind.com/debrief/`)가 허브 WebView 안에서 열려 허브 화면을 덮었다.
+다른 서비스는 그 앱 · Custom Tab 으로 열리는데 이것만 달랐다. 이제 빼는 것은 `/dauth/`(Keycloak) 경로뿐이고, 나머지는 다른 바깥 주소와 같이
+`IntentLinks.openInApp` → Custom Tab 으로 연다.
+
+WebView 가 `api.dvi-ind.com` 으로 하는 페이지 이동은 이렇다(코드 · 설정에서 찾았다).
+- 로그인: 화면은 허브의 `/api/auth/login` 으로 가고 AppLogin 이 그것을 가로채 Custom Tab 으로 연다. Keycloak(`/dauth/.../auth`)으로의 이동은 Custom Tab 안에서만 일어난다.
+- 계정 콘솔(`/dauth/realms/dvi/account/...`, `src/features/account/lib/account.ts`): AppLogin 의 `/account` 분기가 먼저 Custom Tab 으로 연다.
+- 로그아웃: 고침 3 부터 서버가 끝내 WebView 는 Keycloak 으로 가지 않는다.
+- 허브 서버(`/hub/*`)와 switcher.js(`/static/switcher/`)는 vercel.json rewrites 로 허브 주소에서 부르는 fetch · script 다. 페이지 이동이 아니라 AppLogin 을 거치지 않는다.
+- Debrief(`/debrief/`, `src/features/systems/lib/services.ts`): 서비스 링크(target=_blank)다. Capacitor 는 새 창을 만들지 않아 같은 WebView 의 이동이 되고, 여기서 바깥 링크로 간다.
+
+`allowNavigation` 의 `api.dvi-ind.com` 은 남긴다. `/dauth/` 로 가는 이동이 생기면(예상하지 못한 Keycloak 화면) 전처럼 앱 안에 머문다.
+옛 앱(1.4 · 1.5.0)은 이 분기가 APK 안에 있어 그대로다. Debrief 는 1.5.1 부터 바깥에서 열린다.
+
