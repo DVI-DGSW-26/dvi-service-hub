@@ -126,6 +126,13 @@ test('로그아웃한 뒤의 로그인은 비밀번호를 다시 묻는다(promp
   assert.equal(await promptOf('/api/auth/login?prompt=none&next=/'), null)
 })
 
+test('로그아웃한 브라우저의 갱신(POST)은 refresh token 이 남아 있어도 늘리지 않고 401 reason signed_out — 다른 탭이 로그인 안내로 간다', async () => {
+  const res = await refresh(new Request(`${HUB}/api/auth/refresh`, { method: 'POST', headers: { cookie: `${SESSION_COOKIE}=${SIGNED_OUT}; ${REFRESH_COOKIE}=rt-1` } }))
+  assert.equal(res.status, 401)
+  assert.deepEqual(await res.json(), { signedIn: false, reason: 'signed_out' })
+  assert.equal(res.headers.getSetCookie().length, 0)
+})
+
 test('logout=1 이 없는 갱신은 그대로 — 거절돼도 로그아웃 표시를 남기지 않고 통합 로그인으로', async () => {
   const res = await refresh(new Request(`${HUB}/api/auth/refresh?next=/`, { headers: { cookie: `${REFRESH_COOKIE}=rt-1` } }))
   assert.equal(new URL(res.headers.get('location')!).pathname, '/api/auth/login')

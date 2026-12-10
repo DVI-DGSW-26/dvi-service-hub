@@ -71,7 +71,8 @@ async function callRefresh(): Promise<Renewal> {
   const vercelError = res.headers.get('x-vercel-error')
   const where = `from=${vercelError ? `vercel(${vercelError})` : 'hub-web'} #${id} vercel=${res.headers.get('x-vercel-id') ?? '-'}`
   if (res.status === 401) {
-    apiLog.hint(`세션 갱신 거절(401) ${where} — 통합 로그인으로 보냅니다`)
+    signedOut = ((await res.json().catch(() => null)) as { reason?: string } | null)?.reason === 'signed_out'
+    apiLog.hint(`세션 갱신 거절(401) ${where} — ${signedOut ? '다른 탭에서 로그아웃했습니다. 로그인 안내로 갑니다' : '통합 로그인으로 보냅니다'}`)
     return 'expired'
   }
   // 로컬 vite 에는 함수가 없어 index.html 이 온다
@@ -114,12 +115,21 @@ export function keepSessionAlive() {
 }
 
 let leaving = false
+/** 마지막 갱신이 '이 브라우저에서 로그아웃했다'(401 reason signed_out)로 거절됐다 */
+let signedOut = false
 
-/** 허브 로그인으로 보낸다. 돌아오면 지금 보던 화면(주소 · 쿼리 · 해시)으로 */
+/**
+ * 허브 로그인으로 보낸다. 돌아오면 지금 보던 화면(주소 · 쿼리 · 해시)으로.
+ * 다른 탭에서 로그아웃했으면 통합 로그인 대신 로그아웃한 탭과 같은 '로그인이 필요해요' 안내(/, middleware)로 간다
+ */
 export function toLogin() {
   // 패널마다 401 이 오므로 한 번만
   if (leaving) return
   leaving = true
+  if (signedOut) {
+    window.location.replace('/')
+    return
+  }
   try {
     if (Date.now() - Number(sessionStorage.getItem(LOGIN_KEY) ?? 0) < LOGIN_LOOP_MS) {
       showLoginStuck()
