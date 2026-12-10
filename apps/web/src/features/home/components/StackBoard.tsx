@@ -5,7 +5,7 @@ import { useI18n } from '@/shared/i18n'
 import { haptic, motionOff } from '@/shared/lib'
 import { EASE } from '@/shared/constants'
 import { type Item } from '../lib/widgetLayout'
-import { STACK_CELLS, keepInView, stackSizeOf } from '../lib/stackLayout'
+import { STACK_CELLS, keepInView, makeRoom, stackSizeOf, type Pad } from '../lib/stackLayout'
 import { type StackSize } from '@/shared/widget'
 import { text, type WidgetDef } from '../lib/widgetDef'
 import { StackFrame, type Side } from './StackFrame'
@@ -85,6 +85,12 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
   const scroll = useRef(0)
   /** 길게 눌러 편집을 켰으면 손을 뗄 때의 누르기(링크 열기 등)는 버린다 — 다음에 누를 때 푼다 */
   const swallow = useRef(false)
+  /** 크기를 바꾸는 동안 판 위 · 아래에 둔 빈 자리 — 화면 맨 위 · 맨 아래라 스크롤로 못 붙드는 만큼(lib/stackLayout.ts 의 makeRoom). 스타일로 바로 건다(flushSync 뒤 같은 틀에서 재야 해서) */
+  const pad = useRef<Pad>({ top: 0, bottom: 0 })
+  const setPad = (p: Pad) => {
+    pad.current = { top: p.top, bottom: p.bottom }
+    Object.assign(boardRef.current?.style ?? {}, { paddingTop: p.top ? `${p.top}px` : '', paddingBottom: p.bottom ? `${p.bottom}px` : '' })
+  }
   /** 길게 눌러 편집을 켠 위젯의 화면 위치 — 편집 안내 줄이 생겨 판이 밀려도 손 아래 그대로 있게 스크롤로 되돌린다 */
   const anchor = useRef<{ i: string; top: number } | null>(null)
 
@@ -121,11 +127,12 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
     return () => {
       document.removeEventListener('pointerdown', outside, true)
       document.removeEventListener('keydown', esc)
-      // 크기 손잡이를 끄는 중에 고르기가 풀렸다(다른 손가락 · Esc · 편집 끝) — 손잡이가 놓기 전에 사라져 resize 가 불리지 않는다. 미리 보던 크기를 걷고 처음 크기로
+      // 크기 손잡이를 끄는 중에 고르기가 풀렸다(다른 손가락 · Esc · 편집 끝) — 손잡이가 놓기 전에 사라져 resize 가 불리지 않는다. 미리 보던 크기 · 빈 자리를 걷고 처음 크기로
       const node = el(picked)
       if (node?.dataset.resizing === undefined) return
       delete node.dataset.resizing
       setLook(null)
+      setPad({ top: 0, bottom: 0 })
     }
      
   }, [picked])
@@ -281,26 +288,35 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
    * 폭 · 높이는 이어 바꾸지 않는다 — 바뀌는 동안 새 모양이 칸 사이 크기로 그려져 카드가 겹쳤다.
    * View Transition 은 쓰지 않는다 — 바뀌는 동안 화면 전체를 그림으로 덮어 테두리가 그 아래로 들어갔다
    */
-  const reflow = (i: string, side: Side, change: () => void) => {
+  const reflow = (i: string, side: Side, change: () => void, settle = false) => {
     const first = rects()
     const was = first.get(i)
+    // 놓을 때는 끄는 동안 둔 빈 자리를 걷는다 — 위 빈 자리면 위젯까지 같이 올라와 빈칸을 채운다
+    const padded = settle && (pad.current.top > 0 || pad.current.bottom > 0)
     flushSync(change)
     const node = el(i)
-    if (node && was) {
+    if (padded) setPad({ top: 0, bottom: 0 })
+    else if (node && was) {
       const bar = document.querySelector('header:not(.widget-board header)')?.getBoundingClientRect().bottom ?? 0
       const view = { top: Math.max(bar, 0) + HANDLE_ROOM, bottom: innerHeight - HANDLE_ROOM }
-      const by = keepInView(was, node.getBoundingClientRect(), view, side === 't')
-      if (by) scrollBy({ top: by, behavior: 'instant' })
+      const room = makeRoom(keepInView(was, node.getBoundingClientRect(), view, side === 't'), scrollY, document.documentElement.scrollHeight - innerHeight, pad.current)
+      setPad(room)
+      if (room.by) scrollBy({ top: room.by, behavior: 'instant' })
     }
     // 크기를 바꾼 위젯은 미끄러뜨리지 않는다 — 옛 자리에서 오면 위 손잡이로 키울 때 아래 끝이 260ms 동안 내려갔다 돌아와 잡지 않은 쪽이 자라 보였다
-    slide(first, i, 260)
+    slide(first, padded ? undefined : i, 260)
   }
   /** 크기 손잡이를 놓았다(키보드면 한 단계) — 그 크기로 저장한다. 크기가 그대로면(누르기만 했거나 처음 크기로 되돌려 놓았다) 저장하지 않는다 — 기본 크기를 저장값으로 굳히지 않게 */
   const resize = (i: string, s: StackSize, side: Side) =>
-    reflow(i, side, () => {
-      setLook(null)
-      if (s !== sizeOf(i)) layout.resize(i, s)
-    })
+    reflow(
+      i,
+      side,
+      () => {
+        setLook(null)
+        if (s !== sizeOf(i)) layout.resize(i, s)
+      },
+      true,
+    )
   /** 한 칸(+ 간격)의 [폭, 높이] — 높이는 그려진 첫 줄에서 잰다(넓은 화면은 폭보다 낮다, styles/widgets/stack.css) */
   const cell = (): [number, number] => {
     const board = boardRef.current

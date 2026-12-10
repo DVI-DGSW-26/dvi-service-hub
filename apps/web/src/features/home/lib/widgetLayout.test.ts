@@ -7,7 +7,7 @@ import { cellsFor, fits, fitsMin, grow, lookFor, minOfLooks, minProps, nudge, pl
 import { fromHalf, fromRows, parsePages } from './savedLayout.ts'
 import type { WidgetSize } from '../../../shared/widget/index.ts'
 import { guides } from './guides.ts'
-import { STACK_SIZES, keepInView, parseStack, stack, stackSizeOf, stepSize } from './stackLayout.ts'
+import { STACK_SIZES, keepInView, makeRoom, parseStack, stack, stackSizeOf, stepSize } from './stackLayout.ts'
 
 const it = (i: string, x: number, y: number, w: number, h: number) => ({ i, x, y, w, h })
 const at = (page: Page, i: string) => page.find((c) => c.i === i)
@@ -333,4 +333,21 @@ test('keepInView — 크기를 바꾸는 위젯: 위 손잡이면 아래 끝을 
   assert.equal(keepInView(e(300, 600), e(300, 700), view, false), 0)
   // 이미 상단 바 위로 나가 있던 위 끝은 더 밀지도 당겨 오지도 않는다
   assert.equal(keepInView(e(50, 400), e(50, 500), view, true), 0)
+  // 아래 · 옆 손잡이는 위 끝을 붙든다 — 1×2 를 아래 손잡이로 4×4 까지 키우면 옆 위젯 줄에 안 들어가 다음 줄로 넘어가 위 끝이 두 줄(198) 튀었다
+  assert.equal(keepInView(e(369, 650), e(567, 964), { top: 84, bottom: 887 }, false), 198)
+})
+
+test('makeRoom — 화면 맨 위 · 맨 아래라 스크롤을 다 못 하면 모자란 만큼 판 위 · 아래 빈 자리로', () => {
+  const none = { top: 0, bottom: 0 }
+  // 맨 위(scrollY 0)에서 위 손잡이로 한 칸 줄이면 99 를 올려야 하는데 못 올린다 — 위에 99 를 비워 아래 끝을 붙든다(전에는 아래 끝이 손 쪽으로 올라왔다)
+  assert.deepEqual(makeRoom(-99, 0, 1300, none), { top: 99, bottom: 0, by: 0 })
+  // 조금은 올릴 수 있으면 올리고 나머지만
+  assert.deepEqual(makeRoom(-99, 40, 1300, none), { top: 59, bottom: 0, by: -40 })
+  // 다시 키우면 위 빈 자리부터 걷는다(아래로 스크롤과 같다)
+  assert.deepEqual(makeRoom(99, 0, 1300, { top: 198, bottom: 0 }), { top: 99, bottom: 0, by: 0 })
+  assert.deepEqual(makeRoom(99, 0, 1300, { top: 40, bottom: 0 }), { top: 0, bottom: 0, by: 59 })
+  // 맨 아래(max)에서 더 내려야 하면 아래에 비운다
+  assert.deepEqual(makeRoom(99, 1300, 1300, none), { top: 0, bottom: 99, by: 99 })
+  // 스크롤로 되면 그대로
+  assert.deepEqual(makeRoom(-99, 500, 1300, none), { top: 0, bottom: 0, by: -99 })
 })
