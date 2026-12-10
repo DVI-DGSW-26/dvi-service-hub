@@ -2,7 +2,7 @@ export { addDays, addMonths, dtf, eventsOn, fromIso, inMonth, monthKey, monthOf,
 export type { Month } from './calendar'
 export { DESIGNS, applyDesign, currentDesign, savedDesign, setDesign, useDesign } from './design'
 export type { Design } from './design'
-export { fitImage } from './image'
+export { fitImage, ImageTooLargeError } from './image'
 export { haptic } from './haptic'
 export { lazyPreload, preloadFonts, whenIdle } from './lazy'
 export { motionOff, reducedMotion } from './motion'

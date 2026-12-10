@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { fitImage, KEYS, readPref, readPrefJson, writePref } from '@/shared/lib'
+import { useEffect, useRef, useState } from 'react'
+import { fitImage, KEYS, native, readPref, readPrefJson, writePref } from '@/shared/lib'
 import { CENTER, MAX_ZOOM, type DecorPos } from '../lib/wallpaper'
 import { knownImage, type DecorKind } from '../lib/presets'
 
@@ -23,7 +23,7 @@ function loadPos(kind: DecorKind): DecorPos {
  * 홈 꾸미기 — 대시보드 배경 · 인사 카드 그림. 위젯 편집의 꾸미기 메뉴에서 바꾸고, 줄인 그림과 자리를 이 브라우저에 저장한다.
  * 위치 조정 중(adjusting)에는 그 그림의 pos 를 바꿔 보다가 완료하면 저장하고, 취소하면 저장해 둔 자리로 돌아간다
  */
-export function useDecor() {
+export function useDecor(onRestoredPick?: () => void) {
   const [images, setImages] = useState(() => ({ wallpaper: knownImage('wallpaper', readPref(KEY.wallpaper)), hero: knownImage('hero', readPref(KEY.hero)) }))
   const [saved, setSaved] = useState(() => ({ wallpaper: loadPos('wallpaper'), hero: loadPos('hero') }))
   const [pos, setPos] = useState(saved)
@@ -54,6 +54,25 @@ export function useDecor() {
       return false
     }
   }
+
+  // 고르는 동안 앱이 메모리에서 내려갔다 돌아오면 DecorMenu 는 사라졌다 — 고른 그림을 그 칸에 넣고, 고를 때처럼 편집(onRestoredPick)과 위치 조정을 연다
+  const latest = useRef({ set, onRestoredPick })
+  useEffect(() => {
+    latest.current = { set, onRestoredPick }
+  })
+  useEffect(() => {
+    native.onRestoredPhoto((file) => {
+      const kind = readPref(KEYS.decorPicking)
+      writePref(KEYS.decorPicking, null)
+      if (kind !== 'wallpaper' && kind !== 'hero') return
+      void file
+        .then((f) => {
+          latest.current.onRestoredPick?.()
+          return latest.current.set(kind, f)
+        })
+        .catch(() => undefined)
+    })
+  }, [])
 
   return {
     ...images,

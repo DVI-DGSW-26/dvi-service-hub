@@ -30,6 +30,8 @@ export const KEYS = {
   wallpaperPages: 'portal-wallpaper-pages',
   heroImage: 'portal-hero-image',
   heroPos: 'portal-hero-pos',
+  /** 앱에서 꾸미기 그림을 고르는 중인 칸(wallpaper · hero) — 고르는 동안 앱이 내려갔다 돌아오면 어느 칸인지 알려고(decor) */
+  decorPicking: 'portal-decor-picking',
   apiLog: 'portal-api-log',
   /** 빠른 바로가기를 웹 · 앱 중 어디로 열지 '다시 묻지 않기'로 정한 답 — quick-links/lib/openApp.ts */
   openWith: 'portal-open-with',

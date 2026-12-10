@@ -1,9 +1,9 @@
 import { Image } from 'lucide-react'
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import { useRef, useState, type SyntheticEvent } from 'react'
 import type { Decor, DecorKind } from '../hooks/useDecor'
 import { usePopover } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
-import { inApp, native, type PhotoSource } from '@/shared/lib'
+import { ImageTooLargeError, inApp, KEYS, native, writePref, type PhotoSource } from '@/shared/lib'
 import { DV_BUTTON, DV_SIZE, PopoverPanel } from '@/shared/ui'
 import { PRESETS, presetUrl } from '../lib/presets'
 import { PhotoSourceModal } from './PhotoSourceModal'
@@ -80,7 +80,7 @@ function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; on
         <span className="grid h-12 w-20 flex-none place-items-center overflow-hidden rounded-lg bg-subtle ring-1 ring-line">
           {image ? <img src={image} alt="" onError={hideBroken} className="size-full object-cover" /> : <span className="text-[11px] text-muted dv:text-xs dv:text-fg-subtle">{t.widgets.decor.default}</span>}
         </span>
-        <button type="button" onClick={open} className={BUTTON}>
+        <button type="button" onClick={() => void open()} className={BUTTON}>
           {t.widgets.decor.choose}
         </button>
         {image && (
@@ -114,7 +114,7 @@ function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; on
 /**
  * 파일 고르기 — 숨긴 input 과 여는 함수, 못 읽거나 저장 못 한 안내. 고른 파일은 decor.set 이 바로 위치 조정을 시작한다(onPicked).
  * 앱(1.5.1 부터)은 깔린 갤러리 앱 · Google 포토로 고른다 — 둘이면 어느 앱으로 고를지 시트로 묻고, 하나면 묻지 않고 그 앱을 연다.
- * 둘 다 없거나 웹 브라우저 · 옛 앱(native.photoSources 가 빈 목록)이면 지금처럼 input 하나다
+ * 둘 다 없거나 웹 브라우저 · 옛 앱(native.photoSources 가 빈 목록)이면 지금처럼 input 하나다. 깔린 앱은 누르는 순간 묻는다(그사이 깔거나 지웠을 수 있다)
  */
 function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void) {
   const { t } = useI18n()
@@ -123,11 +123,6 @@ function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void) {
   const [sources, setSources] = useState<PhotoSource[]>([])
   const [asking, setAsking] = useState(false)
 
-  // 메뉴를 열 때마다 본다 — 그사이 앱을 깔거나 지웠을 수 있다
-  useEffect(() => {
-    native.photoSources().then(setSources, () => undefined)
-  }, [])
-
   const pick = async (file: File | string | null) => {
     setError('')
     try {
@@ -135,8 +130,9 @@ function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void) {
       if (!saved) setError(t.widgets.decor.notSaved)
       // 고른 파일은 바로 위치 조정으로 — 저장을 못 했으면 안내를 보도록 메뉴는 둔다
       else if (file instanceof File) onPicked()
-    } catch {
-      setError(t.widgets.decor.unreadable)
+    } catch (e) {
+      // 큰 사진을 풀 메모리가 없는 것과 형식이 틀린 것은 고칠 길이 달라 안내를 가른다
+      setError(e instanceof ImageTooLargeError ? t.widgets.decor.tooLarge : t.widgets.decor.unreadable)
     }
   }
 
@@ -155,15 +151,27 @@ function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void) {
       }}
     />
   )
-  const pickFrom = (from: PhotoSource) => {
+  const pickFrom = (from: PhotoSource, all: PhotoSource[]) => {
     setAsking(false)
     setError('')
-    // 앱이 고른 이미지를 넘기지 못했거나 읽지 못했다 — 닫은 것과 달리 안내한다. 넘겨받은 파일을 그리지 못하면 pick 이 unreadable 을 보인다
-    native.pickPhoto(from).then((file) => file && pick(file), () => setError(t.widgets.decor.notReceived))
+    writePref(KEYS.decorPicking, kind)
+    native
+      .pickPhoto(from)
+      .then((file) => file && pick(file))
+      .catch(() => {
+        // 앱이 고른 이미지를 넘기지 못했거나 읽지 못했다 — 같은 앱으로 다시 골라도 또 실패하니 다른 길로 안내한다.
+        // 넘겨받은 파일을 그리지 못하면 pick 이 unreadable · tooLarge 를 보인다
+        const other = all.find((s) => s !== from)
+        setError(other ? t.widgets.decor.notReceivedVia[other] : t.widgets.decor.notReceived)
+      })
+      .finally(() => writePref(KEYS.decorPicking, null))
   }
-  const open = () => {
-    if (sources.length > 1) setAsking(true)
-    else if (sources.length === 1) pickFrom(sources[0])
+  const open = async () => {
+    const list = await native.photoSources().catch((): PhotoSource[] => [])
+    setSources(list)
+    if (list.length > 1) setAsking(true)
+    else if (list.length === 1) pickFrom(list[0], list)
+    // 누른 뒤 1초 안이라 사용자 활성화가 남아 input 도 열린다
     else ref.current?.click()
   }
 
@@ -172,7 +180,7 @@ function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void) {
     input: (
       <>
         {input}
-        {sources.length > 1 && <PhotoSourceModal label={t.widgets.decor[kind]} open={asking} onPick={pickFrom} onClose={() => setAsking(false)} />}
+        {sources.length > 1 && <PhotoSourceModal label={t.widgets.decor[kind]} open={asking} onPick={(from) => pickFrom(from, sources)} onClose={() => setAsking(false)} />}
       </>
     ),
     error,

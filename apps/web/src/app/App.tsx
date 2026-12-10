@@ -48,7 +48,6 @@ export default function App() {
   const meLoading = meQuery.isPending
   const [query, setQuery] = useState('')
   const { services, loading: servicesLoading } = useServices()
-  const decor = useDecor()
   const [collapsed, setCollapsed] = useState(() => readPref(KEYS.sidebar) === 'collapsed')
 
   // 권한으로 거른다 — 홈과 업무시스템 화면이 같은 목록을 쓴다
@@ -67,6 +66,8 @@ export default function App() {
   const [editingHome, setEditing] = useState(false)
   const editing = editingHome && home
   const stopEditing = () => setEditing(false)
+  // 사진을 고르는 동안 앱이 내려갔다 돌아오면 고른 그림의 위치 조정을 편집으로 다시 연다
+  const decor = useDecor(() => setEditing(true))
   // 좁은 화면 편집에서 위젯을 골라 테두리를 띄운 동안 — 아래 막대(편집 독 · 탭 바)가 손잡이를 가리지 않게 숨긴다
   const [picking, setPicking] = useState(false)
   // 테마 메뉴 · 설정 화면의 '홈 배경 · 그림 바꾸기' — 어느 화면에서든 홈으로 가서 편집을 연다

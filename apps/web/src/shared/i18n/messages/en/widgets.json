@@ -96,7 +96,12 @@
     "zoom": "Zoom",
     "cancel": "Cancel",
     "unreadable": "Couldn't read that image. Pick a JPG, PNG or WebP.",
-    "notReceived": "Couldn't get that image. Pick it again.",
+    "notReceived": "Couldn't get that image. Pick a different one.",
+    "notReceivedVia": {
+      "gallery": "Couldn't get that image. Pick it with Gallery.",
+      "googlePhotos": "Couldn't get that image. Pick it with Google Photos."
+    },
+    "tooLarge": "That image is too large to open. Pick a smaller one.",
     "notSaved": "Not enough browser storage — it will be gone after a refresh. Try a smaller image."
   }
 }
