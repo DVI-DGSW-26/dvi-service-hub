@@ -360,6 +360,10 @@ test('scrollRange — 붙들 끝을 스크롤만으로 받고 끄는 끝이 손 
   // 화면 위 150 의 바로가기를 위 손잡이로 키우기는 좀 더 위로 스크롤해야 된다 — 가장 가까운 스크롤(키보드)
   const r = scrollRange({ was: e(387, 674), now: e(387, 775), side: 't', max: 1370, maxAfter: 1471, view })
   assert.ok(r && r[1] < 237 && r[1] >= 0)
+  // 지금 스크롤(hold)에서 붙들 끝을 받을 수 없는 방향은 어느 스크롤에서든 되어도 막는다 — 맨 위에서 위 손잡이 줄이기는 키보드도 터치처럼 바꾸지 않는다
+  const shrink = { was: e(387, 674), now: e(387, 573), side: 't' as const, max: 1370, maxAfter: 1269, view }
+  assert.equal(scrollRange({ ...shrink, hold: 0 }), null)
+  assert.ok(scrollRange({ ...shrink, hold: 237 }))
 })
 
 test('shifted — 손잡이가 붙들 끝이 움직이는 크기면 막는다(오른쪽 손잡이는 왼쪽 끝과 줄, 위아래 손잡이는 좌우 끝)', () => {

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useMedia } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
@@ -74,12 +74,12 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
   const heights = new Set(sizes.map((s) => STACK_CELLS[s][1]))
   const all: Side[] = [...(heights.size > 1 ? (['t', 'b'] as const) : []), ...(widths.size > 1 ? (['r'] as const) : [])]
   // 지금 크기 · 자리에서 어느 쪽으로도 바꿀 수 없는 손잡이는 숨긴다 — 누를 수 있는데 늘 저항만 보이면 '왜 안 되지?'다.
-  // 쪽마다 들어가는지는 어느 스크롤에서든 본다(lib/reach.ts 의 fit) — 화살표 · Enter 도 같이 고르고, 읽는 이름도 이것으로 쓸 수 있는 키를 알린다
+  // 쪽마다 들어가는지는 지금 스크롤에서 붙들 끝을 받을 수 있고 손 닿는 어느 스크롤에서든 되는지로 본다(lib/reach.ts 의 fit) — 화살표 · Enter 도 같이 고르고, 읽는 이름도 이것으로 쓸 수 있는 키를 알린다
   const [ways, setWays] = useState<Partial<Record<Side, Ways>>>(() => Object.fromEntries(all.map((side) => [side, { grow: true, shrink: true }])))
   const sides = all.filter((side) => usable(ways[side]))
-  /** 손잡이 side 로 d 쪽(1 늘리기 · -1 줄이기) 어느 스크롤에서든 들어가는 다음 크기와 그 스크롤 범위 — 없으면 undefined */
+  /** 손잡이 side 로 d 쪽(1 늘리기 · -1 줄이기) 들어가는 다음 크기와 그 스크롤 범위 — 없으면 undefined */
   const step = (node: HTMLElement, side: Side, d: 1 | -1) =>
-    fit(node, side, [d, 2 * d, 3 * d].map((n) => stepSize(sizes, current, side, n)).filter((s) => s !== current))
+    fit(node, side, [d, 2 * d, 3 * d].map((n) => stepSize(sizes, current, side, n)).filter((s) => s !== current), { hold: scrollY })
   const handles = useRef<Partial<Record<Side, HTMLButtonElement | null>>>({})
   // 초점이 있던 손잡이가 숨는지 — 숨으면 그린 뒤 초점을 옮긴다
   const lost = useRef(false)
@@ -101,6 +101,11 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
   const portrait = useMedia('(orientation: portrait)')
   // eslint-disable-next-line react-hooks/exhaustive-deps -- measure 는 그 렌더의 크기로 잰다
   useLayoutEffect(() => queueMicrotask(() => flushSync(measure)), [arrangement, portrait])
+  // 스크롤해도 다시 잰다 — 붙들 끝을 받을 수 있는지가 지금 스크롤에 달렸다
+  useEffect(() => {
+    addEventListener('scrollend', measure)
+    return () => removeEventListener('scrollend', measure)
+  })
   const end = (side: Side, to: StackSize) => {
     band(side, 0, true)
     delete resizing.current?.node.dataset.resizing
