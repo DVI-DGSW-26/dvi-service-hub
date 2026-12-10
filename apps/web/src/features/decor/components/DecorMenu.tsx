@@ -158,7 +158,8 @@ function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void) {
   const pickFrom = (from: PhotoSource) => {
     setAsking(false)
     setError('')
-    native.pickPhoto(from).then((file) => file && pick(file), () => setError(t.widgets.decor.unreadable))
+    // 앱이 고른 이미지를 넘기지 못했거나 읽지 못했다 — 닫은 것과 달리 안내한다. 넘겨받은 파일을 그리지 못하면 pick 이 unreadable 을 보인다
+    native.pickPhoto(from).then((file) => file && pick(file), () => setError(t.widgets.decor.notReceived))
   }
   const open = () => {
     if (sources.length > 1) setAsking(true)

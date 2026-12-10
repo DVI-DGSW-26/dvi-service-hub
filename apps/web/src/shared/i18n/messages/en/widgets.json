@@ -96,6 +96,7 @@
     "zoom": "Zoom",
     "cancel": "Cancel",
     "unreadable": "Couldn't read that image. Pick a JPG, PNG or WebP.",
+    "notReceived": "Couldn't get that image. Pick it again.",
     "notSaved": "Not enough browser storage — it will be gone after a refresh. Try a smaller image."
   }
 }

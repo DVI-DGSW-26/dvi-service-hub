@@ -63,7 +63,7 @@ export const native = {
     if (s.gallery === undefined) return []
     return (['gallery', 'googlePhotos'] as const).filter((k) => s[k])
   },
-  /** 갤러리 앱 · Google 포토로 이미지 하나를 고른다. 닫으면 null, 못 읽거나 그 앱이 없으면 거절 */
+  /** 갤러리 앱 · Google 포토로 이미지 하나를 고른다. 닫으면 null. 골랐는데 이미지를 받지 못했거나(NO_IMAGE) 못 읽거나 그 앱이 없으면 거절 */
   pickPhoto: async (from: PhotoSource): Promise<File | null> => {
     const { uri } = await call<{ uri?: string }>('PhotoPicker', 'pick', { from })
     return uri ? readContent(uri) : null
