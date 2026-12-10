@@ -53,9 +53,9 @@ self.addEventListener('message', (e) => {
   if (e.data !== 'revalidate') return
   const job = async () => {
     const res = await fetch('/', { headers: { Accept: 'text/html' } })
-    const live = res.ok
+    // 받아 두기가 실패해도 세션이 있으면 표시는 지운다 — 남으면 다음 revalidate 까지 / 가 서버로 가 오프라인에서 허브가 안 뜬다
+    if (res.ok) await (await caches.open(SHELL)).delete(SIGNED_OUT)
     await store(res)
-    if (live) await (await caches.open(SHELL)).delete(SIGNED_OUT)
   }
   e.waitUntil(serial(job).catch(() => undefined))
 })
