@@ -120,6 +120,12 @@ async function page(e) {
 async function signOut(req) {
   const res = await fetch(req).catch(() => failed(req))
   await serial(() => caches.open(SHELL).then((cache) => cache.delete('/'))).catch(() => undefined)
+  // 열려 있던 다른 창(탭)도 바로 안내로 — 두지 않으면 다음 401 까지(길게는 세션 10분) 메인 화면과 데이터가 남는다.
+  // 쓰던 글은 사라지지만 로그아웃은 확인 창(LogoutConfirm)을 거쳐 사람이 고른 일이다. 보낸 창도 같이 / 로 가 안내를 받는다
+  // shortcut: 서비스 워커가 없는 브라우저(개발 서버 · 지원 안 함)의 다른 탭은 다음 401 에 따라온다, 그런 사용자가 생기면 BroadcastChannel 을 더한다
+  if (new URL(req.url).searchParams.get('logout') === '1') {
+    for (const client of await self.clients.matchAll({ type: 'window' })) client.navigate('/').catch(() => undefined)
+  }
   return res
 }
 

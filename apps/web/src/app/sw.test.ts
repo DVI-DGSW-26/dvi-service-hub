@@ -114,10 +114,15 @@ type Handler = (e: unknown) => void
 /** sw.js 를 새 서비스 워커로 켠다. caches 는 기기에 남는 것이라 넘겨받아 이어 쓸 수 있다 */
 async function start(server: Server, caches = fakeCaches()) {
   const on = new Map<string, Handler>()
+  /** 열린 창(탭) — 서비스 워커가 다른 곳으로 보낸 주소를 적는다 */
+  const windows = [{ sent: [] as string[] }, { sent: [] as string[] }]
   const self = {
     addEventListener: (type: string, fn: Handler) => on.set(type, fn),
     skipWaiting: () => Promise.resolve(),
-    clients: { claim: () => Promise.resolve() },
+    clients: {
+      claim: () => Promise.resolve(),
+      matchAll: () => Promise.resolve(windows.map((w) => ({ navigate: (url: string) => (w.sent.push(url), Promise.resolve()) }))),
+    },
   }
   vm.runInNewContext(SOURCE, { self, caches, fetch: fakeFetch(server), location: { origin: ORIGIN }, URL, Response })
   await dispatch(on, 'activate', {})
@@ -146,7 +151,7 @@ async function start(server: Server, caches = fakeCaches()) {
   /** 화면이 보내는 알림(postMessage) */
   const message = (data: unknown) => dispatch(on, 'message', { data })
 
-  return { caches, request, open, message }
+  return { caches, request, open, message, windows }
 }
 
 /** 이벤트 하나를 부르고 waitUntil 로 넘긴 일이 모두 끝날 때까지 기다린다(일 안에서 또 넘길 수 있다) */
@@ -359,3 +364,14 @@ test('로그아웃 표시가 된 뒤에도 메인 화면이 남아 있으면 / �
   for (let i = 0; i < 2; i++) assert.equal(await (await sw.request('/', 'navigate'))?.text(), '<html>로그인이 필요해요</html>')
 })
 
+
+test('로그아웃하면 열려 있던 다른 창도 / 로 보내 안내를 받게 한다 — 다음 401 까지 메인 화면이 남지 않는다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  await sw.open()
+  await sw.request('/api/auth/logout', 'navigate')
+  assert.deepEqual(sw.windows.map((w) => w.sent), [[], []]) // 쿠키가 아직 살아 있는 첫 이동에서는 보내지 않는다
+  await sw.request('/api/auth/refresh?logout=1', 'navigate')
+  assert.deepEqual(sw.windows.map((w) => w.sent), [['/'], ['/']])
+  assert.equal(await (await sw.request('/', 'navigate'))?.text(), '<html>로그인이 필요해요</html>')
+})
