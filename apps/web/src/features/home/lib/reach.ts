@@ -1,6 +1,6 @@
 // 크기 손잡이를 끄는 끝이 머물 화면 안 — DOM(안전 영역 CSS 값)을 재서 StackBoard 가 쓴다. 들어가는 크기(fit)도 여기서 잰다
 import type { StackSize } from '../../../shared/widget/index.ts'
-import { STACK_CELLS, blocked, shifted } from './stackLayout.ts'
+import { STACK_CELLS, scrollRange, shifted, type Edges } from './stackLayout.ts'
 
 /** 크기를 바꾸는 위젯 가장자리와 화면 위 · 아래 끝(상태 표시줄 · 내비 바 안쪽) 사이에 남길 거리(px) — 테두리(6) + 변 밖으로 나온 손잡이 누르는 칸(22) */
 const HANDLE_ROOM = 28
@@ -18,28 +18,30 @@ export const reach = () => {
 }
 
 /**
- * 손잡이 side 로 바꿀 크기 후보(sizes) 가운데 처음으로 들어가는 것 — 없으면 undefined. 끄기 · 키보드 · 손잡이를 둘지(StackFrame)가 함께 쓴다.
- * 들어간다 = 붙들 끝이 그대로이고(shifted), 스크롤 at 에서 끄는 끝이 손 닿는 화면 안이다(blocked). 지금 크기는 늘 들어간다.
+ * 손잡이 side 로 바꿀 크기 후보(sizes) 가운데 처음으로 들어가는 것과 그 크기로 바꿔도 되는 바꾸기 직전 스크롤 범위 — 없으면 undefined.
+ * 끄기(at: 지금 스크롤) · 키보드 · 손잡이를 둘지(at 없음: 어느 스크롤에서든)가 함께 쓴다.
+ * 들어간다 = 붙들 끝이 그대로이고(shifted), 그 끝을 스크롤만으로 제자리에 둘 수 있고, 끄는 끝이 손 닿는 화면 안이다(stackLayout.ts 의 scrollRange). 지금 크기는 늘 들어간다.
  * 칸 수를 잠깐 바꿔 재고 그리기 전에 되돌린다 — 판은 순서대로 흘려 놓아(grid auto-flow) 이웃도 그 크기일 때 자리로 간다.
  * 칸 자리는 offset 으로 잰다 — 놓은 뒤 미끄러지는 중(translate)이어도 칸 자리는 그대로다
  */
-export function fit(node: HTMLElement, side: 'r' | 't' | 'b', sizes: StackSize[], at = scrollY): StackSize | undefined {
-  const box = () => ({ left: node.offsetLeft, right: node.offsetLeft + node.offsetWidth, top: node.offsetTop, bottom: node.offsetTop + node.offsetHeight })
+export function fit(node: HTMLElement, side: 'r' | 't' | 'b', sizes: StackSize[], { at, view = reach() }: { at?: number; view?: Edges } = {}) {
+  const doc = document.documentElement
+  const end = () => Math.max(0, doc.scrollHeight - doc.clientHeight)
+  // 문서 자리 = 판 안 자리 + 판의 문서 자리
+  const base = (node.offsetParent?.getBoundingClientRect().top ?? 0) + scrollY
+  const box = () => ({ left: node.offsetLeft, right: node.offsetLeft + node.offsetWidth, top: base + node.offsetTop, bottom: base + node.offsetTop + node.offsetHeight })
   const { gridColumn, gridRow } = node.style
-  const [was, view] = [box(), reach()]
-  // 그 스크롤에서의 화면 자리 = 문서 자리 − 스크롤
-  const base = (node.offsetParent?.getBoundingClientRect().top ?? 0) + scrollY - at
-  const to = sizes.find((s) => {
-    Object.assign(node.style, { gridColumn: `span ${STACK_CELLS[s][0]}`, gridRow: `span ${STACK_CELLS[s][1]}` })
+  const [was, max] = [box(), end()]
+  let found: { size: StackSize; range: [number, number] } | undefined
+  for (const size of sizes) {
+    Object.assign(node.style, { gridColumn: `span ${STACK_CELLS[size][0]}`, gridRow: `span ${STACK_CELLS[size][1]}` })
     const now = box()
-    return !shifted(was, now, side) && !blocked({ top: base + was.top, bottom: base + was.bottom }, now.bottom - now.top, view, side === 't')
-  })
+    const range = shifted(was, now, side) ? null : scrollRange({ was, now, side, max, maxAfter: end(), view, at })
+    if (range) {
+      found = { size, range }
+      break
+    }
+  }
   Object.assign(node.style, { gridColumn, gridRow })
-  return to
+  return found
 }
-
-/**
- * 가장 넉넉한 스크롤 — 위로 키우면 맨 위, 아래로 키우면 맨 아래로 스크롤했을 때. 손잡이를 둘지 · 키보드가 그 쪽으로 들어가는지를 이 자리에서 본다(StackFrame).
- * 화면 끝 제한은 손이 닿느냐의 일이라 스크롤하면 풀린다 — 지금 스크롤로 보면 알린 키가 어느 때는 듣지 않는다
- */
-export const roomiest = (side: 'r' | 't' | 'b') => (side === 't' ? 0 : document.documentElement.scrollHeight - innerHeight)

@@ -7,7 +7,7 @@ import { cellsFor, fits, fitsMin, grow, lookFor, minOfLooks, minProps, nudge, pl
 import { fromHalf, fromRows, parsePages } from './savedLayout.ts'
 import type { WidgetSize } from '../../../shared/widget/index.ts'
 import { guides } from './guides.ts'
-import { STACK_SIZES, blocked, keepEdge, makeRoom, shifted, stretch, parseStack, stack, stackSizeOf, stepSize } from './stackLayout.ts'
+import { STACK_SIZES, keepEdge, scrollRange, shifted, stretch, parseStack, stack, stackSizeOf, stepSize } from './stackLayout.ts'
 
 const it = (i: string, x: number, y: number, w: number, h: number) => ({ i, x, y, w, h })
 const at = (page: Page, i: string) => page.find((c) => c.i === i)
@@ -333,19 +333,6 @@ test('keepEdge — 손잡이는 자기 쪽 끝만: 위 손잡이면 아래 끝�
   assert.equal(keepEdge(e(369, 650), e(567, 964), false), 198)
 })
 
-test('blocked — 키우면 끄는 끝이 화면 밖으로 나갈 때만 막는다(손잡이 쪽 저항), 줄이기는 막지 않는다', () => {
-  const view = { top: 28, bottom: 887 }
-  const e = (top: number, bottom: number) => ({ top, bottom })
-  // 맨 위 인사 카드(위 72 · 아래 353)를 위 손잡이로 4×4(380)로 — 위 끝이 -27 이라 못 간다. 반대쪽으로 자라지 않는다
-  assert.equal(blocked(e(72, 353), 380, view, true), true)
-  // 위에 자리가 있으면 간다(view 는 상단 바 아래 + 손잡이 자리)
-  assert.equal(blocked(e(142, 324), 281, view, true), false)
-  // 아래 손잡이로 화면 아래 끝을 넘게 키우면 막는다 · 줄이기는 늘 된다
-  assert.equal(blocked(e(538, 819), 380, view, false), true)
-  assert.equal(blocked(e(538, 819), 182, view, false), false)
-  assert.equal(blocked(e(-50, 300), 182, view, true), false)
-})
-
 test('stretch — 막힌 손잡이를 더 끌면 처음엔 따라오다 max 에 다가가며 멈춘다', () => {
   assert.equal(stretch(0), 0)
   assert.equal(stretch(-10), 0)
@@ -354,17 +341,25 @@ test('stretch — 막힌 손잡이를 더 끌면 처음엔 따라오다 max 에 
   assert.ok(stretch(10) < stretch(20))
 })
 
-test('makeRoom — 화면 맨 위라 스크롤을 다 못 올리면 모자란 만큼 판 위 빈 자리로', () => {
-  // 맨 위(scrollY 0)에서 위 손잡이로 한 칸 줄이면 99 를 올려야 하는데 못 올린다 — 위에 99 를 비워 아래 끝을 붙든다(전에는 아래 끝이 손 쪽으로 올라왔다)
-  assert.deepEqual(makeRoom(-99, 0, 0), { top: 99, by: 0 })
-  // 조금은 올릴 수 있으면 올리고 나머지만
-  assert.deepEqual(makeRoom(-99, 40, 0), { top: 59, by: -40 })
-  // 다시 키우면 위 빈 자리부터 걷는다(아래로 스크롤과 같다)
-  assert.deepEqual(makeRoom(99, 0, 198), { top: 99, by: 0 })
-  assert.deepEqual(makeRoom(99, 0, 40), { top: 0, by: 59 })
-  // 스크롤로 되면 그대로
-  assert.deepEqual(makeRoom(-99, 500, 0), { top: 0, by: -99 })
-  assert.deepEqual(makeRoom(99, 500, 0), { top: 0, by: 99 })
+test('scrollRange — 붙들 끝을 스크롤만으로 받고 끄는 끝이 손 닿는 화면 안일 때만, 그 스크롤 범위', () => {
+  const view = { top: 92, bottom: 887 }
+  const e = (top: number, bottom: number) => ({ top, bottom })
+  // 짧은 홈(끝 0): 마지막 위젯(387~674)을 위 손잡이로 키우면 101 을 내려야 하는데 문서가 화면보다 짧아 못 내린다 — 놓는 순간 아래 끝이 내려가던 것
+  assert.equal(scrollRange({ was: e(387, 674), now: e(387, 775), side: 't', max: 0, maxAfter: 0, view, at: 0 }), null)
+  // 긴 홈 맨 아래(1370): 문서도 그만큼 길어져 된다
+  assert.deepEqual(scrollRange({ was: e(1902, 2189), now: e(1902, 2290), side: 't', max: 1370, maxAfter: 1471, view, at: 1370 }), [1370, 1370])
+  // 화면 맨 위에서 위 손잡이로 줄이면 101 을 올려야 하는데 0 이다
+  assert.equal(scrollRange({ was: e(387, 674), now: e(387, 573), side: 't', max: 1370, maxAfter: 1269, view, at: 0 }), null)
+  // 문서 끝에서 아래 손잡이로 줄이면 문서가 짧아져 1370 은 끝 밖이다 — 위 끝이 내려오던 것
+  assert.equal(scrollRange({ was: e(1902, 2189), now: e(1902, 2088), side: 'b', max: 1370, maxAfter: 1269, view, at: 1370 }), null)
+  // 맨 위 인사 카드(84~371)를 위로 키우면 위 끝이 상단 바 밑 — 막는다. 위에 자리가 있으면 간다
+  assert.equal(scrollRange({ was: e(84, 371), now: e(84, 472), side: 't', max: 1370, maxAfter: 1471, view, at: 0 }), null)
+  assert.deepEqual(scrollRange({ was: e(387, 674), now: e(387, 775), side: 't', max: 1370, maxAfter: 1471, view, at: 0 }), [0, 0])
+  // 어느 스크롤에서든: 마지막 위젯 아래 손잡이 줄이기는 손잡이가 화면 안인 스크롤에서는 늘 문서 끝에 걸린다 — 숨긴다
+  assert.equal(scrollRange({ was: e(1902, 2189), now: e(1902, 2088), side: 'b', max: 1370, maxAfter: 1269, view }), null)
+  // 화면 위 150 의 바로가기를 위 손잡이로 키우기는 좀 더 위로 스크롤해야 된다 — 가장 가까운 스크롤(키보드)
+  const r = scrollRange({ was: e(387, 674), now: e(387, 775), side: 't', max: 1370, maxAfter: 1471, view })
+  assert.ok(r && r[1] < 237 && r[1] >= 0)
 })
 
 test('shifted — 손잡이가 붙들 끝이 움직이는 크기면 막는다(좌우 손잡이는 반대쪽 끝과 줄, 위아래 손잡이는 좌우 끝)', () => {

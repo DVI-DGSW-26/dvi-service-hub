@@ -5,7 +5,7 @@ import { useI18n } from '@/shared/i18n'
 import type { StackSize } from '@/shared/widget'
 import { STACK_CELLS, stepSize, stretch } from '../lib/stackLayout'
 import { SHEET_IN } from '@/shared/constants'
-import { fit, roomiest } from '../lib/reach'
+import { fit, reach } from '../lib/reach'
 import { haptic, motionOff } from '@/shared/lib'
 
 /**
@@ -53,8 +53,8 @@ interface StackFrameProps {
  */
 export function StackFrame({ name, sizes, current, cell, onPreview, onResize, arrangement }: StackFrameProps) {
   const { t, f } = useI18n()
-  // from 은 끄기 시작할 때의 크기 — 칸 수는 늘 여기서 센다(current 는 끄는 동안 바뀐다)
-  const resizing = useRef<{ x: number; y: number; from: StackSize; to: StackSize; node: HTMLElement } | null>(null)
+  // from 은 끄기 시작할 때의 크기 — 칸 수는 늘 여기서 센다(current 는 끄는 동안 바뀐다). k 는 마지막으로 고른 칸 수, view 는 끄기 시작에 잰 손 닿는 화면 안
+  const resizing = useRef<{ x: number; y: number; from: StackSize; to: StackSize; k: number; node: HTMLElement; view: ReturnType<typeof reach> } | null>(null)
   const frame = useRef<HTMLDivElement>(null)
   const back = useRef<Animation | null>(null)
   /**
@@ -74,12 +74,12 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
   const heights = new Set(sizes.map((s) => STACK_CELLS[s][1]))
   const all: Side[] = [...(heights.size > 1 ? (['t', 'b'] as const) : []), ...(widths.size > 1 ? (['r'] as const) : [])]
   // 지금 크기 · 자리에서 어느 쪽으로도 바꿀 수 없는 손잡이는 숨긴다 — 누를 수 있는데 늘 저항만 보이면 '왜 안 되지?'다.
-  // 쪽마다 들어가는지는 가장 넉넉한 스크롤에서 본다(lib/reach.ts 의 roomiest) — 화살표 · Enter 도 같은 자리에서 고르고, 읽는 이름도 이것으로 쓸 수 있는 키를 알린다
+  // 쪽마다 들어가는지는 어느 스크롤에서든 본다(lib/reach.ts 의 fit) — 화살표 · Enter 도 같이 고르고, 읽는 이름도 이것으로 쓸 수 있는 키를 알린다
   const [ways, setWays] = useState<Partial<Record<Side, Ways>>>(() => Object.fromEntries(all.map((side) => [side, { grow: true, shrink: true }])))
   const sides = all.filter((side) => usable(ways[side]))
-  /** 손잡이 side 로 d 쪽(1 늘리기 · -1 줄이기) 들어가는 다음 크기 — 없으면 undefined */
+  /** 손잡이 side 로 d 쪽(1 늘리기 · -1 줄이기) 어느 스크롤에서든 들어가는 다음 크기와 그 스크롤 범위 — 없으면 undefined */
   const step = (node: HTMLElement, side: Side, d: 1 | -1) =>
-    fit(node, side, [d, 2 * d, 3 * d].map((n) => stepSize(sizes, current, side, n)).filter((s) => s !== current), roomiest(side))
+    fit(node, side, [d, 2 * d, 3 * d].map((n) => stepSize(sizes, current, side, n)).filter((s) => s !== current))
   const handles = useRef<Partial<Record<Side, HTMLButtonElement | null>>>({})
   // 초점이 있던 손잡이가 숨는지 — 숨으면 그린 뒤 초점을 옮긴다
   const lost = useRef(false)
@@ -111,7 +111,7 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
   const press = (button: HTMLElement, side: Side, ds: (1 | -1)[]) => {
     const node = button.closest<HTMLElement>('[data-type]')
     const next = node ? ds.map((d) => step(node, side, d)).find(Boolean) : undefined
-    if (next) onResize(next, side)
+    if (next) onResize(next.size, side)
   }
   return (
     // 테두리 층은 누름을 받지 않는다(손잡이만) — 위젯을 덮어 그 위젯의 빼기 버튼이 눌리지 않았다. 위젯 안을 누르면 판이 받는다(고르기 끄기 · 길게 눌러 옮기기)
@@ -132,7 +132,7 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
             e.currentTarget.setPointerCapture(e.pointerId)
             // 내려앉는 중이면 끝 모양으로 — 그 자리에서 다시 잡는다
             for (const a of node.getAnimations()) a.finish()
-            resizing.current = { x: e.clientX, y: e.clientY, from: current, to: current, node }
+            resizing.current = { x: e.clientX, y: e.clientY, from: current, to: current, k: 0, node, view: reach() }
             // 끄는 동안은 상단바보다도 위로(styles/widgets/stack.css)
             node.dataset.resizing = ''
           }}
@@ -145,13 +145,17 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
             const o = { r: e.clientX - r.x, t: r.y - e.clientY, b: e.clientY - r.y }[side]
             // 판은 손을 따라 늘이지 않고 그 크기의 칸으로 바로 다시 놓는다 — 크기 표시도 그 렌더에서 같이 바뀐다(current).
             // 빠르게 쓸어 몇 단계를 건너뛰었는데 그 크기가 막히면 처음 크기 쪽으로 한 단계씩 돌아오며 들어가는 크기를 고른다(lib/reach.ts 의 fit)
+            // 칸 수(k)가 그대로면 고를 것도 그대로다 — 막힌 동안 움직일 때마다 판을 다시 재지 않는다
             const k = Math.round(o / c)
-            const want = Array.from({ length: Math.abs(k) }, (_, j) => stepSize(sizes, r.from, side, k - j * Math.sign(k)))
-            const next = want[0] === r.to ? r.to : (fit(r.node, side, want) ?? r.from)
-            if (next !== r.to) {
-              onPreview(next, side)
-              r.to = next
-              haptic(8)
+            if (k !== r.k) {
+              r.k = k
+              const want = Array.from({ length: Math.abs(k) }, (_, j) => stepSize(sizes, r.from, side, k - j * Math.sign(k)))
+              const next = want[0] === r.to ? r.to : (fit(r.node, side, want, { at: scrollY, view: r.view })?.size ?? r.from)
+              if (next !== r.to) {
+                onPreview(next, side)
+                r.to = next
+                haptic(8)
+              }
             }
             // 크기가 손을 따라오지 못한 만큼(반 칸 넘게) — 그 변만 고무줄로
             const left = o - (STACK_CELLS[r.to][axis] - STACK_CELLS[r.from][axis]) * c

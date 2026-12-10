@@ -98,27 +98,42 @@ export function shifted(was: Edges & { left: number; right: number }, now: Edges
   return side === 'l' ? moved('right') || moved('top') : side === 'r' ? moved('left') || moved('top') : moved('left') || moved('right')
 }
 
-/**
- * 높이 height(px)로 바꾸면 끄는 끝이 view(손잡이가 손에 닿는 화면 안) 밖으로 나가는지 — 나가면 그 크기로 가지 않는다(손잡이 쪽에서 고무줄 저항으로 알린다).
- * 위 손잡이로 키우면 위 끝이, 다른 손잡이로 키우면 아래 끝이 움직인다. 줄이는 쪽은 막지 않는다.
- * 전에는(09245c5) 위 끝이 상단 바에 닿으면 반대쪽(아래)으로 자라고 아래 끝이 넘치면 화면이 따라 올라가, 잡지 않은 끝이 움직였다
- */
-export function blocked(was: Edges, height: number, view: Edges, fromTop: boolean): boolean {
-  if (height <= was.bottom - was.top) return false
-  return fromTop ? was.bottom - height < view.top : was.top + height > view.bottom
-}
-
 /** 막힌 손잡이를 더 끈 거리 d(px)만큼 테두리가 따라오는 거리 — 처음엔 반쯤 따라오다 max 에 다가가며 멈춘다(고무줄) */
 export const stretch = (d: number, max = 32) => (d <= 0 ? 0 : (max * d) / (d + max))
 
+/** 크기를 바꿔도 되는지 잴 때 넘기는 값 — 위젯 자리는 문서 자리(px), 화면 안 view 는 화면 자리 */
+export interface Change {
+  /** 바꾸기 직전 · 바꾼 뒤 위젯의 문서 자리 */
+  was: Edges
+  now: Edges
+  side: 'r' | 't' | 'b'
+  /** 바꾸기 직전 · 바꾼 뒤 끝까지 스크롤한 값(문서 높이 − 화면 높이, 0 아래는 0) */
+  max: number
+  maxAfter: number
+  /** 손잡이가 손에 닿는 화면 안(lib/reach.ts 의 reach) */
+  view: Edges
+  /** 끄는 중이면 지금 스크롤 — 그 자리에서만 본다. 없으면 어느 스크롤에서든(손잡이를 둘지 · 키보드) */
+  at?: number
+}
+
 /**
- * keepEdge 의 스크롤(by)을 화면 맨 위라 다 받지 못할 때 — scrollY 0 아래로는 못 올리니 모자란 만큼 판 위에 빈 자리(top, px)를 둔다.
- * 맨 위에서 위 손잡이로 줄이면 스크롤을 못 올려 아래 끝이 손 쪽으로 따라 올라왔다(손은 내리는데 위젯은 아래에서 줄어 거꾸로 보였다).
- * 위 빈 자리를 걷는 것은 아래로 스크롤하는 것과 같아 그것부터 걷는다. 돌려주는 by 는 빈 자리를 바꾼 뒤 실제로 스크롤할 만큼.
- * 아래로 못 내리는 것(문서 끝)은 StackBoard 가 편집 동안 문서 높이를 붙들고 늘려 푼다
+ * 크기를 바꿔도 되는 바꾸기 직전 스크롤의 범위 [lo, hi] — 없으면 null(그 크기로 가지 않고 고무줄 저항, 손잡이는 숨김).
+ * - 붙들 끝(keepEdge)을 스크롤만으로 제자리에 둔다: 바꾼 뒤 스크롤이 0 ~ 끝 안이다. 빈 자리 · 문서 높이를 붙들지 않아 놓은 뒤에도 그대로다.
+ *   전에는 붙들어 두었다가 놓는 순간 걷어, 짧은 홈 · 화면 맨 위 · 문서 끝에서 잡지 않은 끝이 한 칸 미끄러졌다(위를 당겼는데 아래가 변했다)
+ * - 키우면 끄는 끝이 손 닿는 화면 안에 남는다(전에는 상단 바 밑으로 들어가 손잡이 · 빼기 버튼을 못 눌렀다).
+ * - 어느 스크롤에서든 볼 때는 손잡이가 바꾸기 전에도 손 닿는 화면 안이고, 바꾼 뒤 끄는 끝이 어느 쪽으로도 화면 밖으로 나가지 않는다 — 누를 수 없는 자리에서만 되는 손잡이는 숨는다
  */
-export function makeRoom(by: number, scrollY: number, top: number): { top: number; by: number } {
-  const take = by > 0 ? Math.min(top, by) : 0
-  const short = Math.min(0, by - take + scrollY)
-  return { top: top - take - short, by: by - take - short }
+export function scrollRange({ was, now, side, max, maxAfter, view, at }: Change): [number, number] | null {
+  const by = keepEdge(was, now, side === 't')
+  const height = now.bottom - now.top
+  const grow = height > was.bottom - was.top
+  // 끄는 끝(오른쪽 손잡이는 변 가운데)의 문서 자리 — 바꾸기 전 · 바꾼 뒤. 화면 자리 = 문서 자리 − 스크롤(붙들 끝을 스크롤로 받아 바꾼 뒤도 같은 식)
+  const [before, after] = side === 't' ? [was.top, was.bottom - height] : side === 'b' ? [was.bottom, was.top + height] : [(was.top + was.bottom) / 2, was.top + height / 2]
+  let lo = Math.max(0, -by)
+  let hi = Math.min(max, maxAfter - by)
+  if (at === undefined) [lo, hi] = [Math.max(lo, before - view.bottom), Math.min(hi, before - view.top)]
+  else [lo, hi] = [Math.max(lo, at), Math.min(hi, at)]
+  if (at === undefined || (grow && side === 't')) hi = Math.min(hi, after - view.top)
+  if (at === undefined || (grow && side !== 't')) lo = Math.max(lo, after - view.bottom)
+  return lo <= hi + 0.5 ? [lo, Math.max(lo, hi)] : null
 }
