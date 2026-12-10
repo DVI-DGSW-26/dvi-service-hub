@@ -57,14 +57,14 @@ export const native = {
   hasHaptics: () => hasPlugin('Haptics'),
   /** 진동 ms. 탭한 적이 없어도 바로 울린다(navigator.vibrate 는 막힌다). 짧은 진동이라 Android 가 터치 진동으로 쳐서, 휴대폰의 터치 진동이 꺼져 있으면 울리지 않는다 */
   vibrate: (duration: number) => call('Haptics', 'vibrate', { duration }),
+  /** 앱의 이미지 고르기(PhotoPicker)가 있는지 — 없으면(웹 브라우저 · 1.4.0) 부르는 쪽이 await 없이 바로 input 을 연다 */
+  hasPhotoPicker: () => hasPlugin('PhotoPicker'),
   /**
    * 배경 이미지를 고를 수 있는 앱 — 제조사 갤러리 앱 · Google 포토 가운데 깔린 것(PhotoPickerPlugin, 1.5.1 부터). 빈 목록이면 input 하나로 고른다.
    * 웹 브라우저 · 1.4.0 은 플러그인이 없고, 1.5.0 은 gallery 를 모른다(그 앱의 갤러리 갈래는 Google 포토 화면이라) — 둘 다 빈 목록
    */
-  /** 앱의 이미지 고르기(PhotoPicker)가 있는지 — 없으면(웹 브라우저 · 1.4.0) 부르는 쪽이 await 없이 바로 input 을 연다 */
-  hasPhotoPicker: () => hasPlugin('PhotoPicker'),
   photoSources: async (): Promise<PhotoSource[]> => {
-    if (!hasPlugin('PhotoPicker')) return []
+    if (!native.hasPhotoPicker()) return []
     const s = await call<Partial<Record<PhotoSource, boolean>>>('PhotoPicker', 'sources')
     if (s.gallery === undefined) return []
     return (['gallery', 'googlePhotos'] as const).filter((k) => s[k])

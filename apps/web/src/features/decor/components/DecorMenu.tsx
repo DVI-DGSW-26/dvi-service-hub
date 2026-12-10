@@ -160,7 +160,8 @@ function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void, notice: 
   const [sources, setSources] = useState<PhotoSource[]>([])
   const [asking, setAsking] = useState(false)
   // 고를 앱이 하나뿐인데 그 앱이 실패했다 — 같은 앱을 다시 열면 또 실패하니 시스템 고르기(input)로 가는 버튼을 안내 곁에 둔다
-  const [stuck, setStuck] = useState(false)
+  // 복원 경로의 '받지 못함'(notice)도 같은 안내라 버튼을 같이 둔다
+  const [stuck, setStuck] = useState(notice === t.widgets.decor.notReceived)
 
   const pick = async (file: File | string | null) => {
     setError('')
