@@ -7,7 +7,7 @@ import { cellsFor, fits, fitsMin, grow, lookFor, minOfLooks, minProps, nudge, pl
 import { fromHalf, fromRows, parsePages } from './savedLayout.ts'
 import type { WidgetSize } from '../../../shared/widget/index.ts'
 import { guides } from './guides.ts'
-import { STACK_SIZES, keepInView, makeRoom, parseStack, stack, stackSizeOf, stepSize } from './stackLayout.ts'
+import { STACK_SIZES, blocked, keepEdge, makeRoom, stretch, parseStack, stack, stackSizeOf, stepSize } from './stackLayout.ts'
 
 const it = (i: string, x: number, y: number, w: number, h: number) => ({ i, x, y, w, h })
 const at = (page: Page, i: string) => page.find((c) => c.i === i)
@@ -320,21 +320,38 @@ test('stepSize — 손잡이는 칸 단위 크기로만: 끈 쪽 칸 수를 먼�
   assert.equal(stepSize(['m', 'l'], 'l', 'b', -2), 'm')
 })
 
-test('keepInView — 크기를 바꾸는 위젯: 위 손잡이면 아래 끝을 붙들고, 테두리 · 손잡이는 화면(view) 안에, 이미 밖이던 끝은 당겨 오지 않는다', () => {
-  const view = { top: 92, bottom: 863 }
+test('keepEdge — 손잡이는 자기 쪽 끝만: 위 손잡이면 아래 끝을, 다른 손잡이는 위 끝을 붙드는 스크롤', () => {
   const e = (top: number, bottom: number) => ({ top, bottom })
   // 가운데 위젯을 위 손잡이로 한 칸 키우면 아래 끝(600)이 제자리에 있게 그만큼 내린다 · 줄이면 올린다
-  assert.equal(keepInView(e(300, 600), e(300, 700), view, true), 100)
-  assert.equal(keepInView(e(300, 700), e(300, 600), view, true), -100)
-  // 맨 위 위젯 — 위 끝이 상단 바 밑(92)에 닿는 만큼만, 나머지는 아래로 자란다(09245c5 전에는 100 을 내려 위 끝이 0 위로 갔다)
-  assert.equal(keepInView(e(100, 400), e(100, 500), view, true), 8)
-  // 아래 손잡이로 화면 아래에서 키우면 넘친 만큼 화면이 따라 올라간다 · 넘치지 않으면 그대로
-  assert.equal(keepInView(e(500, 800), e(500, 900), view, false), 37)
-  assert.equal(keepInView(e(300, 600), e(300, 700), view, false), 0)
-  // 이미 상단 바 위로 나가 있던 위 끝은 더 밀지도 당겨 오지도 않는다
-  assert.equal(keepInView(e(50, 400), e(50, 500), view, true), 0)
-  // 아래 · 옆 손잡이는 위 끝을 붙든다 — 1×2 를 아래 손잡이로 4×4 까지 키우면 옆 위젯 줄에 안 들어가 다음 줄로 넘어가 위 끝이 두 줄(198) 튀었다
-  assert.equal(keepInView(e(369, 650), e(567, 964), { top: 84, bottom: 887 }, false), 198)
+  assert.equal(keepEdge(e(300, 600), e(300, 700), true), 100)
+  assert.equal(keepEdge(e(300, 700), e(300, 600), true), -100)
+  // 상단 바 근처여도 아래 끝을 붙든다(09245c5 에서는 위 끝을 상단 바 밑에 붙들어 아래로 자랐다)
+  assert.equal(keepEdge(e(100, 400), e(100, 500), true), 100)
+  // 아래 손잡이는 위 끝 — 화면 아래에서 키워도 화면이 따라 올라가지 않는다
+  assert.equal(keepEdge(e(500, 800), e(500, 900), false), 0)
+  // 1×2 를 아래 손잡이로 4×4 까지 키우면 다음 줄로 넘어가 위 끝이 두 줄(198) 튀었다 — 그만큼 내린다
+  assert.equal(keepEdge(e(369, 650), e(567, 964), false), 198)
+})
+
+test('blocked — 키우면 끄는 끝이 화면 밖으로 나갈 때만 막는다(손잡이 쪽 저항), 줄이기는 막지 않는다', () => {
+  const view = { top: 28, bottom: 887 }
+  const e = (top: number, bottom: number) => ({ top, bottom })
+  // 맨 위 인사 카드(위 72 · 아래 353)를 위 손잡이로 4×4(380)로 — 위 끝이 -27 이라 못 간다. 반대쪽으로 자라지 않는다
+  assert.equal(blocked(e(72, 353), 380, view, true), true)
+  // 위에 자리가 있으면 간다 — 상단 바(84) 위로 올라가도 손가락이 닿는 화면 안이면
+  assert.equal(blocked(e(142, 324), 281, view, true), false)
+  // 아래 손잡이로 화면 아래 끝을 넘게 키우면 막는다 · 줄이기는 늘 된다
+  assert.equal(blocked(e(538, 819), 380, view, false), true)
+  assert.equal(blocked(e(538, 819), 182, view, false), false)
+  assert.equal(blocked(e(-50, 300), 182, view, true), false)
+})
+
+test('stretch — 막힌 손잡이를 더 끌면 처음엔 따라오다 max 에 다가가며 멈춘다', () => {
+  assert.equal(stretch(0), 0)
+  assert.equal(stretch(-10), 0)
+  assert.equal(stretch(32), 16)
+  assert.ok(stretch(1000) < 32 && stretch(1000) > 30)
+  assert.ok(stretch(10) < stretch(20))
 })
 
 test('makeRoom — 화면 맨 위라 스크롤을 다 못 올리면 모자란 만큼 판 위 빈 자리로', () => {
