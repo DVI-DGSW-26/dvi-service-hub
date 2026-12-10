@@ -84,7 +84,7 @@
 | `/api/auth/login` | 앱이 WebView 의 이동을 가로채 Custom Tab 으로 연다 | 앱이 `app=<challenge>`(verifier 의 S256, 43자) · `link=1` 을 붙인다. 허브는 App Link 로 티켓을 보낸다. `link=1` 이 없는 앱 로그인은 오류다(2026-12-09) | `AppLogin.shouldOverrideLoad` · `api/auth/login.ts` |
 | `https://service-hub.dvi-ind.com/api/auth/return?ticket=` | 로그인을 마친 Custom Tab → 앱(App Link) | Android 가 `/.well-known/assetlinks.json` 의 패키지 이름 · 서명 지문으로 이 앱을 확인해야 앱이 받는다. 앱이 받지 못해 브라우저에 뜨면 허브가 앱으로 돌아가는 버튼을 보인다 | `AndroidManifest.xml`(autoVerify) · `lib/session.ts` 의 `APP_LINK` · `api/auth/return.ts` |
 | `POST /api/auth/app` | 앱이 받은 티켓을 WebView 로 낸다 | 본문 `ticket=…&verifier=…`(form). 허브가 쿠키를 심고 원래 페이지로 보낸다. 티켓은 60초 | `AppLogin.handleOnNewIntent` · `api/auth/app.ts` |
-| 통합 로그아웃(end_session) | 앱이 가로채 Custom Tab 에서 마친다 | 앱이 `state=app-logout` 을 붙이고, 돌아온 허브(middleware)가 `/api/auth/return?logout=1` 로 앱에 돌려보낸다 | `AppLogin` 의 `LOGOUT_STATE` · `lib/session.ts` 의 `APP_LOGOUT_STATE` |
+| `/api/auth/logout` | 앱이 가로채지 않는다. WebView 안에서 허브가 마친다 | 허브가 refresh token 으로 통합 로그인 세션을 서버에서 끝내고(end_session 으로 브라우저를 보내지 않는다) WebView 에 '로그인이 필요해요' 안내를 보인다. 앱의 end_session 가로채기 · `state=app-logout` 은 1.5.1 에서 지웠다(2026-12-10, ADR 0008 고침 3 · 4) | `api/auth/logout.ts` · `api/auth/refresh.ts` · `middleware.ts` |
 | `intent://` 링크 | 빠른 바로가기의 플로우 · Gmail 앱 열기 | 앱이 Chrome 처럼 연다. 앱이 없으면 `browser_fallback_url`(https 만)로 | `IntentLinks.java` |
 | 다른 서비스의 https 링크 | 업무시스템 카드 · 줄 · 타일 등 허브 · 통합 로그인 밖 주소 | 그 주소를 맡은 앱(App Link 로 확인된 앱 · 설치된 PWA 의 WebAPK)이 있으면 그 앱으로(`FLAG_ACTIVITY_REQUIRE_NON_BROWSER`, Android 11 부터), 없으면 Custom Tab 으로. 웹은 아무것도 하지 않는다(2026-12-10) | `IntentLinks.openInApp` · `AppLogin.shouldOverrideLoad` |
 
