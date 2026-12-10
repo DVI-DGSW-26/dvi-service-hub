@@ -1,5 +1,5 @@
 import { Image } from 'lucide-react'
-import { useRef, useState, type SyntheticEvent } from 'react'
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import type { Decor, DecorKind } from '../hooks/useDecor'
 import { usePopover } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
@@ -26,18 +26,50 @@ interface DecorMenuProps {
 export function DecorMenu({ kind, decor, className, panelClassName = '' }: DecorMenuProps) {
   const { open, toggle, close, ref } = usePopover()
   const { t } = useI18n()
+  // 고르는 동안 앱이 내려갔다 돌아와 그림을 넣지 못했다(decor.failed) — 이 메뉴를 열어 까닭을 보인다.
+  // 같은 칸의 메뉴가 둘(휴대폰 탭 바 · 넓은 화면 편집 독)이라 화면에 보이는 것만 연다
+  const [notice, setNotice] = useState('')
+  const failed = decor.failed
+  useEffect(() => {
+    if (failed?.kind !== kind) return
+    // 편집이 막 열린 참이라 탭 바가 아직 보이지 않을 수 있다 — 보일 때까지 프레임마다(1초까지) 본다
+    let tries = 0
+    let id = 0
+    const show = () => {
+      if (!ref.current?.checkVisibility()) {
+        if (++tries < 60) id = requestAnimationFrame(show)
+        return
+      }
+      const f = decor.takeFailed(kind)
+      if (!f) return
+      setNotice(t.widgets.decor[f.reason])
+      if (!open) toggle()
+    }
+    show()
+    return () => cancelAnimationFrame(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- failed 가 바뀔 때만 본다
+  }, [failed])
 
   return (
     // data-open — 열려 있는 동안 위젯 칸을 다른 위젯 위로(styles/widgets/grid.css)
     <div ref={ref} data-open={open || undefined} className="relative">
-      <button type="button" onClick={toggle} aria-expanded={open} className={className}>
+      {/* 손으로 열 때는 안내 없이 — notice 는 그림을 넣지 못해 이 메뉴가 스스로 열렸을 때만 */}
+      <button
+        type="button"
+        onClick={() => {
+          setNotice('')
+          toggle()
+        }}
+        aria-expanded={open}
+        className={className}
+      >
         <Image className="size-[18px]" aria-hidden="true" />
         <span className="max-sm:sr-only">{t.widgets.decor.button[kind]}</span>
       </button>
 
       {open && (
         <PopoverPanel label={t.widgets.decor[kind]} onClose={close} className={`w-[min(320px,calc(100vw-24px))] p-4 ${panelClassName}`}>
-          <DecorRow kind={kind} decor={decor} onAdjust={close} />
+          <DecorRow kind={kind} decor={decor} notice={notice} onAdjust={close} />
           <p className="mt-3 text-[11px] text-muted dv:text-xs dv:text-fg-subtle">{inApp() ? t.theme.savedOnDevice : t.theme.savedLocally}</p>
         </PopoverPanel>
       )}
@@ -49,9 +81,9 @@ export function DecorMenu({ kind, decor, className, panelClassName = '' }: Decor
 const hideBroken = (e: SyntheticEvent<HTMLImageElement>) => void (e.currentTarget.hidden = true)
 
 /** 기본 배경 · 미리보기 · 고르기 · 위치 조정 · 기본으로. 위치 조정을 시작하면 메뉴를 닫는다(onAdjust) — 기본 배경은 눌러 보며 고르게 메뉴를 둔다 */
-function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; onAdjust: () => void }) {
+function DecorRow({ kind, decor, notice, onAdjust }: { kind: DecorKind; decor: Decor; notice: string; onAdjust: () => void }) {
   const { t } = useI18n()
-  const { open, input, error, fallback, pick } = usePicker(kind, decor, onAdjust)
+  const { open, input, error, fallback, pick } = usePicker(kind, decor, onAdjust, notice)
   const image = decor[kind]
 
   return (
@@ -121,10 +153,10 @@ function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; on
  * 앱(1.5.1 부터)은 깔린 갤러리 앱 · Google 포토로 고른다 — 둘이면 어느 앱으로 고를지 시트로 묻고, 하나면 묻지 않고 그 앱을 연다.
  * 둘 다 없거나 웹 브라우저 · 옛 앱(native.photoSources 가 빈 목록)이면 지금처럼 input 하나다. 깔린 앱은 누르는 순간 묻는다(그사이 깔거나 지웠을 수 있다)
  */
-function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void) {
+function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void, notice: string) {
   const { t } = useI18n()
   const ref = useRef<HTMLInputElement>(null)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(notice)
   const [sources, setSources] = useState<PhotoSource[]>([])
   const [asking, setAsking] = useState(false)
   // 고를 앱이 하나뿐인데 그 앱이 실패했다 — 같은 앱을 다시 열면 또 실패하니 시스템 고르기(input)로 가는 버튼을 안내 곁에 둔다

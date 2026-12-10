@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
-import { fitImage, KEYS, native, readPref, readPrefJson, writePref } from '@/shared/lib'
+import { useEffect, useRef, useState } from 'react'
+import { fitImage, ImageTooLargeError, KEYS, native, readPref, readPrefJson, writePref } from '@/shared/lib'
 import { CENTER, MAX_ZOOM, type DecorPos } from '../lib/wallpaper'
 import { knownImage, type DecorKind } from '../lib/presets'
 
 export type { DecorKind }
 export type { DecorPos }
+/** 복원 경로에서 그림을 넣지 못한 까닭 — 꾸미기 메뉴의 안내 문구 이름(widgets.decor) */
+export type DecorFailure = 'notReceived' | 'unreadable' | 'tooLarge' | 'notSaved'
 
 /** 긴 변 최대 px — 배경은 화면을 덮고, 인사 카드 그림은 카드를 덮는다 */
 const MAX: Record<DecorKind, number> = { wallpaper: 1920, hero: 1200 }
@@ -28,6 +30,10 @@ export function useDecor(onRestoredPick?: () => void) {
   const [saved, setSaved] = useState(() => ({ wallpaper: loadPos('wallpaper'), hero: loadPos('hero') }))
   const [pos, setPos] = useState(saved)
   const [adjusting, setAdjusting] = useState<DecorKind | null>(null)
+  // 복원 경로에서 그림을 넣지 못한 칸과 까닭 — 그 칸의 꾸미기 메뉴(DecorMenu)가 takeFailed 로 한 번만 받아 열리며 안내로 보인다.
+  // failed 는 메뉴를 깨우는 신호, 받을 것은 ref — 같은 칸의 메뉴가 둘이거나 effect 가 두 번 돌아도(StrictMode) 하나만 연다
+  const [failed, setFailed] = useState<{ kind: DecorKind; reason: DecorFailure } | null>(null)
+  const unshown = useRef<{ kind: DecorKind; reason: DecorFailure } | null>(null)
 
   const savePos = (kind: DecorKind, p: DecorPos) => {
     setSaved((s) => ({ ...s, [kind]: p }))
@@ -62,11 +68,20 @@ export function useDecor(onRestoredPick?: () => void) {
       const kind = readPref(KEYS.decorPicking)
       writePref(KEYS.decorPicking, null)
       if (kind !== 'wallpaper' && kind !== 'hero') return
-      // 넣고 위치 조정이 시작된 뒤에만 편집을 연다. 못 읽었거나 저장하지 못하면 안내를 보일 메뉴가 없으니 편집을 열지 않는다 — 설명 없이 편집만 열리면 '왜?' 가 된다
-      void file
-        .then((f) => set(kind, f))
-        .then((saved) => saved && onRestoredPick?.())
-        .catch(() => undefined)
+      // 넣지 못하면 고른 그림이 말없이 사라지지 않게 편집과 그 칸의 메뉴를 열어 까닭을 보인다(failed) — 화면에 뜨는 알림 부품이 따로 없다
+      const fail = (reason: DecorFailure) => {
+        unshown.current = { kind, reason }
+        setFailed(unshown.current)
+        onRestoredPick?.()
+      }
+      void file.then(
+        (f) =>
+          set(kind, f).then(
+            (saved) => (saved ? onRestoredPick?.() : fail('notSaved')),
+            (e: unknown) => fail(e instanceof ImageTooLargeError ? 'tooLarge' : 'unreadable'),
+          ),
+        () => fail('notReceived'),
+      )
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 위 주석: 첫 클로저로 충분하다
   }, [])
@@ -86,6 +101,14 @@ export function useDecor(onRestoredPick?: () => void) {
       else setPos((s) => ({ ...s, [adjusting]: saved[adjusting] }))
     },
     set,
+    failed,
+    /** 그 칸의 받지 않은 실패를 한 번만 돌려준다 */
+    takeFailed: (kind: DecorKind) => {
+      const f = unshown.current
+      if (f?.kind !== kind) return null
+      unshown.current = null
+      return f
+    },
   }
 }
 
