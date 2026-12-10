@@ -260,7 +260,8 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     swallow.current = false
     const i = (e.target as Element).closest<HTMLElement>('[data-type]')?.dataset.type
-    if (e.button !== 0 || i === undefined || fromOverlay(e) || (e.target as Element).closest('button, input, .no-drag')) return
+    // 쉴 때는 위젯 안 버튼(한 줄 위젯은 통째로 버튼)을 길게 눌러도 든다 — 짧게 누르면 버튼 그대로. 편집 중 버튼은 손잡이 · 빼기뿐이라 들지 않는다(내용은 inert)
+    if (e.button !== 0 || i === undefined || fromOverlay(e) || (e.target as Element).closest(editing ? 'button, input, .no-drag' : 'input, .no-drag')) return
     held.current = { i, id: e.pointerId, x: e.clientX, y: e.clientY, lifted: false, moved: false, timer: window.setTimeout(lift, HOLD), ox: 0, oy: 0 }
   }
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
