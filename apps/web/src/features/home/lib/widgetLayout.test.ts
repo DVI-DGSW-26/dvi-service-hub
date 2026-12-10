@@ -338,7 +338,7 @@ test('blocked — 키우면 끄는 끝이 화면 밖으로 나갈 때만 막는�
   const e = (top: number, bottom: number) => ({ top, bottom })
   // 맨 위 인사 카드(위 72 · 아래 353)를 위 손잡이로 4×4(380)로 — 위 끝이 -27 이라 못 간다. 반대쪽으로 자라지 않는다
   assert.equal(blocked(e(72, 353), 380, view, true), true)
-  // 위에 자리가 있으면 간다 — 상단 바(84) 위로 올라가도 손가락이 닿는 화면 안이면
+  // 위에 자리가 있으면 간다(view 는 상단 바 아래 + 손잡이 자리)
   assert.equal(blocked(e(142, 324), 281, view, true), false)
   // 아래 손잡이로 화면 아래 끝을 넘게 키우면 막는다 · 줄이기는 늘 된다
   assert.equal(blocked(e(538, 819), 380, view, false), true)

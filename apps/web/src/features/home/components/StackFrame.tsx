@@ -68,7 +68,8 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
     onResize(to, side)
   }
   return (
-    <div ref={frame} className="stack-frame @container absolute -inset-1.5 z-10 animate-materialize rounded-[30px] border-2 border-accent dv:rounded-[1.125rem] dv:border-brand">
+    // 테두리 층은 누름을 받지 않는다(손잡이만) — 위젯을 덮어 그 위젯의 빼기 버튼이 눌리지 않았다. 위젯 안을 누르면 판이 받는다(고르기 끄기 · 길게 눌러 옮기기)
+    <div ref={frame} className="stack-frame @container pointer-events-none absolute -inset-1.5 z-10 animate-materialize rounded-[30px] border-2 border-accent dv:rounded-[1.125rem] dv:border-brand">
       {sides.map((side) => (
         <button
           key={side}
@@ -108,7 +109,7 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
           onLostPointerCapture={() => resizing.current && end(side, resizing.current.to)}
           // 키보드(Enter · Space)로 누르면 한 단계 — 오른쪽 · 아래는 늘리고 왼쪽 · 위는 줄인다. 손으로 누르기만 한 것(detail > 0)은 끄기의 일부라 그냥 둔다
           onClick={(e) => e.detail === 0 && onResize(stepSize(sizes, current, side, side === 'r' || side === 'b' ? 1 : -1), side)}
-          className={`absolute grid size-11 touch-none place-items-center ${HANDLE[side]}`}
+          className={`pointer-events-auto absolute grid size-11 touch-none place-items-center ${HANDLE[side]}`}
         >
           <span className="size-3.5 rounded-full border-2 border-accent bg-bg shadow-[0_1px_4px_oklch(0_0_0/0.3)]" />
         </button>
