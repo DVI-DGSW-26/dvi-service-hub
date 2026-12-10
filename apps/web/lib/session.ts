@@ -24,6 +24,11 @@ export const REFRESH_COOKIE = 'hub_rt';
  */
 export const SESSION_SECONDS = 10 * 60;
 /**
+ * 로그아웃한 사람의 hub_session 값. middleware 는 이것을 보면 세션을 늘리러 보내지 않고 '로그인이 필요해요' 안내를 보인다.
+ * 세션이 끝났을 뿐인 사람(만료 · 쿠키 없음)과 가르는 표시다. 어느 로그인이든 hub_session 을 새로 심어 저절로 지워진다(웹 callback · 앱 티켓)
+ */
+export const SIGNED_OUT = 'out';
+/**
  * 역할만 담은 쿠키 — 서비스 이동 버튼(switcher.js)이 다른 사이트 화면에서 /api/switcher/access 로 묻는다.
  * 그 요청에는 로그인 쿠키(SameSite=Lax)가 따라오지 않아 이것만 SameSite=None 으로 둔다.
  * 세션 쿠키를 None 으로 바꾸지 않는다(허브 전체가 다른 사이트 요청에 열린다). 이 쿠키로는 로그인이 되지 않는다.
@@ -113,11 +118,13 @@ export async function verifySession<T extends Signed = Session>(
 /**
  * verifySession 이 null 일 때 그 이유 — 로그용. verifySession 이 null 인 쿠키에만 부른다.
  *   none     쿠키가 없다
+ *   signed_out  이 브라우저에서 로그아웃했다(SIGNED_OUT)
  *   expired  서명은 맞고 끝났다 — 갱신하면 된다
  *   invalid  서명 · 모양이 틀렸다 — 깨지거나 조작된 쿠키, 또는 SESSION_SECRET 이 바뀌었다. 어느 쪽인지는 모른다
  */
-export async function sessionProblem(token: string | null, secret: string | undefined): Promise<'none' | 'expired' | 'invalid'> {
+export async function sessionProblem(token: string | null, secret: string | undefined): Promise<'none' | 'signed_out' | 'expired' | 'invalid'> {
   if (!token) return 'none';
+  if (token === SIGNED_OUT) return 'signed_out';
   return (await openSigned(token, secret, SESSION_COOKIE)) ? 'expired' : 'invalid';
 }
 

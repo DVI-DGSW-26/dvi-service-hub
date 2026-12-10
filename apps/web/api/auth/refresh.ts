@@ -10,13 +10,15 @@
  *         401           거절됐다 — 화면이 통합 로그인으로 보낸다
  *         502           Keycloak 에 닿지 못했다 — 세션은 그대로 둔다
  *   GET   middleware 가 세션이 끝난 페이지 이동을 보낸다. 늘리고 ?next= 로 돌려보내거나, 거절되면 통합 로그인으로
+ *   GET ?logout=1  로그아웃(api/auth/logout.ts 가 보낸다) — refresh token 으로 통합 로그인 세션을 끝내고 쿠키를 지운 뒤 / 로.
+ *                  hub_rt 가 이 경로에만 실려 와 여기서 한다
  *
  * 갱신이 거절되면(퇴사 · SSO 세션 끝 · 재사용 탐지) 통합 로그인으로 보낸다. 쿠키는 지우지 않는다(아래 handler).
  * 그래도 퇴사 처리 · 권한 변경은 10분 안에 반영된다 — hub_session 을 더 늘릴 수 없다.
  */
 import { REFRESH_COOKIE, readCookie } from '../../lib/session.js';
 import { configError, discover, htmlError, redirect, safePath, type OidcMetadata } from '../../lib/oidc.js';
-import { claimsOf, refreshTokens, sessionCookies, tooLarge } from '../../lib/keycloak.js';
+import { claimsOf, endSession, refreshTokens, sessionCookies, signedOutCookies, tooLarge } from '../../lib/keycloak.js';
 import { clip, log, requestId } from '../../lib/log.js';
 
 export const config = { runtime: 'edge' };
@@ -50,13 +52,38 @@ async function renew(req: Request, secret: string, issuer: string, clientId: str
   return sessionCookies(token, read.claims, read.access, secret);
 }
 
+/**
+ * 로그아웃 — 통합 로그인 세션을 끝내고 허브 쿠키를 로그아웃 표시로 바꾼다. Keycloak 이 받지 않거나 닿지 않아도 허브에서는 로그아웃한다.
+ * refresh token 이 없으면 통합 로그인 세션도 이미 끝났다(쿠키 수명이 그 세션 길이다)
+ */
+async function logout(req: Request): Promise<Response> {
+  const issuer = process.env.OIDC_ISSUER;
+  const clientId = process.env.OIDC_CLIENT_ID;
+  const refreshToken = readCookie(req, REFRESH_COOKIE);
+  let sso: Awaited<ReturnType<typeof endSession>> | 'none' = 'none';
+  if (refreshToken && issuer && clientId) {
+    try {
+      // shortcut: 화면의 갱신과 같은 순간에 누르면 막 바뀐 refresh token 이라 rejected 로 끝나 통합 로그인이 남을 수 있다, 잦으면 id_token_hint 로 브라우저 로그아웃을 더한다
+      sso = await endSession(await discover(issuer), refreshToken, { id: clientId, secret: process.env.OIDC_CLIENT_SECRET });
+    } catch {
+      sso = 'unreachable';
+    }
+  }
+  log(sso === 'unreachable' ? 'error' : 'info', 'logout', sso === 'unreachable' ? 'keycloak' : 'user', { sso, rid: requestId(req) });
+  return redirect(new URL('/', req.url).toString(), ...signedOutCookies());
+}
+
 const json = (body: unknown, status: number, cookies: string[] = []) => {
   const headers = new Headers({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   for (const c of cookies) headers.append('Set-Cookie', c);
   return new Response(JSON.stringify(body), { status, headers });
 };
 
-export default async function handler(req: Request): Promise<Response> {
+export default function handler(req: Request): Promise<Response> {
+  return req.method === 'GET' && new URL(req.url).searchParams.get('logout') === '1' ? logout(req) : renewal(req);
+}
+
+async function renewal(req: Request): Promise<Response> {
   const secret = process.env.SESSION_SECRET;
   const issuer = process.env.OIDC_ISSUER;
   const clientId = process.env.OIDC_CLIENT_ID;

@@ -1,6 +1,7 @@
 // 테마 설정(화면 모드 · 강조색 · 유리 효과 · 애니메이션). 이 브라우저의 localStorage 에만 저장한다.
 
 import { KEYS, applyDesign, inApp, native, readPref, savedDesign } from '@/shared/lib'
+import { setGlassAttr } from './glass'
 import { GLASS_LEGACY, glassSee, parseLevel, wallVeil } from './levels'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
@@ -45,7 +46,7 @@ export const savedGlass = () => {
 }
 
 export function applyGlass(on: boolean) {
-  document.documentElement.dataset.glass = on ? 'on' : 'off'
+  setGlassAttr(document.documentElement, on, requestAnimationFrame)
 }
 
 /** 루트에 수 하나를 CSS 변수로 적는다. null 이면 지워 CSS 의 기본값(지금 모습)을 쓴다 */

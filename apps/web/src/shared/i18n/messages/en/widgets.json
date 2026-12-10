@@ -88,6 +88,8 @@
       "graphite": "Graphite"
     },
     "choose": "Choose image",
+    "gallery": "Gallery",
+    "googlePhotos": "Google Photos",
     "reset": "Use default",
     "adjust": "Reposition",
     "adjustHint": { "wallpaper": "Drag anywhere to move the background", "hero": "Drag anywhere to move the greeting card image" },

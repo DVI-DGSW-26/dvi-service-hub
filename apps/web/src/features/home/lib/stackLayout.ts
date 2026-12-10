@@ -82,14 +82,33 @@ export interface Edges {
 }
 
 /**
- * 크기를 바꾼 위젯을 따라 화면을 얼마나 스크롤할지(px, 양수면 아래로) — was 는 바꾸기 직전, now 는 바꾼 뒤 위젯의 화면 자리, view 는 테두리 · 손잡이가 머물 곳(상단 바 아래 ~ 화면 아래 끝).
- * 위 손잡이(fromTop)면 아래 끝이 제자리에 있게 한다 — 위젯은 위에서부터 쌓여 늘면 아래로 자라 손과 반대로 움직였다.
- * 다만 테두리 · 손잡이는 view 안에 붙든다(One UI 처럼 판 안에서만) — 위 끝이 view 에 닿으면 그 뒤로는 아래로 자라고, 아래 끝이 넘치면 화면이 따라 올라간다.
- * 이미 view 밖에 있던 가장자리는 더 밀지만 않고 당겨 오지는 않는다(끄는 중 위젯이 튀지 않게)
+ * 크기를 바꾼 위젯의 반대쪽 끝을 제자리에 두려면 화면을 얼마나 스크롤할지(px, 양수면 아래로) — was 는 바꾸기 직전, now 는 바꾼 뒤 위젯의 화면 자리.
+ * 손잡이는 늘 자기 쪽 끝만 움직인다(사용자 결정, 2026-12-10): 위 손잡이(fromTop)면 아래 끝을, 다른 손잡이는 위 끝을 붙든다.
+ * 위젯은 위에서부터 쌓여 그냥 두면 늘 아래로 자랐고, 폭이 바뀌어 다음 줄로 넘어가면(1×2 → 4×4 등) 위 끝이 두 줄씩 튀었다
  */
-export function keepInView(was: Edges, now: Edges, view: Edges, fromTop: boolean): number {
-  const top = Math.min(view.top, was.top)
-  const bottom = Math.max(view.bottom, was.bottom)
-  const keep = fromTop ? now.bottom - was.bottom : 0
-  return Math.min(Math.max(keep, now.bottom - bottom), now.top - top)
+export const keepEdge = (was: Edges, now: Edges, fromTop: boolean) => (fromTop ? now.bottom - was.bottom : now.top - was.top)
+
+/**
+ * 높이 height(px)로 바꾸면 끄는 끝이 view(손잡이가 손에 닿는 화면 안) 밖으로 나가는지 — 나가면 그 크기로 가지 않는다(손잡이 쪽에서 고무줄 저항으로 알린다).
+ * 위 손잡이로 키우면 위 끝이, 다른 손잡이로 키우면 아래 끝이 움직인다. 줄이는 쪽은 막지 않는다.
+ * 전에는(09245c5) 위 끝이 상단 바에 닿으면 반대쪽(아래)으로 자라고 아래 끝이 넘치면 화면이 따라 올라가, 잡지 않은 끝이 움직였다
+ */
+export function blocked(was: Edges, height: number, view: Edges, fromTop: boolean): boolean {
+  if (height <= was.bottom - was.top) return false
+  return fromTop ? was.bottom - height < view.top : was.top + height > view.bottom
+}
+
+/** 막힌 손잡이를 더 끈 거리 d(px)만큼 테두리가 따라오는 거리 — 처음엔 반쯤 따라오다 max 에 다가가며 멈춘다(고무줄) */
+export const stretch = (d: number, max = 32) => (d <= 0 ? 0 : (max * d) / (d + max))
+
+/**
+ * keepEdge 의 스크롤(by)을 화면 맨 위라 다 받지 못할 때 — scrollY 0 아래로는 못 올리니 모자란 만큼 판 위에 빈 자리(top, px)를 둔다.
+ * 맨 위에서 위 손잡이로 줄이면 스크롤을 못 올려 아래 끝이 손 쪽으로 따라 올라왔다(손은 내리는데 위젯은 아래에서 줄어 거꾸로 보였다).
+ * 위 빈 자리를 걷는 것은 아래로 스크롤하는 것과 같아 그것부터 걷는다. 돌려주는 by 는 빈 자리를 바꾼 뒤 실제로 스크롤할 만큼.
+ * 아래로 못 내리는 것(문서 끝)은 StackBoard 가 편집 동안 문서 높이를 붙들고 늘려 푼다
+ */
+export function makeRoom(by: number, scrollY: number, top: number): { top: number; by: number } {
+  const take = by > 0 ? Math.min(top, by) : 0
+  const short = Math.min(0, by - take + scrollY)
+  return { top: top - take - short, by: by - take - short }
 }

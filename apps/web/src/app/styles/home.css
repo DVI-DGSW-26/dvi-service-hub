@@ -27,7 +27,7 @@
     background: color-mix(in oklch, var(--color-bg) calc(var(--wall-veil, 0.55) * 100%), transparent);
   }
   /*
-   * 홈 밖(업무시스템 · 사내정보 · 설정) — 목록 · 글을 읽는 화면이라 색만 은은하게 남긴다. 그림을 한 번 흐려 둔 겹을 위에 얹고 투명도만 바꾼다
+   * 홈 밖(업무시스템 · 사내정보 · 설정) — 목록 · 글을 읽는 화면이라 홈보다 은은하게 깐다. 그림을 한 번 흐려 둔 겹을 위에 얹고 투명도만 바꾼다
    * (흐림 값을 바꾸면 매 프레임 화면 전체를 다시 흐린다). 탭을 미는 동안은 useSwipeTabs 가 --wall-muted · --wall-shown 을 손 위치에 맞춰 적는다.
    * 전에는 홈에서 옆 탭으로 천천히 밀면 옆 화면이 선명한 배경 위에 있다가, 넘어간 뒤에 배경이 흐려지며 밝아져 화면이 한 번 번쩍였다
    */
@@ -47,11 +47,15 @@
   .wallpaper-muted > img {
     filter: blur(24px) saturate(0.8);
   }
+  /*
+   * 홈 밖 덮개는 홈 덮개(--wall-veil)와 바탕색 사이 15% 자리(기본 0.55 → 0.62) — 홈보다 늘 진해 글자 대비는 홈 계산(아래 유리 비침)보다 낫고,
+   * 배경 선명도를 따라 같이 옅어진다. 전에는 80% 로 고정이라 흐린 그림이 거의 보이지 않았다
+   */
   .wallpaper-muted::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: color-mix(in oklch, var(--color-bg) 80%, transparent);
+    background: color-mix(in oklch, var(--color-bg) calc((var(--wall-veil, 0.55) * 0.85 + 0.15) * 100%), transparent);
   }
   .wallpaper[data-muted] {
     --wall-muted: 1;

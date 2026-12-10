@@ -1,8 +1,9 @@
 import { useRef } from 'react'
 import { useI18n } from '@/shared/i18n'
-import { haptic } from '@/shared/lib'
 import type { StackSize } from '@/shared/widget'
-import { STACK_CELLS, stepSize } from '../lib/stackLayout'
+import { STACK_CELLS, stepSize, stretch } from '../lib/stackLayout'
+import { EASE } from '@/shared/constants'
+import { haptic, motionOff } from '@/shared/lib'
 
 /**
  * 테두리 손잡이 자리 — 변 한가운데(누르는 칸 44px). 위 · 아래는 테두리 선 위에, 좌우는 선 안쪽에:
@@ -15,6 +16,7 @@ const HANDLE = {
   b: 'left-1/2 -bottom-[22px] -translate-x-1/2 cursor-ns-resize',
 }
 export type Side = keyof typeof HANDLE
+const SIDE_PROP = { l: 'left', r: 'right', t: 'top', b: 'bottom' } as const
 
 interface StackFrameProps {
   /** 위젯 이름 — 손잡이의 읽는 이름 */
@@ -25,8 +27,8 @@ interface StackFrameProps {
   current: StackSize
   /** 한 칸(+ 간격)의 [폭, 높이](px) — 넓은 화면(태블릿 · 휴대폰 가로)은 칸 높이가 폭보다 낮다(styles/widgets/stack.css) */
   cell: () => [number, number]
-  /** 끄는 동안 놓으면 될 크기가 바뀌었다 — 판이 위젯을 그 크기의 칸으로 다시 놓고 이웃을 비킨다(저장은 놓을 때만) */
-  onPreview: (size: StackSize, side: Side) => void
+  /** 끄는 동안 놓으면 될 크기가 바뀌었다 — 판이 위젯을 그 크기의 칸으로 다시 놓고 이웃을 비킨다(저장은 놓을 때만). 끄는 끝이 화면 밖으로 나가 못 가면 false */
+  onPreview: (size: StackSize, side: Side) => boolean
   /** 놓았다(키보드면 한 단계) — 칸 수로 정한 크기와 끈 변. 판이 그 크기로 칸을 다시 놓는다 */
   onResize: (size: StackSize, side: Side) => void
 }
@@ -40,16 +42,33 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
   const { t, f } = useI18n()
   // from 은 끄기 시작할 때의 크기 — 칸 수는 늘 여기서 센다(current 는 끄는 동안 바뀐다)
   const resizing = useRef<{ x: number; y: number; from: StackSize; to: StackSize; node: HTMLElement } | null>(null)
+  const frame = useRef<HTMLDivElement>(null)
+  /**
+   * 막힌 손잡이(1~4 칸 끝 · 화면 끝)를 더 끌면 테두리의 그 변만 고무줄처럼 조금 따라오다 멈춘다 — 크기는 그대로, 반대쪽은 움직이지 않는다.
+   * px 는 바깥쪽이 양수. 0 이면 놓을 때처럼 제자리로 돌아간다
+   */
+  const band = (side: Side, px: number) => {
+    const style = frame.current?.style
+    if (!style) return
+    const at = (v: number) => `calc(-0.375rem - ${v}px)`
+    if (px) style[SIDE_PROP[side]] = at(px)
+    else if (style[SIDE_PROP[side]]) {
+      const from = style[SIDE_PROP[side]]
+      style[SIDE_PROP[side]] = ''
+      if (!motionOff()) frame.current?.animate([{ [SIDE_PROP[side]]: from }, { [SIDE_PROP[side]]: at(0) }], { duration: 220, easing: EASE })
+    }
+  }
   const widths = new Set(sizes.map((s) => STACK_CELLS[s][0]))
   const heights = new Set(sizes.map((s) => STACK_CELLS[s][1]))
   const sides = [...(heights.size > 1 ? (['t', 'b'] as const) : []), ...(widths.size > 1 ? (['l', 'r'] as const) : [])]
   const end = (side: Side, to: StackSize) => {
+    band(side, 0)
     delete resizing.current?.node.dataset.resizing
     resizing.current = null
     onResize(to, side)
   }
   return (
-    <div className="stack-frame @container absolute -inset-1.5 z-10 animate-materialize rounded-[30px] border-2 border-accent dv:rounded-[1.125rem] dv:border-brand">
+    <div ref={frame} className="stack-frame @container absolute -inset-1.5 z-10 animate-materialize rounded-[30px] border-2 border-accent dv:rounded-[1.125rem] dv:border-brand">
       {sides.map((side) => (
         <button
           key={side}
@@ -73,11 +92,15 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
             // 바깥으로 끈 거리 — 반 칸을 넘을 때마다 다음 크기로(표시 · 진동)
             const o = { l: r.x - e.clientX, r: e.clientX - r.x, t: r.y - e.clientY, b: e.clientY - r.y }[side]
             const next = stepSize(sizes, r.from, side, Math.round(o / c))
-            if (next === r.to) return
-            r.to = next
             // 판은 손을 따라 늘이지 않고 그 크기의 칸으로 바로 다시 놓는다 — 크기 표시도 그 렌더에서 같이 바뀐다(current)
-            onPreview(next, side)
-            haptic(8)
+            if (next !== r.to && onPreview(next, side)) {
+              r.to = next
+              haptic(8)
+            }
+            // 크기가 손을 따라오지 못한 만큼(반 칸 넘게) — 그 변만 고무줄로
+            const axis = side === 'l' || side === 'r' ? 0 : 1
+            const left = o - (STACK_CELLS[r.to][axis] - STACK_CELLS[r.from][axis]) * c
+            band(side, Math.sign(left) * stretch(Math.abs(left) - c / 2))
           }}
           onPointerUp={() => resizing.current && end(side, resizing.current.to)}
           // 시스템이 손을 가져가면(스크롤 등) 처음 크기로 내려앉는다

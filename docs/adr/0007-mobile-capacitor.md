@@ -68,6 +68,8 @@
 | `setBarStyle` | `SystemBars.setStyle` | `{ style: 'DARK' \| 'LIGHT' }` | 없음. 창 바탕을 기본색으로 되돌리므로 바탕은 그 뒤에 칠한다 | Capacitor 8 코어 |
 | `setWindowBackground` | `HubTheme.setBackground` | `{ color: '#rrggbb' }` | 형식이 틀리면 거절 | `HubThemePlugin.java` |
 | `vibrate` | `Haptics.vibrate` | `{ duration }` — ms | 없음. 1.4.0 부터 있다. 웹은 `hasHaptics()`(앱이 넣는 `Capacitor.PluginHeaders` 에 Haptics 가 있는지)로 가려 부르고, 없으면 `navigator.vibrate` 를 쓴다. 휴대폰의 터치 진동이 꺼져 있으면 울리지 않는다 | `@capacitor/haptics` |
+| `hasPhotoPicker` · `photoSources` | `PhotoPicker.sources` | 없음 | `{ googlePhotos }` — Google 포토가 깔려 있는지. 1.4.0 다음 앱부터 있다. 웹은 `hasPhotoPicker()`(`PluginHeaders` 에 PhotoPicker 가 있는지)로 가려, 없으면(웹 브라우저 · 옛 앱) 배경 메뉴가 지금처럼 `input type=file` 하나다 | `PhotoPickerPlugin.java` |
+| `pickPhoto` | `PhotoPicker.pick` | `{ from: 'gallery' \| 'googlePhotos' }` — 갤러리는 시스템 사진 고르기(없는 기기는 문서 고르기), Google 포토는 그 앱의 고르기 화면 | 고르면 `{ uri }`(content 주소만), 닫으면 `{}`. Google 포토가 없으면 오류 코드 `NOT_INSTALLED` — 웹은 그때 버튼을 감춰 부르지 않는다. 웹은 `Capacitor.convertFileSrc` 주소(`/_capacitor_content_/…`)로 읽어 File 로 바꾼다 | `PhotoPickerPlugin.java` |
 
 ### 앱이 페이지에 넣는 값
 
@@ -84,6 +86,7 @@
 | `POST /api/auth/app` | 앱이 받은 티켓을 WebView 로 낸다 | 본문 `ticket=…&verifier=…`(form). 허브가 쿠키를 심고 원래 페이지로 보낸다. 티켓은 60초 | `AppLogin.handleOnNewIntent` · `api/auth/app.ts` |
 | 통합 로그아웃(end_session) | 앱이 가로채 Custom Tab 에서 마친다 | 앱이 `state=app-logout` 을 붙이고, 돌아온 허브(middleware)가 `/api/auth/return?logout=1` 로 앱에 돌려보낸다 | `AppLogin` 의 `LOGOUT_STATE` · `lib/session.ts` 의 `APP_LOGOUT_STATE` |
 | `intent://` 링크 | 빠른 바로가기의 플로우 · Gmail 앱 열기 | 앱이 Chrome 처럼 연다. 앱이 없으면 `browser_fallback_url`(https 만)로 | `IntentLinks.java` |
+| 다른 서비스의 https 링크 | 업무시스템 카드 · 줄 · 타일 등 허브 · 통합 로그인 밖 주소 | 그 주소를 맡은 앱(App Link 로 확인된 앱 · 설치된 PWA 의 WebAPK)이 있으면 그 앱으로(`FLAG_ACTIVITY_REQUIRE_NON_BROWSER`, Android 11 부터), 없으면 Custom Tab 으로. 웹은 아무것도 하지 않는다(2026-12-10) | `IntentLinks.openInApp` · `AppLogin.shouldOverrideLoad` |
 
 서명 키를 바꾸면 `assetlinks.json` 의 지문도 같이 바꿔야 App Link 가 산다. 지문을 뽑는 법은 ADR 0008 에 있다.
 

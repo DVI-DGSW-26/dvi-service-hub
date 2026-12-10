@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(HubThemePlugin.class);
         registerPlugin(IntentLinks.class);
         registerPlugin(AppUpdatePlugin.class);
+        registerPlugin(PhotoPickerPlugin.class);
         registerPlugin(AppLogin.class);
         super.onCreate(savedInstanceState);
     }

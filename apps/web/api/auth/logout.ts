@@ -5,33 +5,14 @@
  * 다음 요청부터 다시 로그인해야 한다. 의도한 동작이다 — 화면의 버튼
  * 문구도 "전체 로그아웃"이다.
  *
- * id_token_hint 를 함께 보내면 Keycloak 이 확인 화면 없이 바로 끝낸다.
+ * 통합 로그인 세션은 refresh token 으로 서버에서 끝낸다(lib/keycloak.ts 의 endSession). 그 쿠키(hub_rt)는
+ * /api/auth/refresh 에만 실려 가서 그 경로로 넘긴다 — 끝내고 쿠키를 지운 뒤 / 로 돌아오면 middleware 가 로그인 안내를 보인다.
+ * 화면의 로그아웃 버튼은 이 주소로 온다(src/features/account/lib/account.ts). public/sw.js 는 이 이동에서 받아 둔 화면을 버린다.
  */
-import { IDTOKEN_COOKIE, readCookie } from '../../lib/session.js';
-import { configError, discover, redirect } from '../../lib/oidc.js';
-import { clearSessionCookies } from '../../lib/keycloak.js';
-import { log } from '../../lib/log.js';
+import { redirect } from '../../lib/oidc.js';
 
 export const config = { runtime: 'edge' };
 
-export default async function handler(req: Request): Promise<Response> {
-  const issuer = process.env.OIDC_ISSUER;
-  const clientId = process.env.OIDC_CLIENT_ID;
-  if (!issuer || !clientId) return configError('서버 환경변수가 설정되지 않았습니다.');
-
-  let meta;
-  try { meta = await discover(issuer); }
-  catch (e) { return configError((e as Error).message); }
-  if (!meta.end_session_endpoint) return configError('통합 로그인 설정에 로그아웃 주소가 없습니다.');
-
-  const url = new URL(req.url);
-  const end = new URL(meta.end_session_endpoint);
-  end.searchParams.set('client_id', clientId);
-  end.searchParams.set('post_logout_redirect_uri', `${url.origin}/`);
-  const idToken = readCookie(req, IDTOKEN_COOKIE);
-  if (idToken) end.searchParams.set('id_token_hint', idToken);
-
-  // 세션 · refresh token · id token · 역할 쿠키를 모두 지운다
-  log('info', 'logout', 'user');
-  return redirect(end.toString(), ...clearSessionCookies());
+export default function handler(req: Request): Response {
+  return redirect(new URL('/api/auth/refresh?logout=1', req.url).toString());
 }

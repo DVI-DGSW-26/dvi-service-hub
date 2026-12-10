@@ -91,6 +91,8 @@
       "graphite": "그래파이트"
     },
     "choose": "이미지 선택",
+    "gallery": "갤러리",
+    "googlePhotos": "Google 포토",
     "reset": "기본으로",
     "adjust": "위치 조정",
     "adjustHint": {

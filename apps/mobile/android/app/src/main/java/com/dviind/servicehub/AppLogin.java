@@ -87,7 +87,8 @@ public class AppLogin extends Plugin {
         // 허브 · 통합 로그인(위에서 가로채지 않은 이동은 앱 안에서) · 앱의 오류 화면(localhost) 밖의 웹 주소
         boolean web = "https".equals(url.getScheme()) || "http".equals(url.getScheme());
         if (web && !HUB_HOST.equals(host) && !appHost().equals(host) && !"api.dvi-ind.com".equals(host) && !"localhost".equals(host)) {
-            openTab(url, false);
+            // 그 주소를 맡은 앱(설치된 PWA · App Link 앱)이 있으면 그 앱으로
+            if (!IntentLinks.openInApp(getActivity(), url)) openTab(url, false);
             return true;
         }
         return null;
