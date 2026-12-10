@@ -51,7 +51,7 @@ const hideBroken = (e: SyntheticEvent<HTMLImageElement>) => void (e.currentTarge
 /** 기본 배경 · 미리보기 · 고르기 · 위치 조정 · 기본으로. 위치 조정을 시작하면 메뉴를 닫는다(onAdjust) — 기본 배경은 눌러 보며 고르게 메뉴를 둔다 */
 function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; onAdjust: () => void }) {
   const { t } = useI18n()
-  const { open, input, error, pick } = usePicker(kind, decor, onAdjust)
+  const { open, input, error, fallback, pick } = usePicker(kind, decor, onAdjust)
   const image = decor[kind]
 
   return (
@@ -107,6 +107,11 @@ function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; on
           {error}
         </p>
       )}
+      {fallback && (
+        <button type="button" onClick={fallback} className={`mt-2 ${BUTTON}`}>
+          {t.widgets.decor.chooseOther}
+        </button>
+      )}
     </div>
   )
 }
@@ -122,9 +127,12 @@ function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void) {
   const [error, setError] = useState('')
   const [sources, setSources] = useState<PhotoSource[]>([])
   const [asking, setAsking] = useState(false)
+  // 고를 앱이 하나뿐인데 그 앱이 실패했다 — 같은 앱을 다시 열면 또 실패하니 시스템 고르기(input)로 가는 버튼을 안내 곁에 둔다
+  const [stuck, setStuck] = useState(false)
 
   const pick = async (file: File | string | null) => {
     setError('')
+    setStuck(false)
     try {
       const saved = await decor.set(kind, file)
       if (!saved) setError(t.widgets.decor.notSaved)
@@ -154,6 +162,7 @@ function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void) {
   const pickFrom = (from: PhotoSource, all: PhotoSource[]) => {
     setAsking(false)
     setError('')
+    setStuck(false)
     writePref(KEYS.decorPicking, kind)
     native
       .pickPhoto(from)
@@ -163,6 +172,7 @@ function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void) {
         // 넘겨받은 파일을 그리지 못하면 pick 이 unreadable · tooLarge 를 보인다
         const other = all.find((s) => s !== from)
         setError(other ? t.widgets.decor.notReceivedVia[other] : t.widgets.decor.notReceived)
+        setStuck(!other)
       })
       .finally(() => writePref(KEYS.decorPicking, null))
   }
@@ -184,6 +194,8 @@ function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void) {
       </>
     ),
     error,
+    /** 시스템 고르기를 여는 버튼의 동작 — 앱이 하나뿐인데 실패했을 때만. 누름 안에서 바로 열어야 input 이 열린다 */
+    fallback: stuck ? () => ref.current?.click() : undefined,
     pick,
   }
 }

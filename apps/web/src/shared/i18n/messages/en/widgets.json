@@ -96,7 +96,8 @@
     "zoom": "Zoom",
     "cancel": "Cancel",
     "unreadable": "Couldn't read that image. Pick a JPG, PNG or WebP.",
-    "notReceived": "Couldn't get that image. Pick a different one.",
+    "notReceived": "Couldn't get that image. Pick it another way.",
+    "chooseOther": "Pick another way",
     "notReceivedVia": {
       "gallery": "Couldn't get that image. Pick it with Gallery.",
       "googlePhotos": "Couldn't get that image. Pick it with Google Photos."
