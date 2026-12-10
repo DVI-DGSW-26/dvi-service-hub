@@ -7,7 +7,7 @@ import { cellsFor, fits, fitsMin, grow, lookFor, minOfLooks, minProps, nudge, pl
 import { fromHalf, fromRows, parsePages } from './savedLayout.ts'
 import type { WidgetSize } from '../../../shared/widget/index.ts'
 import { guides } from './guides.ts'
-import { STACK_SIZES, blocked, keepEdge, makeRoom, stretch, parseStack, stack, stackSizeOf, stepSize } from './stackLayout.ts'
+import { STACK_SIZES, blocked, keepEdge, makeRoom, shifted, stretch, parseStack, stack, stackSizeOf, stepSize } from './stackLayout.ts'
 
 const it = (i: string, x: number, y: number, w: number, h: number) => ({ i, x, y, w, h })
 const at = (page: Page, i: string) => page.find((c) => c.i === i)
@@ -365,4 +365,21 @@ test('makeRoom — 화면 맨 위라 스크롤을 다 못 올리면 모자란 �
   // 스크롤로 되면 그대로
   assert.deepEqual(makeRoom(-99, 500, 0), { top: 0, by: -99 })
   assert.deepEqual(makeRoom(99, 500, 0), { top: 0, by: 99 })
+})
+
+test('shifted — 손잡이가 붙들 끝이 움직이는 크기면 막는다(좌우 손잡이는 반대쪽 끝과 줄, 위아래 손잡이는 좌우 끝)', () => {
+  const b = (left: number, right: number, top = 100, bottom = 280) => ({ left, right, top, bottom })
+  // 왼쪽 열 작게(12~198)를 왼쪽 손잡이로 키웠더니 오른쪽 끝이 299 로 자랐다 — 막는다
+  assert.equal(shifted(b(12, 198), b(12, 299), 'l'), true)
+  // 같은 크기를 오른쪽 손잡이로면 왼쪽 끝이 그대로라 간다
+  assert.equal(shifted(b(12, 198), b(12, 299), 'r'), false)
+  // 오른쪽 열 작게(214~400)를 오른쪽 손잡이로 키우면 다음 줄 왼쪽으로 뛴다 — 막는다
+  assert.equal(shifted(b(214, 400), b(12, 299, 298, 478), 'r'), true)
+  // 왼쪽 손잡이도 줄이 바뀌면 막는다
+  assert.equal(shifted(b(113, 400), b(113, 400, 298, 478), 'l'), true)
+  // 위아래 손잡이는 위아래 끝(스크롤로 붙든다)이 아니라 좌우 끝을 본다
+  assert.equal(shifted(b(12, 198), b(12, 198, 0, 380), 't'), false)
+  assert.equal(shifted(b(214, 400), b(12, 198, 298, 478), 'b'), true)
+  // 반올림 차이(0.5 이하)는 움직이지 않은 것으로
+  assert.equal(shifted(b(12, 198.2), b(12.3, 198), 'b'), false)
 })

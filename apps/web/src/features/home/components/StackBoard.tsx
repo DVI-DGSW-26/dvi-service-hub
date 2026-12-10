@@ -5,7 +5,7 @@ import { useI18n } from '@/shared/i18n'
 import { haptic, motionOff } from '@/shared/lib'
 import { EASE } from '@/shared/constants'
 import { type Item } from '../lib/widgetLayout'
-import { STACK_CELLS, blocked, keepEdge, makeRoom, stackSizeOf } from '../lib/stackLayout'
+import { STACK_CELLS, blocked, keepEdge, makeRoom, shifted, stackSizeOf } from '../lib/stackLayout'
 import { type StackSize } from '@/shared/widget'
 import { text, type WidgetDef } from '../lib/widgetDef'
 import { StackFrame, type Side } from './StackFrame'
@@ -106,7 +106,6 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
     anchor.current = null
     const node = a && el(a.i)
     if (node) scrollBy(0, node.getBoundingClientRect().top - a.top)
-     
   }, [editing])
   // 실제 폰은 든 뒤 움직이면 브라우저가 스크롤로 가져가 pointercancel 을 보낸다 — 든 동안만 막는다.
   // touch-action 은 손을 댈 때 정해져 나중에 바꿀 수 없고, React 의 onTouchMove 는 passive 라 직접 단다
@@ -136,7 +135,6 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
       setLook(null)
       hold(0, 0)
     }
-     
   }, [picked])
 
   /** 들린 위젯을 손에 붙이고, 놓일 칸에 점선 자리를 둔다 — offset 값은 translate(FLIP 포함)를 빼고 잰 칸 자리 */
@@ -288,7 +286,7 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
    * 위젯 i 의 칸 크기를 바꾼다(change) — 바뀐 칸으로 판을 다시 놓고, 이웃 위젯을 바뀌기 직전 자리에서 새 자리로 미끄러뜨린다(FLIP). 바꾼 위젯은 그 자리에 바로.
    * 끄는 동안(반 칸마다 미리 보기)과 놓을 때 · 키보드 한 단계가 같이 쓴다 — 키우면 아래 위젯이 밀려 내려가고, 줄이면 올라와 빈칸을 채운다.
    * 손잡이는 자기 쪽 끝만 움직인다 — 위 손잡이(t)면 아래 끝, 다른 손잡이는 위 끝이 제자리에 있게 스크롤한다(lib/stackLayout.ts 의 keepEdge).
-   * size 를 주면(끄는 동안) 그 크기로 끄는 끝이 손 닿는 화면 밖으로 나갈 때 바꾸지 않고 false — 손잡이가 고무줄 저항으로 알린다(StackFrame).
+   * size 를 주면(끄는 동안) 그 크기로 끄는 끝이 손 닿는 화면 밖으로 나가거나 붙들 끝이 움직일 때(lib/stackLayout.ts 의 shifted) 바꾸지 않고 false — 손잡이가 고무줄 저항으로 알린다(StackFrame).
    * 폭 · 높이는 이어 바꾸지 않는다 — 바뀌는 동안 새 모양이 칸 사이 크기로 그려져 카드가 겹쳤다.
    * View Transition 은 쓰지 않는다 — 바뀌는 동안 화면 전체를 그림으로 덮어 테두리가 그 아래로 들어갔다
    */
@@ -301,7 +299,10 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
     flushSync(change)
     const node = el(i)
     if (node && was) {
-      const r = makeRoom(keepEdge(was, node.getBoundingClientRect(), side === 't'), scrollY, room.current)
+      const now = node.getBoundingClientRect()
+      // 붙들 끝이 움직이는 크기(그 자리에 들어가지 않는다)면 그리기 전에 되돌린다 — look 은 이 렌더의 값(바꾸기 전)이다
+      if (size && shifted(was, now, side)) { flushSync(() => setLook(look)); return false }
+      const r = makeRoom(keepEdge(was, now, side === 't'), scrollY, room.current)
       hold(r.top, Math.max(doc.scrollHeight, scrollY + r.by + innerHeight))
       if (r.by) scrollBy({ top: r.by, behavior: 'instant' })
     }
@@ -322,7 +323,6 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
    * 스크롤로 못 받는 만큼(짧은 홈 · 화면 맨 위 · 맨 아래)만 지금 260ms 에 제자리로 미끄러진다. 나중에(편집을 끝낼 때) 따로 움직이지 않게 놓는 순간에 한다
    */
   const settle = (i: string) => {
-    if (!room.current && !document.body.style.minHeight) return
     const first = rects()
     const was = first.get(i)
     hold(0, 0)

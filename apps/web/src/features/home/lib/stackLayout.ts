@@ -89,6 +89,16 @@ export interface Edges {
 export const keepEdge = (was: Edges, now: Edges, fromTop: boolean) => (fromTop ? now.bottom - was.bottom : now.top - was.top)
 
 /**
+ * 크기를 바꿔 손잡이가 붙들 끝이 움직였는지 — 움직였으면 그 크기로 가지 않는다(손잡이 쪽에서 고무줄 저항).
+ * 왼쪽 손잡이는 오른쪽 끝을, 오른쪽 손잡이는 왼쪽 끝을, 위 · 아래 손잡이는 좌우 끝을 붙든다(위아래 끝은 keepEdge 가 스크롤로 붙든다). 좌우로 바꿀 때는 줄도 그대로여야 한다.
+ * 판은 순서대로 흘려 놓아(grid auto-flow) 폭이 바뀐 위젯은 앞 위젯 뒤 첫 빈칸으로 간다 — 왼쪽 손잡이로 끌면 오른쪽 끝이 자라고, 오른쪽 열 위젯은 다음 줄 왼쪽으로 뛰었다
+ */
+export function shifted(was: Edges & { left: number; right: number }, now: Edges & { left: number; right: number }, side: 'l' | 'r' | 't' | 'b'): boolean {
+  const moved = (k: 'left' | 'right' | 'top') => Math.abs(now[k] - was[k]) > 0.5
+  return side === 'l' ? moved('right') || moved('top') : side === 'r' ? moved('left') || moved('top') : moved('left') || moved('right')
+}
+
+/**
  * 높이 height(px)로 바꾸면 끄는 끝이 view(손잡이가 손에 닿는 화면 안) 밖으로 나가는지 — 나가면 그 크기로 가지 않는다(손잡이 쪽에서 고무줄 저항으로 알린다).
  * 위 손잡이로 키우면 위 끝이, 다른 손잡이로 키우면 아래 끝이 움직인다. 줄이는 쪽은 막지 않는다.
  * 전에는(09245c5) 위 끝이 상단 바에 닿으면 반대쪽(아래)으로 자라고 아래 끝이 넘치면 화면이 따라 올라가, 잡지 않은 끝이 움직였다
