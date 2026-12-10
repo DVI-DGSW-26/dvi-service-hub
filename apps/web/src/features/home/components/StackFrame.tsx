@@ -18,6 +18,8 @@ const HANDLE = {
 }
 export type Side = keyof typeof HANDLE
 const SIDE_PROP = { r: 'right', t: 'top', b: 'bottom' } as const
+/** 숨은 손잡이에 있던 초점을 옮길 차례 — 같은 축 먼저 */
+const PEERS: Record<Side, Side[]> = { t: ['b', 'r'], b: ['t', 'r'], r: ['b', 't'] }
 
 interface StackFrameProps {
   /** 위젯 이름 — 손잡이의 읽는 이름 */
@@ -64,10 +66,24 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
   // 지금 크기 · 자리에서 어느 쪽으로도 바꿀 수 없는 손잡이는 숨긴다 — 누를 수 있는데 늘 저항만 보이면 '왜 안 되지?'다.
   // 고를 때 재고, 크기를 바꾼 뒤(손을 놓거나 키보드 한 단계) 다시 잰다. 끄는 동안은 재지 않는다(잡은 손잡이가 사라지지 않게)
   const [sides, setSides] = useState(all)
+  const handles = useRef<Partial<Record<Side, HTMLButtonElement | null>>>({})
+  // 초점이 있던 손잡이가 숨으면(키보드 한 단계 뒤 등) 그린 뒤 초점을 옮길 손잡이
+  const lost = useRef<Side | null>(null)
   const measure = (size: StackSize) => {
     const node = frame.current?.closest<HTMLElement>('[data-type]')
-    if (node) setSides(all.filter((side) => resizable(node, sizes, size, side)))
+    if (!node) return
+    const next = all.filter((side) => resizable(node, sizes, size, side))
+    lost.current = sides.find((side) => handles.current[side] === document.activeElement && !next.includes(side)) ?? null
+    setSides(next)
   }
+  // 초점이 사라지지 않게 — 같은 축의 남은 손잡이, 없으면 다른 손잡이, 그것도 없으면 위젯(편집 중 초점을 받는 칸)으로
+  useLayoutEffect(() => {
+    const gone = lost.current
+    if (!gone) return
+    lost.current = null
+    const to = PEERS[gone].find((side) => sides.includes(side))
+    ;(to ? handles.current[to] : frame.current?.closest<HTMLElement>('[data-type]'))?.focus()
+  }, [sides])
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 고를 때 한 번. 그 뒤로는 크기를 바꾼 쪽(end · 키보드)이 다시 잰다
   useLayoutEffect(() => measure(current), [])
   const end = (side: Side, to: StackSize) => {
@@ -83,6 +99,9 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
       {sides.map((side) => (
         <button
           key={side}
+          ref={(el) => {
+            handles.current[side] = el
+          }}
           type="button"
           aria-label={f(t.widgets.resizeStack, { name, size: t.widgets.stackSize[current] })}
           onPointerDown={(e) => {
@@ -137,9 +156,12 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
       ))}
       {/* 크기 — 칸 수로. 끄는 동안 반 칸을 넘을 때마다 놓으면 될 크기로 바뀐다. 위젯 안 가운데 조금 아래에 — 테두리 밖에 두면 아래 위젯의 제목을 덮었고,
           가운데 높이의 좌우 손잡이 점과도 겹치지 않게 한 줄 내린다. 한 칸 폭(1×1 · 1×2)이면 이름 없이 칸 수만 — 이름까지 넣으면 위젯보다 넓다 */}
-      <span className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-3 rounded-full bg-accent-fill px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-white tabular-nums shadow-[0_2px_6px_oklch(0_0_0/0.2)]">
-        <span className="@max-[7rem]:hidden">{t.widgets.stackSize[current]}</span>
-        <span className="hidden @max-[7rem]:inline">{STACK_CELLS[current].join('×')}</span>
+      {/* 바뀐 크기를 화면 낭독기가 읽게(role=status) — 초점이 있는 손잡이의 이름이 바뀌는 것만으로는 읽지 않는 낭독기가 많다. 한 칸 폭이라 칸 수만 보여도 읽는 것은 이름까지 */}
+      <span role="status" className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-3 rounded-full bg-accent-fill px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-white tabular-nums shadow-[0_2px_6px_oklch(0_0_0/0.2)]">
+        <span className="@max-[7rem]:sr-only">{t.widgets.stackSize[current]}</span>
+        <span aria-hidden className="hidden @max-[7rem]:inline">
+          {STACK_CELLS[current].join('×')}
+        </span>
       </span>
     </div>
   )
