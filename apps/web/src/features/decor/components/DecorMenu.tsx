@@ -6,6 +6,7 @@ import { useI18n } from '@/shared/i18n'
 import { inApp, native, type PhotoSource } from '@/shared/lib'
 import { DV_BUTTON, DV_SIZE, PopoverPanel } from '@/shared/ui'
 import { PRESETS, presetUrl } from '../lib/presets'
+import { PhotoSourceModal } from './PhotoSourceModal'
 
 const BUTTON = `flex h-9 flex-none cursor-pointer items-center rounded-xl bg-subtle px-3 text-sm font-semibold ring-1 ring-line hover:bg-raised active:scale-95 ${DV_SIZE.sm} ${DV_BUTTON.secondary}`
 
@@ -50,7 +51,7 @@ const hideBroken = (e: SyntheticEvent<HTMLImageElement>) => void (e.currentTarge
 /** 기본 배경 · 미리보기 · 고르기 · 위치 조정 · 기본으로. 위치 조정을 시작하면 메뉴를 닫는다(onAdjust) — 기본 배경은 눌러 보며 고르게 메뉴를 둔다 */
 function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; onAdjust: () => void }) {
   const { t } = useI18n()
-  const { open, input, error, pick, pickFrom, sources } = usePicker(kind, decor, onAdjust)
+  const { open, input, error, pick } = usePicker(kind, decor, onAdjust)
   const image = decor[kind]
 
   return (
@@ -79,37 +80,26 @@ function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; on
         <span className="grid h-12 w-20 flex-none place-items-center overflow-hidden rounded-lg bg-subtle ring-1 ring-line">
           {image ? <img src={image} alt="" onError={hideBroken} className="size-full object-cover" /> : <span className="text-[11px] text-muted dv:text-xs dv:text-fg-subtle">{t.widgets.decor.default}</span>}
         </span>
-        {/* 앱에서 네 버튼(갤러리 · Google 포토 · 위치 조정 · 기본으로)이면 미리 보기 옆에 2×2 로 — 412 폭에서 '기본으로' 하나만 둘째 줄로 내려갔다. 그 밖에는 contents 라 줄이 전과 같다 */}
-        <div className={sources?.length === 2 && image ? 'grid min-w-0 flex-1 grid-cols-2 gap-2 [&>button]:justify-center [&>button]:px-2' : 'contents'}>
-          {sources ? (
-            sources.map((from) => (
-              <button key={from} type="button" onClick={() => pickFrom(from)} className={BUTTON}>
-                {t.widgets.decor[from]}
-              </button>
-            ))
-          ) : (
-            <button type="button" onClick={open} className={BUTTON}>
-              {t.widgets.decor.choose}
-            </button>
-          )}
-          {image && (
-            <button
-              type="button"
-              onClick={() => {
-                onAdjust()
-                decor.startAdjust(kind)
-              }}
-              className={BUTTON}
-            >
-              {t.widgets.decor.adjust}
-            </button>
-          )}
-          {image && (
-            <button type="button" onClick={() => void pick(null)} className={BUTTON}>
-              {t.widgets.decor.reset}
-            </button>
-          )}
-        </div>
+        <button type="button" onClick={open} className={BUTTON}>
+          {t.widgets.decor.choose}
+        </button>
+        {image && (
+          <button
+            type="button"
+            onClick={() => {
+              onAdjust()
+              decor.startAdjust(kind)
+            }}
+            className={BUTTON}
+          >
+            {t.widgets.decor.adjust}
+          </button>
+        )}
+        {image && (
+          <button type="button" onClick={() => void pick(null)} className={BUTTON}>
+            {t.widgets.decor.reset}
+          </button>
+        )}
         {input}
       </div>
       {error && (
@@ -123,18 +113,19 @@ function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; on
 
 /**
  * 파일 고르기 — 숨긴 input 과 여는 함수, 못 읽거나 저장 못 한 안내. 고른 파일은 decor.set 이 바로 위치 조정을 시작한다(onPicked).
- * 앱에 PhotoPicker 가 있으면 갤러리 · Google 포토(깔려 있을 때만) 두 갈래로 고른다(sources). 웹 브라우저 · 옛 앱은 sources 가 null 이라 input 하나다
+ * 앱(1.5.1 부터)은 깔린 갤러리 앱 · Google 포토로 고른다 — 둘이면 어느 앱으로 고를지 시트로 묻고, 하나면 묻지 않고 그 앱을 연다.
+ * 둘 다 없거나 웹 브라우저 · 옛 앱(native.photoSources 가 빈 목록)이면 지금처럼 input 하나다
  */
 function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void) {
   const { t } = useI18n()
   const ref = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
-  const [sources, setSources] = useState<PhotoSource[] | null>(() => (native.hasPhotoPicker() ? ['gallery'] : null))
+  const [sources, setSources] = useState<PhotoSource[]>([])
+  const [asking, setAsking] = useState(false)
 
-  // 메뉴를 열 때마다 본다 — 그사이 Google 포토를 깔거나 지웠을 수 있다
+  // 메뉴를 열 때마다 본다 — 그사이 앱을 깔거나 지웠을 수 있다
   useEffect(() => {
-    if (!native.hasPhotoPicker()) return
-    native.photoSources().then((s) => s.googlePhotos && setSources(['gallery', 'googlePhotos']), () => undefined)
+    native.photoSources().then(setSources, () => undefined)
   }, [])
 
   const pick = async (file: File | string | null) => {
@@ -165,9 +156,25 @@ function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void) {
     />
   )
   const pickFrom = (from: PhotoSource) => {
+    setAsking(false)
     setError('')
     native.pickPhoto(from).then((file) => file && pick(file), () => setError(t.widgets.decor.unreadable))
   }
+  const open = () => {
+    if (sources.length > 1) setAsking(true)
+    else if (sources.length === 1) pickFrom(sources[0])
+    else ref.current?.click()
+  }
 
-  return { open: () => ref.current?.click(), input, error, pick, pickFrom, sources }
+  return {
+    open,
+    input: (
+      <>
+        {input}
+        {sources.length > 1 && <PhotoSourceModal label={t.widgets.decor[kind]} open={asking} onPick={pickFrom} onClose={() => setAsking(false)} />}
+      </>
+    ),
+    error,
+    pick,
+  }
 }
