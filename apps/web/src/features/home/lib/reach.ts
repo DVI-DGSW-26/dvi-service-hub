@@ -1,4 +1,6 @@
-// 크기 손잡이를 끄는 끝이 머물 화면 안 — DOM(안전 영역 CSS 값)을 재서 StackBoard 가 쓴다
+// 크기 손잡이를 끄는 끝이 머물 화면 안 — DOM(안전 영역 CSS 값)을 재서 StackBoard 가 쓴다. 손잡이를 둘지(resizable)도 여기서 잰다
+import type { StackSize } from '../../../shared/widget/index.ts'
+import { STACK_CELLS, blocked, shifted, stepSize } from './stackLayout.ts'
 
 /** 크기를 바꾸는 위젯 가장자리와 화면 위 · 아래 끝(상태 표시줄 · 내비 바 안쪽) 사이에 남길 거리(px) — 테두리(6) + 변 밖으로 나온 손잡이 누르는 칸(22) */
 const HANDLE_ROOM = 28
@@ -13,4 +15,27 @@ export const reach = () => {
   probe.remove()
   const bar = [...document.querySelectorAll('header')].find((h) => ['sticky', 'fixed'].includes(getComputedStyle(h).position))
   return { top: Math.max(r.top, bar?.getBoundingClientRect().bottom ?? 0) + HANDLE_ROOM, bottom: r.bottom - HANDLE_ROOM }
+}
+
+/**
+ * 위젯 node 를 손잡이 side 로 지금 크기(current)에서 바꿀 수 있는 크기가 하나라도 있는지 — 없으면 그 손잡이는 늘 저항만 보여 숨긴다(StackFrame).
+ * 칸 수를 잠깐 바꿔 재고 그리기 전에 되돌린다. 붙들 끝이 그대로이고(shifted), 가장 넉넉한 스크롤에서 막히지 않아야(blocked) 한다 —
+ * 위로 키우면 맨 위로, 아래로 키우면 맨 아래로 스크롤했을 때다.
+ * 칸 자리는 offset 으로 잰다 — 놓은 뒤 미끄러지는 중(translate)이어도 칸 자리는 그대로다
+ */
+export function resizable(node: HTMLElement, sizes: StackSize[], current: StackSize, side: 'r' | 't' | 'b'): boolean {
+  const box = () => ({ left: node.offsetLeft, right: node.offsetLeft + node.offsetWidth, top: node.offsetTop, bottom: node.offsetTop + node.offsetHeight })
+  const { gridColumn, gridRow } = node.style
+  const [was, view, max] = [box(), reach(), document.documentElement.scrollHeight - innerHeight]
+  // 그 스크롤에서의 화면 자리 = 문서 자리 − 스크롤
+  const base = (node.offsetParent?.getBoundingClientRect().top ?? 0) + scrollY - (side === 't' ? 0 : max)
+  const ok = [1, -1, 2, -2, 3, -3].some((n) => {
+    const s = stepSize(sizes, current, side, n)
+    if (s === current) return false
+    Object.assign(node.style, { gridColumn: `span ${STACK_CELLS[s][0]}`, gridRow: `span ${STACK_CELLS[s][1]}` })
+    const now = box()
+    return !shifted(was, now, side) && !blocked({ top: base + was.top, bottom: base + was.bottom }, now.bottom - now.top, view, side === 't')
+  })
+  Object.assign(node.style, { gridColumn, gridRow })
+  return ok
 }

@@ -1,22 +1,23 @@
-import { useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useI18n } from '@/shared/i18n'
 import type { StackSize } from '@/shared/widget'
 import { STACK_CELLS, stepSize, stretch } from '../lib/stackLayout'
 import { SHEET_IN } from '@/shared/constants'
+import { resizable } from '../lib/reach'
 import { haptic, motionOff } from '@/shared/lib'
 
 /**
- * 테두리 손잡이 자리 — 변 한가운데(누르는 칸 44px). 위 · 아래는 테두리 선 위에, 좌우는 선 안쪽에:
- * 넓은 위젯의 좌우 선은 화면 끝 10px 안이라 안드로이드 제스처 탐색의 '뒤로' 쓸기(끝에서 30dp 남짓)가 손을 가져가 끌 수 없었다 — 가운데를 끝에서 40px 쯤에
+ * 테두리 손잡이 자리 — 변 한가운데(누르는 칸 44px). 위 · 아래는 테두리 선 위에, 오른쪽은 선 안쪽에:
+ * 넓은 위젯의 오른쪽 선은 화면 끝 10px 안이라 안드로이드 제스처 탐색의 '뒤로' 쓸기(끝에서 30dp 남짓)가 손을 가져가 끌 수 없었다 — 가운데를 끝에서 40px 쯤에.
+ * 왼쪽 손잡이는 없다 — 판은 순서대로 흘려 놓아(grid auto-flow) 위젯의 왼쪽 끝은 앞 위젯들이 정해, 오른쪽 끝을 붙든 채 크기를 바꿀 수 있는 경우가 없었다(늘 저항만)
  */
 const HANDLE = {
-  l: 'top-1/2 left-2 -translate-y-1/2 cursor-ew-resize',
   r: 'top-1/2 right-2 -translate-y-1/2 cursor-ew-resize',
   t: 'left-1/2 -top-[22px] -translate-x-1/2 cursor-ns-resize',
   b: 'left-1/2 -bottom-[22px] -translate-x-1/2 cursor-ns-resize',
 }
 export type Side = keyof typeof HANDLE
-const SIDE_PROP = { l: 'left', r: 'right', t: 'top', b: 'bottom' } as const
+const SIDE_PROP = { r: 'right', t: 'top', b: 'bottom' } as const
 
 interface StackFrameProps {
   /** 위젯 이름 — 손잡이의 읽는 이름 */
@@ -59,12 +60,22 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
   }
   const widths = new Set(sizes.map((s) => STACK_CELLS[s][0]))
   const heights = new Set(sizes.map((s) => STACK_CELLS[s][1]))
-  const sides = [...(heights.size > 1 ? (['t', 'b'] as const) : []), ...(widths.size > 1 ? (['l', 'r'] as const) : [])]
+  const all: Side[] = [...(heights.size > 1 ? (['t', 'b'] as const) : []), ...(widths.size > 1 ? (['r'] as const) : [])]
+  // 지금 크기 · 자리에서 어느 쪽으로도 바꿀 수 없는 손잡이는 숨긴다 — 누를 수 있는데 늘 저항만 보이면 '왜 안 되지?'다.
+  // 고를 때 재고, 크기를 바꾼 뒤(손을 놓거나 키보드 한 단계) 다시 잰다. 끄는 동안은 재지 않는다(잡은 손잡이가 사라지지 않게)
+  const [sides, setSides] = useState(all)
+  const measure = (size: StackSize) => {
+    const node = frame.current?.closest<HTMLElement>('[data-type]')
+    if (node) setSides(all.filter((side) => resizable(node, sizes, size, side)))
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 고를 때 한 번. 그 뒤로는 크기를 바꾼 쪽(end · 키보드)이 다시 잰다
+  useLayoutEffect(() => measure(current), [])
   const end = (side: Side, to: StackSize) => {
     band(side, 0, true)
     delete resizing.current?.node.dataset.resizing
     resizing.current = null
     onResize(to, side)
+    measure(to)
   }
   return (
     // 테두리 층은 누름을 받지 않는다(손잡이만) — 위젯을 덮어 그 위젯의 빼기 버튼이 눌리지 않았다. 위젯 안을 누르면 판이 받는다(고르기 끄기 · 길게 눌러 옮기기)
@@ -87,10 +98,10 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
           onPointerMove={(e) => {
             const r = resizing.current
             if (!r) return
-            const axis = side === 'l' || side === 'r' ? 0 : 1
+            const axis = side === 'r' ? 0 : 1
             const c = cell()[axis]
             // 바깥으로 끈 거리 — 반 칸을 넘을 때마다 다음 크기로(표시 · 진동)
-            const o = { l: r.x - e.clientX, r: e.clientX - r.x, t: r.y - e.clientY, b: e.clientY - r.y }[side]
+            const o = { r: e.clientX - r.x, t: r.y - e.clientY, b: e.clientY - r.y }[side]
             // 판은 손을 따라 늘이지 않고 그 크기의 칸으로 바로 다시 놓는다 — 크기 표시도 그 렌더에서 같이 바뀐다(current).
             // 빠르게 쓸어 몇 단계를 건너뛰었는데 그 크기가 막히면 지금 크기 쪽으로 한 단계씩 돌아오며 들어가는 크기를 고른다
             for (let k = Math.round(o / c); ; k -= Math.sign(k)) {
@@ -113,7 +124,12 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
           onPointerCancel={() => resizing.current && end(side, resizing.current.from)}
           onLostPointerCapture={() => resizing.current && end(side, resizing.current.to)}
           // 키보드(Enter · Space)로 누르면 한 단계 — 오른쪽 · 아래는 늘리고 왼쪽 · 위는 줄인다. 손으로 누르기만 한 것(detail > 0)은 끄기의 일부라 그냥 둔다
-          onClick={(e) => e.detail === 0 && onResize(stepSize(sizes, current, side, side === 'r' || side === 'b' ? 1 : -1), side)}
+          onClick={(e) => {
+            if (e.detail) return
+            const next = stepSize(sizes, current, side, side === 'r' || side === 'b' ? 1 : -1)
+            onResize(next, side)
+            measure(next)
+          }}
           className={`pointer-events-auto absolute grid size-11 touch-none place-items-center ${HANDLE[side]}`}
         >
           <span className="size-3.5 rounded-full border-2 border-accent bg-bg shadow-[0_1px_4px_oklch(0_0_0/0.3)]" />
