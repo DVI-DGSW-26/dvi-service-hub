@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import type { StackLayout } from '../hooks/useStackLayout'
 import { useI18n } from '@/shared/i18n'
 import { haptic, motionOff } from '@/shared/lib'
-import { EASE } from '@/shared/constants'
+import { EASE, SHEET_IN } from '@/shared/constants'
 import { type Item } from '../lib/widgetLayout'
 import { STACK_CELLS, blocked, keepEdge, makeRoom, shifted, stackSizeOf } from '../lib/stackLayout'
 import { type StackSize } from '@/shared/widget'
@@ -86,6 +86,8 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
    * 문서는 편집 동안 줄지 않고 필요하면 늘어난다 — 줄면 스크롤이 당겨져 화면 아래쪽 위젯의 끝이 움직였고, 화면보다 짧은 홈은 더 내릴 수 없었다.
    * 놓는 순간 걷는다(settle). 스타일로 바로 건다(flushSync 뒤 같은 틀에서 재야 해서) */
   const room = useRef(0)
+  /** 끄는 동안 손잡이가 손에 닿는 화면 안(lib/reach.ts) — 끄기 처음에 한 번 잰다 */
+  const view = useRef<ReturnType<typeof reach> | null>(null)
   const hold = (top: number, height: number) => {
     room.current = top
     if (boardRef.current) boardRef.current.style.paddingTop = top ? `${top}px` : ''
@@ -291,11 +293,11 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
    * View Transition 은 쓰지 않는다 — 바뀌는 동안 화면 전체를 그림으로 덮어 테두리가 그 아래로 들어갔다
    */
   const reflow = (i: string, side: Side, change: () => void, size?: StackSize) => {
+    // 막혔는지는 이 위젯만 재고 본다 — 막힌 채 끄는 동안 판 전체를 재지 않게. 손 닿는 화면 안은 끄기마다 한 번(settle 이 걷는다)
+    const [was, cur] = [el(i)?.getBoundingClientRect(), look?.i === i ? look.size : sizeOf(i)]
+    if (size && was && blocked(was, was.height + (STACK_CELLS[size][1] - STACK_CELLS[cur][1]) * cell()[1], (view.current ??= reach()), side === 't')) return false
     const first = rects()
-    const was = first.get(i)
-    if (size && was && blocked(was, heightOf(size), reach(), side === 't')) return false
-    const doc = document.documentElement
-    hold(room.current, doc.scrollHeight)
+    hold(room.current, document.documentElement.scrollHeight)
     flushSync(change)
     const node = el(i)
     if (node && was) {
@@ -303,7 +305,7 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
       // 붙들 끝이 움직이는 크기(그 자리에 들어가지 않는다)면 그리기 전에 되돌린다 — look 은 이 렌더의 값(바꾸기 전)이다
       if (size && shifted(was, now, side)) { flushSync(() => setLook(look)); return false }
       const r = makeRoom(keepEdge(was, now, side === 't'), scrollY, room.current)
-      hold(r.top, Math.max(doc.scrollHeight, scrollY + r.by + innerHeight))
+      hold(r.top, Math.max(document.documentElement.scrollHeight, scrollY + r.by + innerHeight))
       if (r.by) scrollBy({ top: r.by, behavior: 'instant' })
     }
     // 크기를 바꾼 위젯은 미끄러뜨리지 않는다 — 옛 자리에서 오면 위 손잡이로 키울 때 아래 끝이 260ms 동안 내려갔다 돌아와 잡지 않은 쪽이 자라 보였다
@@ -320,15 +322,16 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
   }
   /**
    * 놓았다 — 끄는 동안 둔 빈 자리 · 문서 높이를 걷는다. 걷어 위젯 i 가 움직인 만큼 먼저 스크롤로 되돌려 화면에서 아무것도 움직이지 않게 하고,
-   * 스크롤로 못 받는 만큼(짧은 홈 · 화면 맨 위 · 맨 아래)만 지금 260ms 에 제자리로 미끄러진다. 나중에(편집을 끝낼 때) 따로 움직이지 않게 놓는 순간에 한다
+   * 스크롤로 못 받는 만큼(짧은 홈 · 화면 맨 위 · 맨 아래)만 지금 제자리로 미끄러진다 — 놓아 제자리로 가는 움직임이라 시트와 같은 시간 · 곡선(SHEET_IN). 나중에(편집을 끝낼 때) 따로 움직이지 않게 놓는 순간에 한다
    */
   const settle = (i: string) => {
     const first = rects()
     const was = first.get(i)
     hold(0, 0)
+    view.current = null
     const now = el(i)?.getBoundingClientRect()
     if (was && now && now.top !== was.top) scrollBy({ top: now.top - was.top, behavior: 'instant' })
-    slide(first, undefined, 260)
+    slide(first, undefined, SHEET_IN.ms)
   }
   /** 한 칸(+ 간격)의 [폭, 높이] — 높이는 그려진 첫 줄에서 잰다(넓은 화면은 폭보다 낮다, styles/widgets/stack.css) */
   const cell = (): [number, number] => {
@@ -340,9 +343,6 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
     const row = css ? parseFloat(css.gridTemplateRows) : NaN
     return [w, Number.isNaN(row) ? w : row + gy]
   }
-
-  /** 크기 s 로 그린 높이(px) — 칸 수 × (칸 + 간격) − 간격 */
-  const heightOf = (s: StackSize) => STACK_CELLS[s][1] * cell()[1] - parseFloat(boardRef.current ? getComputedStyle(boardRef.current).rowGap : '16')
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const node = e.target as HTMLElement
     const d = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key]

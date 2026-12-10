@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { useI18n } from '@/shared/i18n'
 import type { StackSize } from '@/shared/widget'
 import { STACK_CELLS, stepSize, stretch } from '../lib/stackLayout'
-import { EASE } from '@/shared/constants'
+import { SHEET_IN } from '@/shared/constants'
 import { haptic, motionOff } from '@/shared/lib'
 
 /**
@@ -40,29 +40,28 @@ interface StackFrameProps {
  */
 export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: StackFrameProps) {
   const { t, f } = useI18n()
-  // from 은 끄기 시작할 때의 크기 — 칸 수는 늘 여기서 센다(current 는 끄는 동안 바뀐다)
-  const resizing = useRef<{ x: number; y: number; from: StackSize; to: StackSize; node: HTMLElement } | null>(null)
+  // from 은 끄기 시작할 때의 크기 — 칸 수는 늘 여기서 센다(current 는 끄는 동안 바뀐다). no 는 이번 끄기에서 막힌 크기(다시 재지 않는다)
+  const resizing = useRef<{ x: number; y: number; from: StackSize; to: StackSize; node: HTMLElement; no: Set<StackSize> } | null>(null)
   const frame = useRef<HTMLDivElement>(null)
+  const back = useRef<Animation | null>(null)
   /**
-   * 막힌 손잡이(1~4 칸 끝 · 화면 끝)를 더 끌면 테두리의 그 변만 고무줄처럼 조금 따라오다 멈춘다 — 크기는 그대로, 반대쪽은 움직이지 않는다.
-   * px 는 바깥쪽이 양수. 0 이면 놓을 때처럼 제자리로 돌아간다
+   * 막힌 손잡이(1~4 칸 끝 · 화면 끝 · 들어갈 자리 없음)를 더 끌면 테두리의 그 변만 고무줄처럼 조금 따라오다 멈춘다 — 크기는 그대로, 반대쪽은 움직이지 않는다.
+   * px 는 바깥쪽이 양수. 끄는 동안은 손을 바로 따르고, 놓으면(release) 시트와 같은 시간 · 곡선으로 제자리에 돌아간다 — 돌아가는 중에 다시 끌면 멈추고 손을 따른다
    */
-  const band = (side: Side, px: number) => {
-    const style = frame.current?.style
-    if (!style) return
-    const at = (v: number) => `calc(-0.375rem - ${v}px)`
-    if (px) style[SIDE_PROP[side]] = at(px)
-    else if (style[SIDE_PROP[side]]) {
-      const from = style[SIDE_PROP[side]]
-      style[SIDE_PROP[side]] = ''
-      if (!motionOff()) frame.current?.animate([{ [SIDE_PROP[side]]: from }, { [SIDE_PROP[side]]: at(0) }], { duration: 220, easing: EASE })
-    }
+  const band = (side: Side, px: number, release = false) => {
+    const node = frame.current
+    if (!node) return
+    const style = node.style
+    back.current?.cancel()
+    const [prop, from] = [SIDE_PROP[side], style[SIDE_PROP[side]]]
+    style[prop] = px ? `calc(-0.375rem - ${px}px)` : ''
+    if (release && from && !motionOff()) back.current = node.animate([{ [prop]: from }, { [prop]: 'calc(-0.375rem - 0px)' }], { duration: SHEET_IN.ms, easing: SHEET_IN.ease })
   }
   const widths = new Set(sizes.map((s) => STACK_CELLS[s][0]))
   const heights = new Set(sizes.map((s) => STACK_CELLS[s][1]))
   const sides = [...(heights.size > 1 ? (['t', 'b'] as const) : []), ...(widths.size > 1 ? (['l', 'r'] as const) : [])]
   const end = (side: Side, to: StackSize) => {
-    band(side, 0)
+    band(side, 0, true)
     delete resizing.current?.node.dataset.resizing
     resizing.current = null
     onResize(to, side)
@@ -81,25 +80,31 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
             e.currentTarget.setPointerCapture(e.pointerId)
             // 내려앉는 중이면 끝 모양으로 — 그 자리에서 다시 잡는다
             for (const a of node.getAnimations()) a.finish()
-            resizing.current = { x: e.clientX, y: e.clientY, from: current, to: current, node }
+            resizing.current = { x: e.clientX, y: e.clientY, from: current, to: current, node, no: new Set() }
             // 끄는 동안은 상단바보다도 위로(styles/widgets/stack.css)
             node.dataset.resizing = ''
           }}
           onPointerMove={(e) => {
             const r = resizing.current
             if (!r) return
-            const [cw, ch] = cell()
-            const c = side === 'l' || side === 'r' ? cw : ch
+            const axis = side === 'l' || side === 'r' ? 0 : 1
+            const c = cell()[axis]
             // 바깥으로 끈 거리 — 반 칸을 넘을 때마다 다음 크기로(표시 · 진동)
             const o = { l: r.x - e.clientX, r: e.clientX - r.x, t: r.y - e.clientY, b: e.clientY - r.y }[side]
-            const next = stepSize(sizes, r.from, side, Math.round(o / c))
-            // 판은 손을 따라 늘이지 않고 그 크기의 칸으로 바로 다시 놓는다 — 크기 표시도 그 렌더에서 같이 바뀐다(current)
-            if (next !== r.to && onPreview(next, side)) {
-              r.to = next
-              haptic(8)
+            // 판은 손을 따라 늘이지 않고 그 크기의 칸으로 바로 다시 놓는다 — 크기 표시도 그 렌더에서 같이 바뀐다(current).
+            // 빠르게 쓸어 몇 단계를 건너뛰었는데 그 크기가 막히면 지금 크기 쪽으로 한 단계씩 돌아오며 들어가는 크기를 고른다
+            for (let k = Math.round(o / c); ; k -= Math.sign(k)) {
+              const next = stepSize(sizes, r.from, side, k)
+              if (next === r.to) break
+              if (!r.no.has(next) && onPreview(next, side)) {
+                r.to = next
+                haptic(8)
+                break
+              }
+              r.no.add(next)
+              if (!k) break
             }
             // 크기가 손을 따라오지 못한 만큼(반 칸 넘게) — 그 변만 고무줄로
-            const axis = side === 'l' || side === 'r' ? 0 : 1
             const left = o - (STACK_CELLS[r.to][axis] - STACK_CELLS[r.from][axis]) * c
             band(side, Math.sign(left) * stretch(Math.abs(left) - c / 2))
           }}
