@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useMedia } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
@@ -74,12 +74,12 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
   const heights = new Set(sizes.map((s) => STACK_CELLS[s][1]))
   const all: Side[] = [...(heights.size > 1 ? (['t', 'b'] as const) : []), ...(widths.size > 1 ? (['r'] as const) : [])]
   // 지금 크기 · 자리에서 어느 쪽으로도 바꿀 수 없는 손잡이는 숨긴다 — 누를 수 있는데 늘 저항만 보이면 '왜 안 되지?'다.
-  // 쪽마다 들어가는지는 지금 스크롤에서 붙들 끝을 받을 수 있고 손 닿는 어느 스크롤에서든 되는지로 본다(lib/reach.ts 의 fit) — 화살표 · Enter 도 같이 고르고, 읽는 이름도 이것으로 쓸 수 있는 키를 알린다
+  // 쪽마다 들어가는지는 어느 스크롤에서든 본다(lib/reach.ts 의 fit) — 화살표 · Enter 도 같이 고르고, 읽는 이름도 이것으로 쓸 수 있는 키를 알린다
   const [ways, setWays] = useState<Partial<Record<Side, Ways>>>(() => Object.fromEntries(all.map((side) => [side, { grow: true, shrink: true }])))
   const sides = all.filter((side) => usable(ways[side]))
-  /** 손잡이 side 로 d 쪽(1 늘리기 · -1 줄이기) 들어가는 다음 크기와 그 스크롤 범위 — 없으면 undefined */
+  /** 손잡이 side 로 d 쪽(1 늘리기 · -1 줄이기) 어느 스크롤에서든 들어가는 다음 크기와 그 스크롤 범위 — 없으면 undefined */
   const step = (node: HTMLElement, side: Side, d: 1 | -1) =>
-    fit(node, side, [d, 2 * d, 3 * d].map((n) => stepSize(sizes, current, side, n)).filter((s) => s !== current), { hold: scrollY })
+    fit(node, side, [d, 2 * d, 3 * d].map((n) => stepSize(sizes, current, side, n)).filter((s) => s !== current))
   const handles = useRef<Partial<Record<Side, HTMLButtonElement | null>>>({})
   // 초점이 있던 손잡이가 숨는지 — 숨으면 그린 뒤 초점을 옮긴다
   const lost = useRef(false)
@@ -101,11 +101,6 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
   const portrait = useMedia('(orientation: portrait)')
   // eslint-disable-next-line react-hooks/exhaustive-deps -- measure 는 그 렌더의 크기로 잰다
   useLayoutEffect(() => queueMicrotask(() => flushSync(measure)), [arrangement, portrait])
-  // 스크롤해도 다시 잰다 — 붙들 끝을 받을 수 있는지가 지금 스크롤에 달렸다
-  useEffect(() => {
-    addEventListener('scrollend', measure)
-    return () => removeEventListener('scrollend', measure)
-  })
   const end = (side: Side, to: StackSize) => {
     band(side, 0, true)
     delete resizing.current?.node.dataset.resizing
@@ -114,15 +109,27 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
   }
   /**
    * 키보드 — ds 쪽을 차례로 보고 처음 들어가는 크기로 한 단계. 없으면 그대로.
-   * 그 크기가 되는 가장 가까운 스크롤로 먼저 간다 — 지금 스크롤에서 되면 그대로다. 안 되면(위로 키우면 위 끝이 상단 바 밑 등) 화면 전체가 움직이지만
-   * 손이 없어 괜찮고, 붙들 끝은 그 화면에서 그대로, 손잡이 · 빼기 버튼(끄는 끝)은 손 닿는 화면 안에 남는다
+   * 그 크기가 되는 가장 가까운 스크롤로 먼저 간다 — 지금 스크롤에서 되면 바로 바꾼다. 안 되면(위로 키우면 위 끝이 상단 바 밑, 맨 위에서 위 손잡이로 줄이기 등)
+   * 손이 없으니 화면 전체를 그 스크롤로 옮기고, 다 옮긴 뒤(scrollend) 바꾼다 — 한 틀에 같이 하면 옮긴 것이 보이지 않아 잡지 않은 끝이 움직여 보였다.
+   * 바꾸는 동안 붙들 끝은 옮긴 화면에서 그대로, 손잡이 · 빼기 버튼(끄는 끝)은 손 닿는 화면 안에 남는다. 옮기는 동안 누른 키는 버린다
    */
+  const moving = useRef(false)
   const press = (button: HTMLElement, side: Side, ds: (1 | -1)[]) => {
     const node = button.closest<HTMLElement>('[data-type]')
-    const next = node ? ds.map((d) => step(node, side, d)).find(Boolean) : undefined
+    const next = node && !moving.current ? ds.map((d) => step(node, side, d)).find(Boolean) : undefined
     if (!next) return
-    scrollTo({ top: Math.min(Math.max(scrollY, next.range[0]), next.range[1]), behavior: 'instant' })
-    onResize(next.size, side)
+    const top = Math.min(Math.max(scrollY, next.range[0]), next.range[1])
+    if (Math.abs(top - scrollY) < 1) {
+      onResize(next.size, side)
+      return
+    }
+    moving.current = true
+    addEventListener('scrollend', () => {
+      moving.current = false
+      // 옮기는 동안 고르기가 풀렸으면(Esc · 편집 끝) 바꾸지 않는다
+      if (frame.current) onResize(next.size, side)
+    }, { once: true })
+    scrollTo({ top, behavior: motionOff() ? 'instant' : 'smooth' })
   }
   return (
     // 테두리 층은 누름을 받지 않는다(손잡이만) — 위젯을 덮어 그 위젯의 빼기 버튼이 눌리지 않았다. 위젯 안을 누르면 판이 받는다(고르기 끄기 · 길게 눌러 옮기기)

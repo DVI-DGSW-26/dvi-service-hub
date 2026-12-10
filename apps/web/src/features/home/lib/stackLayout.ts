@@ -114,8 +114,6 @@ export interface Change {
   view: Edges
   /** 끄는 중이면 지금 스크롤 — 그 자리에서만 본다. 없으면 어느 스크롤에서든(손잡이를 둘지 · 키보드) */
   at?: number
-  /** 손잡이를 둘지 · 키보드: 지금 스크롤 — 여기서 붙들 끝을 스크롤로 받을 수 없는 방향은 바꾸지 않는다. 같은 자리에서 터치는 고무줄인데 키보드만 다른 끝을 움직이지 않게 */
-  hold?: number
 }
 
 /**
@@ -125,7 +123,7 @@ export interface Change {
  * - 키우면 끄는 끝이 손 닿는 화면 안에 남는다(전에는 상단 바 밑으로 들어가 손잡이 · 빼기 버튼을 못 눌렀다).
  * - 어느 스크롤에서든 볼 때는 손잡이가 바꾸기 전에도 손 닿는 화면 안이고, 바꾼 뒤 끄는 끝이 어느 쪽으로도 화면 밖으로 나가지 않는다 — 누를 수 없는 자리에서만 되는 손잡이는 숨는다
  */
-export function scrollRange({ was, now, side, max, maxAfter, view, at, hold }: Change): [number, number] | null {
+export function scrollRange({ was, now, side, max, maxAfter, view, at }: Change): [number, number] | null {
   const by = keepEdge(was, now, side === 't')
   const height = now.bottom - now.top
   const grow = height > was.bottom - was.top
@@ -133,7 +131,6 @@ export function scrollRange({ was, now, side, max, maxAfter, view, at, hold }: C
   const [before, after] = side === 't' ? [was.top, was.bottom - height] : side === 'b' ? [was.bottom, was.top + height] : [(was.top + was.bottom) / 2, was.top + height / 2]
   let lo = Math.max(0, -by)
   let hi = Math.min(max, maxAfter - by)
-  if (hold !== undefined && (hold < lo - 0.5 || hold > hi + 0.5)) return null
   if (at === undefined) [lo, hi] = [Math.max(lo, before - view.bottom), Math.min(hi, before - view.top)]
   else [lo, hi] = [Math.max(lo, at), Math.min(hi, at)]
   if (at === undefined || (grow && side === 't')) hi = Math.min(hi, after - view.top)

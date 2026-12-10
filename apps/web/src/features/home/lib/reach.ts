@@ -24,7 +24,7 @@ export const reach = () => {
  * 칸 수를 잠깐 바꿔 재고 그리기 전에 되돌린다 — 판은 순서대로 흘려 놓아(grid auto-flow) 이웃도 그 크기일 때 자리로 간다.
  * 칸 자리는 offset 으로 잰다 — 놓은 뒤 미끄러지는 중(translate)이어도 칸 자리는 그대로다
  */
-export function fit(node: HTMLElement, side: 'r' | 't' | 'b', sizes: StackSize[], { at, hold, view = reach() }: { at?: number; hold?: number; view?: Edges } = {}) {
+export function fit(node: HTMLElement, side: 'r' | 't' | 'b', sizes: StackSize[], { at, view = reach() }: { at?: number; view?: Edges } = {}) {
   const doc = document.documentElement
   const end = () => Math.max(0, doc.scrollHeight - doc.clientHeight)
   // 문서 자리 = 판 안 자리 + 판의 문서 자리
@@ -36,7 +36,7 @@ export function fit(node: HTMLElement, side: 'r' | 't' | 'b', sizes: StackSize[]
   for (const size of sizes) {
     Object.assign(node.style, { gridColumn: `span ${STACK_CELLS[size][0]}`, gridRow: `span ${STACK_CELLS[size][1]}` })
     const now = box()
-    const range = shifted(was, now, side) ? null : scrollRange({ was, now, side, max, maxAfter: end(), view, at, hold })
+    const range = shifted(was, now, side) ? null : scrollRange({ was, now, side, max, maxAfter: end(), view, at })
     if (range) {
       found = { size, range }
       break
