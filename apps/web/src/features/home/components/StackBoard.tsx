@@ -32,7 +32,7 @@ const SCROLL_MAX = 1100
 /**
  * 좁은 화면의 위젯 판 — 4칸 격자에 좁은 화면 순서 · 크기(1×1 ~ 4×4, lib/widgetLayout.ts 의 STACK_CELLS)대로 쌓는다. 편집은 홈 화면 그 자리에서(삼성 One UI 처럼).
  * 쉴 때: 누르면 위젯 기능(링크 등)이 그대로 돈다. 길게 누르면 홈 편집이 켜지고(상단 바의 홈 편집과 같은 상태) 그 위젯이 골라진다.
- * 편집 중: 위젯을 누르면 그 위젯에만 테두리 · 변 손잡이, 다시 누르거나 바깥 · Esc 면 꺼진다. 좌우 손잡이는 가로 칸 수, 위아래는 세로 칸 수
+ * 편집 중: 위젯을 누르면 그 위젯에만 테두리 · 변 손잡이, 다시 누르거나 바깥 · Esc 면 꺼진다. 오른쪽 손잡이는 가로 칸 수, 위아래는 세로 칸 수
  *   (그 위젯이 그릴 수 있는 것만, 놓으면 저장). 반 칸을 넘을 때마다 위젯이 칸 단위로 늘거나 줄며 짧게 진동하고, 아래 위젯은 그때 같이 밀려 내려가거나 올라와 빈칸을 채운다. 테두리는 늘 위젯 크기 그대로 함께 바뀐다.
  *   고른 동안 아래 막대는 숨는다.
  * 옮기기: 길게 누른 채 움직이면 위젯이 손을 따라 뜨고(테두리는 숨김), 놓일 칸에 점선 자리가 보인다. 손이 다른 위젯의 앞쪽 반이면 그 앞, 뒤쪽 반이면 뒤
@@ -316,7 +316,8 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
     if (!editing || !i) return
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
-      setPicked(picked === i ? null : i); return;
+      setPicked(picked === i ? null : i)
+      return
     }
     if (!d) return
     e.preventDefault()

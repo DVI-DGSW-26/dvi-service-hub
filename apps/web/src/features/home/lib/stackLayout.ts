@@ -65,12 +65,12 @@ const nearest = (supported: StackSize[], w: number, h: number, across: boolean) 
 }
 
 /**
- * 크기 손잡이로 고른 크기 — from 에서 끈 변(l · r 은 가로, t · b 는 세로) 쪽 칸 수를 n 만큼 늘리거나(음수면 줄여) 1~4 칸 안에서 그릴 수 있는 가장 가까운 것.
+ * 크기 손잡이로 고른 크기 — from 에서 끈 변(r 은 가로, t · b 는 세로) 쪽 칸 수를 n 만큼 늘리거나(음수면 줄여) 1~4 칸 안에서 그릴 수 있는 가장 가까운 것.
  * 끄는 동안에도 위젯은 이 크기의 칸 크기로만 그린다 — 칸 사이 크기로 그리면 칸 수에 맞춘 내용(업무시스템 카드 열 장 등)이 눌려 겹친다
  */
-export function stepSize(supported: StackSize[], from: StackSize, side: 'l' | 'r' | 't' | 'b', n: number): StackSize {
+export function stepSize(supported: StackSize[], from: StackSize, side: 'r' | 't' | 'b', n: number): StackSize {
   const [w, h] = STACK_CELLS[from]
-  const across = side === 'l' || side === 'r'
+  const across = side === 'r'
   const clamp = (v: number) => Math.min(4, Math.max(1, v))
   return nearest(supported, across ? clamp(w + n) : w, across ? h : clamp(h + n), across)
 }
@@ -90,12 +90,12 @@ export const keepEdge = (was: Edges, now: Edges, fromTop: boolean) => (fromTop ?
 
 /**
  * 크기를 바꿔 손잡이가 붙들 끝이 움직였는지 — 움직였으면 그 크기로 가지 않는다(손잡이 쪽에서 고무줄 저항).
- * 왼쪽 손잡이는 오른쪽 끝을, 오른쪽 손잡이는 왼쪽 끝을, 위 · 아래 손잡이는 좌우 끝을 붙든다(위아래 끝은 keepEdge 가 스크롤로 붙든다). 좌우로 바꿀 때는 줄도 그대로여야 한다.
- * 판은 순서대로 흘려 놓아(grid auto-flow) 폭이 바뀐 위젯은 앞 위젯 뒤 첫 빈칸으로 간다 — 왼쪽 손잡이로 끌면 오른쪽 끝이 자라고, 오른쪽 열 위젯은 다음 줄 왼쪽으로 뛰었다
+ * 오른쪽 손잡이는 왼쪽 끝과 줄을, 위 · 아래 손잡이는 좌우 끝을 붙든다(위아래 끝은 keepEdge 가 스크롤로 붙든다).
+ * 판은 순서대로 흘려 놓아(grid auto-flow) 폭이 바뀐 위젯은 앞 위젯 뒤 첫 빈칸으로 간다 — 오른쪽 열 위젯을 넓히면 다음 줄 왼쪽으로 뛰었다
  */
-export function shifted(was: Edges & { left: number; right: number }, now: Edges & { left: number; right: number }, side: 'l' | 'r' | 't' | 'b'): boolean {
+export function shifted(was: Edges & { left: number; right: number }, now: Edges & { left: number; right: number }, side: 'r' | 't' | 'b'): boolean {
   const moved = (k: 'left' | 'right' | 'top') => Math.abs(now[k] - was[k]) > 0.5
-  return side === 'l' ? moved('right') || moved('top') : side === 'r' ? moved('left') || moved('top') : moved('left') || moved('right')
+  return side === 'r' ? moved('left') || moved('top') : moved('left') || moved('right')
 }
 
 /** 막힌 손잡이를 더 끈 거리 d(px)만큼 테두리가 따라오는 거리 — 처음엔 반쯤 따라오다 max 에 다가가며 멈춘다(고무줄) */

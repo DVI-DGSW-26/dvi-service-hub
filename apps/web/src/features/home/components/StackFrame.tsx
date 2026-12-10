@@ -188,7 +188,7 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
         </button>
       ))}
       {/* 크기 — 칸 수로. 끄는 동안 반 칸을 넘을 때마다 놓으면 될 크기로 바뀐다. 위젯 안 가운데 조금 아래에 — 테두리 밖에 두면 아래 위젯의 제목을 덮었고,
-          가운데 높이의 좌우 손잡이 점과도 겹치지 않게 한 줄 내린다. 한 칸 폭(1×1 · 1×2)이면 이름 없이 칸 수만 — 이름까지 넣으면 위젯보다 넓다 */}
+          가운데 높이의 오른쪽 손잡이 점과도 겹치지 않게 한 줄 내린다. 한 칸 폭(1×1 · 1×2)이면 이름 없이 칸 수만 — 이름까지 넣으면 위젯보다 넓다 */}
       {/* 바뀐 크기를 화면 낭독기가 읽게(role=status) — 초점이 있는 손잡이의 이름이 바뀌는 것만으로는 읽지 않는 낭독기가 많다. 한 칸 폭이라 칸 수만 보여도 읽는 것은 이름까지 */}
       <span role="status" className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-3 rounded-full bg-accent-fill px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-white tabular-nums shadow-[0_2px_6px_oklch(0_0_0/0.2)]">
         <span className="@max-[7rem]:sr-only">{t.widgets.stackSize[current]}</span>

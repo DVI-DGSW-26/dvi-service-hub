@@ -313,10 +313,10 @@ test('stepSize — 손잡이는 칸 단위 크기로만: 끈 쪽 칸 수를 먼�
   assert.equal(stepSize(STACK_SIZES, 'l', 'b', 2), 'l')
   assert.equal(stepSize(STACK_SIZES, 'm', 'b', 1), 'l')
   // 3×4 는 없다 — 가로 3 칸을 지키고 세로가 가까운 3×2
-  assert.equal(stepSize(STACK_SIZES, 'l', 'l', -1), '3x2')
+  assert.equal(stepSize(STACK_SIZES, 'l', 'r', -1), '3x2')
   assert.equal(stepSize(STACK_SIZES, 's', 'r', -1), '1x2')
   // 그릴 수 없는 크기로는 가지 않는다(인사 카드는 1×1 · 1×2 가 없다)
-  assert.equal(stepSize(['4x1', 's', '3x2', 'w', '2x3', 'm', 'l'], 's', 'l', -1), 's')
+  assert.equal(stepSize(['4x1', 's', '3x2', 'w', '2x3', 'm', 'l'], 's', 'r', -1), 's')
   assert.equal(stepSize(['m', 'l'], 'l', 'b', -2), 'm')
 })
 
@@ -362,16 +362,12 @@ test('scrollRange — 붙들 끝을 스크롤만으로 받고 끄는 끝이 손 
   assert.ok(r && r[1] < 237 && r[1] >= 0)
 })
 
-test('shifted — 손잡이가 붙들 끝이 움직이는 크기면 막는다(좌우 손잡이는 반대쪽 끝과 줄, 위아래 손잡이는 좌우 끝)', () => {
+test('shifted — 손잡이가 붙들 끝이 움직이는 크기면 막는다(오른쪽 손잡이는 왼쪽 끝과 줄, 위아래 손잡이는 좌우 끝)', () => {
   const b = (left: number, right: number, top = 100, bottom = 280) => ({ left, right, top, bottom })
-  // 왼쪽 열 작게(12~198)를 왼쪽 손잡이로 키웠더니 오른쪽 끝이 299 로 자랐다 — 막는다
-  assert.equal(shifted(b(12, 198), b(12, 299), 'l'), true)
-  // 같은 크기를 오른쪽 손잡이로면 왼쪽 끝이 그대로라 간다
+  // 왼쪽 열 작게(12~198)를 오른쪽 손잡이로 넓히면 왼쪽 끝이 그대로라 간다
   assert.equal(shifted(b(12, 198), b(12, 299), 'r'), false)
   // 오른쪽 열 작게(214~400)를 오른쪽 손잡이로 키우면 다음 줄 왼쪽으로 뛴다 — 막는다
   assert.equal(shifted(b(214, 400), b(12, 299, 298, 478), 'r'), true)
-  // 왼쪽 손잡이도 줄이 바뀌면 막는다
-  assert.equal(shifted(b(113, 400), b(113, 400, 298, 478), 'l'), true)
   // 위아래 손잡이는 위아래 끝(스크롤로 붙든다)이 아니라 좌우 끝을 본다
   assert.equal(shifted(b(12, 198), b(12, 198, 0, 380), 't'), false)
   assert.equal(shifted(b(214, 400), b(12, 198, 298, 478), 'b'), true)
