@@ -346,3 +346,16 @@ test('로그아웃 이동 사이에 다른 탭이 화면을 다시 받아 두어
   await sw.message('revalidate')
   assert.equal(await sw.caches.match('/', { cacheName: 'shell-v2' }), undefined)
 })
+
+test('로그아웃 표시가 된 뒤에도 메인 화면이 남아 있으면 / 는 그것을 내주지만, 화면이 보내는 로그아웃 이동이 지워 다음 / 부터 안내가 뜬다 — 401 → / 되풀이가 끝난다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  await sw.open()
+  // 로그아웃 두 이동 사이에 다른 탭이 / 를 열어 다시 받아 둔 채 쿠키가 로그아웃 표시가 됐다
+  Object.assign(server, { session: false, signedOut: true })
+  assert.equal((await sw.open()).shown, true) // 남은 메인 화면 — API 는 401 signed_out 이라 화면(session.ts 의 toLogin)이 로그아웃 이동을 보낸다
+  await sw.request('/api/auth/logout', 'navigate')
+  await sw.request('/api/auth/refresh?logout=1', 'navigate')
+  for (let i = 0; i < 2; i++) assert.equal(await (await sw.request('/', 'navigate'))?.text(), '<html>로그인이 필요해요</html>')
+})
+

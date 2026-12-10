@@ -120,14 +120,16 @@ let signedOut = false
 
 /**
  * 허브 로그인으로 보낸다. 돌아오면 지금 보던 화면(주소 · 쿼리 · 해시)으로.
- * 다른 탭에서 로그아웃했으면 통합 로그인 대신 로그아웃한 탭과 같은 '로그인이 필요해요' 안내(/, middleware)로 간다
+ * 다른 탭에서 로그아웃했으면 통합 로그인 대신 로그아웃한 탭과 같은 '로그인이 필요해요' 안내로 간다. / 가 아니라 로그아웃 이동으로 보낸다 —
+ * 서비스 워커(public/sw.js)에 메인 화면이 남아 있으면(로그아웃 두 이동 사이에 다른 탭이 / 를 열어 다시 받아 둔 것) / 는 그 화면을 다시 내줘
+ * 401 → / 를 끝없이 되풀이했다. 로그아웃 이동은 서비스 워커가 남은 화면을 지우고, 서버는 refresh token 이 없어 Keycloak 을 부르지 않고(sso none) 안내로 보낸다
  */
 export function toLogin() {
   // 패널마다 401 이 오므로 한 번만
   if (leaving) return
   leaving = true
   if (signedOut) {
-    window.location.replace('/')
+    window.location.replace('/api/auth/logout')
     return
   }
   try {
