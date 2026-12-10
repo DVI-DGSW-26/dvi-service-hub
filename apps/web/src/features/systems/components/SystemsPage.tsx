@@ -121,23 +121,26 @@ export function SystemsPage({ me, loading = false, services, query, onQueryChang
               {t.systems.admin.open}
             </button>
           )}
-          <Segmented<View>
-            label={t.systems.view.label}
-            value={view}
-            onChange={changeView}
-            options={[
-              { value: 'card', label: t.systems.view.card, icon: LayoutGrid },
-              { value: 'list', label: t.systems.view.list, icon: List },
-              { value: 'icon', label: t.systems.view.icon, icon: Grid3x3 },
-            ]}
-          />
+          {/* 받침(.wall-plate)은 감싼 칸에 — 보기 전환 자체의 옅은 바탕(bg-subtle)이 그 위에 그대로 얹힌다 */}
+          <div className="wall-plate flex rounded-xl dv:rounded-lg">
+            <Segmented<View>
+              label={t.systems.view.label}
+              value={view}
+              onChange={changeView}
+              options={[
+                { value: 'card', label: t.systems.view.card, icon: LayoutGrid },
+                { value: 'list', label: t.systems.view.list, icon: List },
+                { value: 'icon', label: t.systems.view.icon, icon: Grid3x3 },
+              ]}
+            />
+          </div>
         </div>
       </div>
 
       {/* 검색 · 분류를 고르지 않았을 때만 — 찾는 중에는 결과만 */}
       {!loading && !query.trim() && category === '전체' && recent.length > 0 && (
         <section aria-label={t.systems.recent} className="mb-5 dv:mb-4">
-          <h2 className="mb-2 px-1 text-sm font-bold text-muted dv:px-0 dv:text-base dv:font-semibold dv:text-fg">{t.systems.recent}</h2>
+          <h2 className="wall-plate mb-2 w-fit rounded-md px-1 text-sm font-bold text-muted dv:-mx-1 dv:text-base dv:font-semibold dv:text-fg">{t.systems.recent}</h2>
           <ul className={FRAME.icon}>
             {recent.map((s) => (
               <ServiceTile key={s.id} service={s} />

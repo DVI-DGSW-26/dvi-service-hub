@@ -33,18 +33,19 @@ export function Wallpaper({ src, pos, muted = false, pagesOff = false }: { src: 
     el?.style.removeProperty('--wall-shown')
     if (el) delete el.dataset.swiping
   }, [muted, pagesOff])
-  // 홈 밖 덮개의 하한(--wall-floor, styles/home.css) — 그림 · 라이트 · 다크 · 디자인 · 강조색이 바뀌면 다시 잰다
+  // 홈 밖 바탕 위 글자 받침의 하한(--wall-floor, styles/home.css 의 .wall-plate) — 본문이 읽게 뿌리에 적는다. 그림 · 라이트 · 다크 · 디자인 · 강조색이 바뀌면 다시 잰다
   const px = useRef<Uint8ClampedArray | null>(null)
   const floor = () => {
-    const root = getComputedStyle(document.documentElement)
-    const [bg, text] = ['--color-bg', '--color-muted-wall'].map((v) => pixels(root.getPropertyValue(v)))
-    ref.current?.style.setProperty('--wall-floor', px.current && bg && text ? String(veilFloor(px.current, bg, text)) : '')
+    const root = document.documentElement
+    const [bg, text] = ['--color-bg', '--color-muted-wall'].map((v) => pixels(getComputedStyle(root).getPropertyValue(v)))
+    root.style.setProperty('--wall-floor', px.current && bg && text ? String(veilFloor(px.current, bg, text)) : '')
   }
   useEffect(() => {
     const watch = new MutationObserver(floor)
     watch.observe(document.documentElement, { attributeFilter: ['data-theme', 'data-design', 'data-accent'] })
     return () => watch.disconnect()
   })
+  useEffect(() => () => void document.documentElement.style.removeProperty('--wall-floor'), [])
   // 못 불러온 그림(오프라인 · 지운 주소 등)은 깨진 그림 대신 기본 바탕으로 — 저장해 둔 선택은 그대로 두어 다음에 다시 불러 본다
   const [failed, setFailed] = useState<string | null>(null)
   if (failed === src) return null
