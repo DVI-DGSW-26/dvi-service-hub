@@ -16,7 +16,7 @@
   `www/` 는 Capacitor 가 요구하는 자리일 뿐이다.
 - 로그인은 **Custom Tab(Chrome)** 에서 하고, 끝난 로그인의 쿠키는 티켓으로 WebView 에 넘긴다(2026-11-26, `AppLogin`). Google 이 WebView 의
   Google 로그인을 정책으로 막기 때문이다. 흐름 · 보안 · 검토한 대안은 ADR 0008 에 있다.
-- `allowNavigation` 에는 `api.dvi-ind.com` 만 둔다 — 로그아웃(end_session, `id_token_hint`)을 앱 안에서 마친다. 나머지 주소는 시스템 브라우저로 열린다.
+- `allowNavigation` 에는 `api.dvi-ind.com` 만 둔다 — 그중 통합 로그인 경로(`/dauth/`)만 AppLogin 이 가로채지 않은 이동을 앱 안에 둔다. 같은 호스트의 다른 경로(Debrief 등)와 나머지 주소는 그 앱 · Custom Tab 으로 열린다. 로그아웃은 허브가 서버에서 끝내 WebView 가 end_session 으로 가지 않는다(2026-12-10, ADR 0008 고침 3 · 5).
 - 로그인 창을 닫고 돌아오면 허브 화면이 없을 때 앱의 `www/index.html#login`(로그인 안내)을 띄운다. 가로챈 이동을 Capacitor 가 오류로 보고
   오류 화면을 늦게 띄우므로 `AppLogin` 이 화면이 뜰 때마다 보고 덮는다.
 - 상태 표시줄 · 아래 내비 바: 앱은 WebView 판과 상관없이 화면을 늘 바 뒤까지 채우고(웹 `viewport-fit=cover`), 바 바탕에는 웹 배경이 비친다.
