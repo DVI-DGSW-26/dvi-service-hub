@@ -50,14 +50,18 @@ export interface JwtClaims {
 
 let cached: Promise<OidcMetadata> | undefined;
 
-/** discovery 문서에서 엔드포인트를 읽는다. 같은 인스턴스 안에서는 한 번만 받고, 실패는 기억하지 않는다 */
+/**
+ * discovery 문서에서 엔드포인트를 읽는다. 같은 인스턴스 안에서는 한 번만 받고, 실패는 기억하지 않는다.
+ * 3초에 끊는다 — Keycloak 이 답하지 않으면 로그인 · 갱신 · 로그아웃이 Edge 함수 제한 시간까지 멈췄다가 오류 화면이 됐다(로그아웃은 표시 쿠키도 못 심었다).
+ * 끊기면 부르는 쪽의 '닿지 못함' 처리로 간다(로그아웃은 unreachable 로 허브에서는 로그아웃한다)
+ */
 export function discover(issuer: string): Promise<OidcMetadata> {
   return (cached ??= fetchMetadata(issuer).catch((e: unknown) => { cached = undefined; throw e; }));
 }
 
 async function fetchMetadata(issuer: string): Promise<OidcMetadata> {
   const url = `${issuer.replace(/\/+$/, '')}/.well-known/openid-configuration`;
-  const res = await fetch(url, { headers: { accept: 'application/json' } });
+  const res = await fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(3000) });
   if (!res.ok) throw new Error(`통합 로그인 설정을 읽지 못했습니다 (${res.status})`);
   const meta = (await res.json()) as OidcMetadata;
   if (!meta.authorization_endpoint || !meta.token_endpoint) {

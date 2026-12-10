@@ -29,9 +29,14 @@ process.env.OIDC_CLIENT_SECRET = 'client-secret'
 
 /** Keycloak 흉내 — 로그아웃 주소가 받은 요청을 모으고, 답(상태 또는 닿지 못함)을 정한다 */
 let keycloak: number | 'down' | 'hang' = 204
+/** discovery 문서도 답하지 않는다 — 받은 문서는 인스턴스에 남으니 맨 앞 테스트에서만 쓴다 */
+let discoveryHangs = false
 const ended: URLSearchParams[] = []
+/** 답하지 않는 서버 — 시간 제한(signal)이 끊을 때만 끝난다 */
+const hang = (init?: RequestInit) => new Promise<Response>((_, reject) => init?.signal?.addEventListener('abort', () => reject(init.signal?.reason as Error)))
 mock.method(globalThis, 'fetch', (input: string, init?: RequestInit) => {
   if (input === `${ISSUER}/.well-known/openid-configuration`) {
+    if (discoveryHangs) return hang(init)
     return Promise.resolve(Response.json({ issuer: ISSUER, authorization_endpoint: `${ISSUER}/auth`, token_endpoint: `${ISSUER}/token`, end_session_endpoint: `${ISSUER}/logout` }))
   }
   if (input === `${ISSUER}/token`) return Promise.resolve(Response.json({ error: 'invalid_grant' }, { status: 400 }))
@@ -39,8 +44,7 @@ mock.method(globalThis, 'fetch', (input: string, init?: RequestInit) => {
   assert.equal(init?.method, 'POST')
   ended.push(new URLSearchParams(init.body as URLSearchParams))
   if (keycloak === 'down') return Promise.reject(new TypeError('fetch failed'))
-  // 답하지 않는다 — 시간 제한(signal)이 끊을 때만 끝난다
-  if (keycloak === 'hang') return new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(init.signal?.reason as Error)))
+  if (keycloak === 'hang') return hang(init)
   return Promise.resolve(new Response(null, { status: keycloak }))
 })
 const logs: { event: string; sso?: string }[] = []
@@ -77,6 +81,19 @@ function cookiesOf(res: Response) {
     return [pair.slice(0, i), { value: decodeURIComponent(pair.slice(i + 1)), maxAge: Number(/Max-Age=(\d+)/.exec(c)?.[1]) }]
   }))
 }
+
+// discovery 를 처음 받는 테스트라 맨 앞에 둔다
+test('Keycloak 이 설정 문서(discovery)에도 3초 안에 답하지 않으면 끊고 허브에서는 로그아웃한다', async () => {
+  discoveryHangs = true
+  try {
+    const res = await signOut('rt-1')
+    assert.equal(res.headers.get('location'), `${HUB}/`)
+    assert.equal(cookiesOf(res)[SESSION_COOKIE].value, SIGNED_OUT)
+    assert.deepEqual(logs.map((l) => [l.event, l.sso]), [['logout', 'unreachable']])
+  } finally {
+    discoveryHangs = false
+  }
+})
 
 test('통합 로그인 세션은 refresh token 으로 서버에서 끝내고, 브라우저는 Keycloak 이 아니라 허브 / 로 돌아온다', async () => {
   const res = await signOut('rt-1')
