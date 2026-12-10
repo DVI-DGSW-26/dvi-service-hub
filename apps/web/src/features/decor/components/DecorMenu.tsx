@@ -1,9 +1,9 @@
 import { Image } from 'lucide-react'
-import { useRef, useState, type SyntheticEvent } from 'react'
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import type { Decor, DecorKind } from '../hooks/useDecor'
 import { usePopover } from '@/shared/hooks'
 import { useI18n } from '@/shared/i18n'
-import { inApp } from '@/shared/lib'
+import { inApp, native, type PhotoSource } from '@/shared/lib'
 import { DV_BUTTON, DV_SIZE, PopoverPanel } from '@/shared/ui'
 import { PRESETS, presetUrl } from '../lib/presets'
 
@@ -50,7 +50,7 @@ const hideBroken = (e: SyntheticEvent<HTMLImageElement>) => void (e.currentTarge
 /** 기본 배경 · 미리보기 · 고르기 · 위치 조정 · 기본으로. 위치 조정을 시작하면 메뉴를 닫는다(onAdjust) — 기본 배경은 눌러 보며 고르게 메뉴를 둔다 */
 function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; onAdjust: () => void }) {
   const { t } = useI18n()
-  const { open, input, error, pick } = usePicker(kind, decor, onAdjust)
+  const { open, input, error, pick, pickFrom, sources } = usePicker(kind, decor, onAdjust)
   const image = decor[kind]
 
   return (
@@ -79,9 +79,17 @@ function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; on
         <span className="grid h-12 w-20 flex-none place-items-center overflow-hidden rounded-lg bg-subtle ring-1 ring-line">
           {image ? <img src={image} alt="" onError={hideBroken} className="size-full object-cover" /> : <span className="text-[11px] text-muted dv:text-xs dv:text-fg-subtle">{t.widgets.decor.default}</span>}
         </span>
-        <button type="button" onClick={open} className={BUTTON}>
-          {t.widgets.decor.choose}
-        </button>
+        {sources ? (
+          sources.map((from) => (
+            <button key={from} type="button" onClick={() => pickFrom(from)} className={BUTTON}>
+              {t.widgets.decor[from]}
+            </button>
+          ))
+        ) : (
+          <button type="button" onClick={open} className={BUTTON}>
+            {t.widgets.decor.choose}
+          </button>
+        )}
         {image && (
           <button
             type="button"
@@ -110,11 +118,21 @@ function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; on
   )
 }
 
-/** 파일 고르기 — 숨긴 input 과 여는 함수, 못 읽거나 저장 못 한 안내. 고른 파일은 decor.set 이 바로 위치 조정을 시작한다(onPicked) */
+/**
+ * 파일 고르기 — 숨긴 input 과 여는 함수, 못 읽거나 저장 못 한 안내. 고른 파일은 decor.set 이 바로 위치 조정을 시작한다(onPicked).
+ * 앱에 PhotoPicker 가 있으면 갤러리 · Google 포토(깔려 있을 때만) 두 갈래로 고른다(sources). 웹 브라우저 · 옛 앱은 sources 가 null 이라 input 하나다
+ */
 function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void) {
   const { t } = useI18n()
   const ref = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
+  const [sources, setSources] = useState<PhotoSource[] | null>(() => (native.hasPhotoPicker() ? ['gallery'] : null))
+
+  // 메뉴를 열 때마다 본다 — 그사이 Google 포토를 깔거나 지웠을 수 있다
+  useEffect(() => {
+    if (!native.hasPhotoPicker()) return
+    native.photoSources().then((s) => s.googlePhotos && setSources(['gallery', 'googlePhotos']), () => undefined)
+  }, [])
 
   const pick = async (file: File | string | null) => {
     setError('')
@@ -143,5 +161,10 @@ function usePicker(kind: DecorKind, decor: Decor, onPicked: () => void) {
       }}
     />
   )
-  return { open: () => ref.current?.click(), input, error, pick }
+  const pickFrom = (from: PhotoSource) => {
+    setError('')
+    native.pickPhoto(from).then((file) => file && pick(file), () => setError(t.widgets.decor.unreadable))
+  }
+
+  return { open: () => ref.current?.click(), input, error, pick, pickFrom, sources }
 }

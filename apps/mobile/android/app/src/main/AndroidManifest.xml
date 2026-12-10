@@ -50,6 +50,8 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- 배경 이미지를 Google 포토로 고르기(PhotoPickerPlugin) — 깔려 있는지 보려면 그 패키지가 보여야 한다 -->
+        <package android:name="com.google.android.apps.photos" />
     </queries>
 
     <!-- Permissions -->

@@ -68,6 +68,8 @@
 | `setBarStyle` | `SystemBars.setStyle` | `{ style: 'DARK' \| 'LIGHT' }` | 없음. 창 바탕을 기본색으로 되돌리므로 바탕은 그 뒤에 칠한다 | Capacitor 8 코어 |
 | `setWindowBackground` | `HubTheme.setBackground` | `{ color: '#rrggbb' }` | 형식이 틀리면 거절 | `HubThemePlugin.java` |
 | `vibrate` | `Haptics.vibrate` | `{ duration }` — ms | 없음. 1.4.0 부터 있다. 웹은 `hasHaptics()`(앱이 넣는 `Capacitor.PluginHeaders` 에 Haptics 가 있는지)로 가려 부르고, 없으면 `navigator.vibrate` 를 쓴다. 휴대폰의 터치 진동이 꺼져 있으면 울리지 않는다 | `@capacitor/haptics` |
+| `hasPhotoPicker` · `photoSources` | `PhotoPicker.sources` | 없음 | `{ googlePhotos }` — Google 포토가 깔려 있는지. 1.4.0 다음 앱부터 있다. 웹은 `hasPhotoPicker()`(`PluginHeaders` 에 PhotoPicker 가 있는지)로 가려, 없으면(웹 브라우저 · 옛 앱) 배경 메뉴가 지금처럼 `input type=file` 하나다 | `PhotoPickerPlugin.java` |
+| `pickPhoto` | `PhotoPicker.pick` | `{ from: 'gallery' \| 'googlePhotos' }` — 갤러리는 시스템 사진 고르기(없는 기기는 문서 고르기), Google 포토는 그 앱의 고르기 화면 | 고르면 `{ uri }`(content 주소만), 닫으면 `{}`. Google 포토가 없으면 오류 코드 `NOT_INSTALLED` — 웹은 그때 버튼을 감춰 부르지 않는다. 웹은 `Capacitor.convertFileSrc` 주소(`/_capacitor_content_/…`)로 읽어 File 로 바꾼다 | `PhotoPickerPlugin.java` |
 
 ### 앱이 페이지에 넣는 값
 
