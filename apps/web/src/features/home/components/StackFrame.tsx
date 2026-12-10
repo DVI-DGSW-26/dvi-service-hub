@@ -3,7 +3,7 @@ import { useI18n } from '@/shared/i18n'
 import type { StackSize } from '@/shared/widget'
 import { STACK_CELLS, stepSize, stretch } from '../lib/stackLayout'
 import { SHEET_IN } from '@/shared/constants'
-import { resizable } from '../lib/reach'
+import { fit, resizable } from '../lib/reach'
 import { haptic, motionOff } from '@/shared/lib'
 
 /**
@@ -30,8 +30,8 @@ interface StackFrameProps {
   current: StackSize
   /** 한 칸(+ 간격)의 [폭, 높이](px) — 넓은 화면(태블릿 · 휴대폰 가로)은 칸 높이가 폭보다 낮다(styles/widgets/stack.css) */
   cell: () => [number, number]
-  /** 끄는 동안 놓으면 될 크기가 바뀌었다 — 판이 위젯을 그 크기의 칸으로 다시 놓고 이웃을 비킨다(저장은 놓을 때만). 끄는 끝이 화면 밖으로 나가 못 가면 false */
-  onPreview: (size: StackSize, side: Side) => boolean
+  /** 끄는 동안 놓으면 될 크기가 바뀌었다(들어가는 크기만, lib/reach.ts 의 fit) — 판이 위젯을 그 크기의 칸으로 다시 놓고 이웃을 비킨다(저장은 놓을 때만) */
+  onPreview: (size: StackSize, side: Side) => void
   /** 놓았다(키보드면 한 단계) — 칸 수로 정한 크기와 끈 변. 판이 그 크기로 칸을 다시 놓는다 */
   onResize: (size: StackSize, side: Side) => void
 }
@@ -43,8 +43,8 @@ interface StackFrameProps {
  */
 export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: StackFrameProps) {
   const { t, f } = useI18n()
-  // from 은 끄기 시작할 때의 크기 — 칸 수는 늘 여기서 센다(current 는 끄는 동안 바뀐다). no 는 이번 끄기에서 막힌 크기(다시 재지 않는다)
-  const resizing = useRef<{ x: number; y: number; from: StackSize; to: StackSize; node: HTMLElement; no: Set<StackSize> } | null>(null)
+  // from 은 끄기 시작할 때의 크기 — 칸 수는 늘 여기서 센다(current 는 끄는 동안 바뀐다)
+  const resizing = useRef<{ x: number; y: number; from: StackSize; to: StackSize; node: HTMLElement } | null>(null)
   const frame = useRef<HTMLDivElement>(null)
   const back = useRef<Animation | null>(null)
   /**
@@ -110,7 +110,7 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
             e.currentTarget.setPointerCapture(e.pointerId)
             // 내려앉는 중이면 끝 모양으로 — 그 자리에서 다시 잡는다
             for (const a of node.getAnimations()) a.finish()
-            resizing.current = { x: e.clientX, y: e.clientY, from: current, to: current, node, no: new Set() }
+            resizing.current = { x: e.clientX, y: e.clientY, from: current, to: current, node }
             // 끄는 동안은 상단바보다도 위로(styles/widgets/stack.css)
             node.dataset.resizing = ''
           }}
@@ -122,17 +122,14 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
             // 바깥으로 끈 거리 — 반 칸을 넘을 때마다 다음 크기로(표시 · 진동)
             const o = { r: e.clientX - r.x, t: r.y - e.clientY, b: e.clientY - r.y }[side]
             // 판은 손을 따라 늘이지 않고 그 크기의 칸으로 바로 다시 놓는다 — 크기 표시도 그 렌더에서 같이 바뀐다(current).
-            // 빠르게 쓸어 몇 단계를 건너뛰었는데 그 크기가 막히면 지금 크기 쪽으로 한 단계씩 돌아오며 들어가는 크기를 고른다
-            for (let k = Math.round(o / c); ; k -= Math.sign(k)) {
-              const next = stepSize(sizes, r.from, side, k)
-              if (next === r.to) break
-              if (!r.no.has(next) && onPreview(next, side)) {
-                r.to = next
-                haptic(8)
-                break
-              }
-              r.no.add(next)
-              if (!k) break
+            // 빠르게 쓸어 몇 단계를 건너뛰었는데 그 크기가 막히면 처음 크기 쪽으로 한 단계씩 돌아오며 들어가는 크기를 고른다(lib/reach.ts 의 fit)
+            const k = Math.round(o / c)
+            const want = Array.from({ length: Math.abs(k) }, (_, j) => stepSize(sizes, r.from, side, k - j * Math.sign(k)))
+            const next = want[0] === r.to ? r.to : (fit(r.node, side, want) ?? r.from)
+            if (next !== r.to) {
+              onPreview(next, side)
+              r.to = next
+              haptic(8)
             }
             // 크기가 손을 따라오지 못한 만큼(반 칸 넘게) — 그 변만 고무줄로
             const left = o - (STACK_CELLS[r.to][axis] - STACK_CELLS[r.from][axis]) * c
@@ -142,10 +139,14 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize }: 
           // 시스템이 손을 가져가면(스크롤 등) 처음 크기로 내려앉는다
           onPointerCancel={() => resizing.current && end(side, resizing.current.from)}
           onLostPointerCapture={() => resizing.current && end(side, resizing.current.to)}
-          // 키보드(Enter · Space)로 누르면 한 단계 — 오른쪽 · 아래는 늘리고 왼쪽 · 위는 줄인다. 손으로 누르기만 한 것(detail > 0)은 끄기의 일부라 그냥 둔다
+          // 키보드(Enter · Space)로 누르면 한 단계 — 오른쪽 · 아래는 늘리고 위는 줄인다. 끄기와 같이 들어가는 다음 크기로만(lib/reach.ts 의 fit), 없으면 그대로.
+          // 손으로 누르기만 한 것(detail > 0)은 끄기의 일부라 그냥 둔다
           onClick={(e) => {
-            if (e.detail) return
-            const next = stepSize(sizes, current, side, side === 'r' || side === 'b' ? 1 : -1)
+            const node = e.currentTarget.closest<HTMLElement>('[data-type]')
+            if (e.detail || !node) return
+            const d = side === 't' ? -1 : 1
+            const next = fit(node, side, [d, 2 * d, 3 * d].map((n) => stepSize(sizes, current, side, n)).filter((s) => s !== current))
+            if (!next) return
             onResize(next, side)
             measure(next)
           }}

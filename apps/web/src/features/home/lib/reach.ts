@@ -18,24 +18,31 @@ export const reach = () => {
 }
 
 /**
- * 위젯 node 를 손잡이 side 로 지금 크기(current)에서 바꿀 수 있는 크기가 하나라도 있는지 — 없으면 그 손잡이는 늘 저항만 보여 숨긴다(StackFrame).
- * 칸 수를 잠깐 바꿔 재고 그리기 전에 되돌린다. 붙들 끝이 그대로이고(shifted), 가장 넉넉한 스크롤에서 막히지 않아야(blocked) 한다 —
- * 위로 키우면 맨 위로, 아래로 키우면 맨 아래로 스크롤했을 때다.
+ * 손잡이 side 로 바꿀 크기 후보(sizes) 가운데 처음으로 들어가는 것 — 없으면 undefined. 끄기 · 키보드 · 손잡이를 둘지(resizable)가 함께 쓴다.
+ * 들어간다 = 붙들 끝이 그대로이고(shifted), 스크롤 at 에서 끄는 끝이 손 닿는 화면 안이다(blocked). 지금 크기는 늘 들어간다.
+ * 칸 수를 잠깐 바꿔 재고 그리기 전에 되돌린다 — 판은 순서대로 흘려 놓아(grid auto-flow) 이웃도 그 크기일 때 자리로 간다.
  * 칸 자리는 offset 으로 잰다 — 놓은 뒤 미끄러지는 중(translate)이어도 칸 자리는 그대로다
  */
-export function resizable(node: HTMLElement, sizes: StackSize[], current: StackSize, side: 'r' | 't' | 'b'): boolean {
+export function fit(node: HTMLElement, side: 'r' | 't' | 'b', sizes: StackSize[], at = scrollY): StackSize | undefined {
   const box = () => ({ left: node.offsetLeft, right: node.offsetLeft + node.offsetWidth, top: node.offsetTop, bottom: node.offsetTop + node.offsetHeight })
   const { gridColumn, gridRow } = node.style
-  const [was, view, max] = [box(), reach(), document.documentElement.scrollHeight - innerHeight]
+  const [was, view] = [box(), reach()]
   // 그 스크롤에서의 화면 자리 = 문서 자리 − 스크롤
-  const base = (node.offsetParent?.getBoundingClientRect().top ?? 0) + scrollY - (side === 't' ? 0 : max)
-  const ok = [1, -1, 2, -2, 3, -3].some((n) => {
-    const s = stepSize(sizes, current, side, n)
-    if (s === current) return false
+  const base = (node.offsetParent?.getBoundingClientRect().top ?? 0) + scrollY - at
+  const to = sizes.find((s) => {
     Object.assign(node.style, { gridColumn: `span ${STACK_CELLS[s][0]}`, gridRow: `span ${STACK_CELLS[s][1]}` })
     const now = box()
     return !shifted(was, now, side) && !blocked({ top: base + was.top, bottom: base + was.bottom }, now.bottom - now.top, view, side === 't')
   })
   Object.assign(node.style, { gridColumn, gridRow })
-  return ok
+  return to
+}
+
+/**
+ * 손잡이 side 로 지금 크기(current)에서 들어가는 다른 크기가 하나라도 있는지 — 없으면 그 손잡이는 늘 저항만 보여 숨긴다(StackFrame).
+ * 가장 넉넉한 스크롤에서 본다 — 위로 키우면 맨 위로, 아래로 키우면 맨 아래로 스크롤했을 때
+ */
+export function resizable(node: HTMLElement, sizes: StackSize[], current: StackSize, side: 'r' | 't' | 'b') {
+  const next = [1, -1, 2, -2, 3, -3].map((n) => stepSize(sizes, current, side, n)).filter((s) => s !== current)
+  return !!fit(node, side, next, side === 't' ? 0 : document.documentElement.scrollHeight - innerHeight)
 }
