@@ -1,9 +1,11 @@
 package com.dviind.servicehub;
 
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.provider.MediaStore;
@@ -14,6 +16,8 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * 홈 배경 이미지를 두 앱 가운데 하나로 고른다(웹의 DecorMenu) — 휴대폰 제조사의 갤러리 앱(삼성 갤러리 등)과 Google 포토.
@@ -43,7 +47,12 @@ public class PhotoPickerPlugin extends Plugin {
             call.reject("고를 앱이 없다", "NOT_INSTALLED");
             return;
         }
-        startActivityForResult(call, intent, "picked");
+        try {
+            startActivityForResult(call, intent, "picked");
+        } catch (RuntimeException e) {
+            // 찾은 뒤 사라졌거나 막힌 액티비티(ActivityNotFoundException · SecurityException) — 잡지 않으면 앱이 꺼진다
+            call.reject("고를 앱을 열지 못했다", "NOT_INSTALLED");
+        }
     }
 
     @ActivityCallback
@@ -53,9 +62,13 @@ public class PhotoPickerPlugin extends Plugin {
             call.resolve(new JSObject());
             return;
         }
-        Uri uri = result.getData() == null ? null : result.getData().getData();
+        Intent data = result.getData();
+        Uri uri = data == null ? null : data.getData();
+        // data 없이 ClipData 로만 돌려주는 앱도 있다
+        ClipData clip = data == null ? null : data.getClipData();
+        if (uri == null && clip != null && clip.getItemCount() > 0) uri = clip.getItemAt(0).getUri();
         // 웹은 content 주소만 읽는다(_capacitor_content_) — file 주소는 앱의 파일을 내보일 수 있어 받지 않는다.
-        // 골랐는데 주소가 없으면(일부 삼성 기기의 PICK 보고) 닫은 것과 갈라 웹이 다시 고르라고 안내한다
+        // 골랐는데 주소가 없으면(일부 삼성 기기의 PICK 보고) 닫은 것과 갈라 웹이 다른 길로 고르라고 안내한다
         if (uri == null || !"content".equals(uri.getScheme())) {
             call.reject("고른 이미지를 받지 못했다", "NO_IMAGE");
             return;
@@ -72,26 +85,48 @@ public class PhotoPickerPlugin extends Plugin {
     }
 
     /**
-     * 이미지 고르기(ACTION_PICK, MediaStore 이미지)를 받는 Google 포토 밖의 갤러리 앱 — 삼성 갤러리, 다른 기기에 든 앱(제조사 갤러리), 사용자가 깐 첫 앱 차례.
-     * 그런 앱이 없으면(Pixel 처럼 Google 포토뿐인 기기) null
+     * 휴대폰에 미리 깔린 갤러리 앱 — 이미지 고르기(ACTION_PICK)를 받는 앱 가운데 rank 가 가장 높은 것. 없으면(Pixel 처럼 Google 포토뿐인 기기) null.
+     * 표준 형태(data = MediaStore 이미지 모음)로 먼저 찾는다 — 삼성 갤러리가 결과를 돌려주는 흔한 경로다. 그것을 받지 않는 갤러리는 image/* 로 다시 찾는다
      */
     private Intent gallery() {
-        // 표준 형태(data = 이미지 모음) — 삼성 갤러리가 결과를 돌려주는 흔한 경로다
-        Intent intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
-        ActivityInfo found = null;
-        for (ResolveInfo r : getContext().getPackageManager().queryIntentActivities(intent, 0)) {
-            ActivityInfo a = r.activityInfo;
-            if (GOOGLE_PHOTOS.equals(a.packageName)) continue;
-            if (found == null || rank(a) > rank(found)) found = a;
+        PackageManager pm = getContext().getPackageManager();
+        Set<String> galleries = new HashSet<>();
+        for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY), 0)) {
+            galleries.add(r.activityInfo.packageName);
         }
-        if (found != null) return intent.setClassName(found.packageName, found.name);
+        Intent[] forms = {
+            new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI),
+            new Intent(Intent.ACTION_PICK).setType("image/*"),
+        };
+        for (Intent intent : forms) {
+            ActivityInfo found = null;
+            int best = 0;
+            for (ResolveInfo r : pm.queryIntentActivities(intent, 0)) {
+                ActivityInfo a = r.activityInfo;
+                int rank = rank(a.packageName, preinstalled(a.applicationInfo), galleries.contains(a.packageName));
+                if (rank > best) {
+                    best = rank;
+                    found = a;
+                }
+            }
+            if (found != null) return intent.setClassName(found.packageName, found.name);
+        }
         // 삼성 갤러리가 이미지 고르기를 GET_CONTENT 로만 받는 판이어도 놓치지 않게
         Intent content = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE).setPackage(SAMSUNG_GALLERY);
-        return content.resolveActivity(getContext().getPackageManager()) == null ? null : content;
+        return content.resolveActivity(pm) == null ? null : content;
     }
 
-    private static int rank(ActivityInfo a) {
-        if (SAMSUNG_GALLERY.equals(a.packageName)) return 2;
-        return (a.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0 ? 1 : 0;
+    private static boolean preinstalled(ApplicationInfo info) {
+        return (info.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+    }
+
+    /**
+     * 갤러리로 칠 앱의 차례. 0 이면 치지 않는다 — Google 포토(따로 고른다)와 사용자가 깐 앱(파일 관리자 · 클라우드 앱).
+     * 미리 깔린 앱 가운데 삼성 갤러리 > 갤러리 앱(CATEGORY_APP_GALLERY) > 그 밖(DocumentsUI 같은 파일 관리자)
+     */
+    static int rank(String pkg, boolean preinstalled, boolean gallery) {
+        if (GOOGLE_PHOTOS.equals(pkg) || !preinstalled) return 0;
+        if (SAMSUNG_GALLERY.equals(pkg)) return 3;
+        return gallery ? 2 : 1;
     }
 }
