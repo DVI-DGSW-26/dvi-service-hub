@@ -12,6 +12,8 @@ export function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, cl
     // Esc 는 메뉴만 닫는다 — window 까지 올라가면 홈 편집(App)도 함께 끝난다
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
+      // 메뉴 안에서 연 모달(배경 메뉴의 '이미지 선택' 시트)이 떠 있으면 Esc 는 그 모달만 닫는다(dialog 의 cancel)
+      if (ref.current?.querySelector('dialog.modal[open]')) return
       e.stopPropagation()
       close()
     }
