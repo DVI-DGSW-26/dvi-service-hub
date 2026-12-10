@@ -79,34 +79,37 @@ function DecorRow({ kind, decor, onAdjust }: { kind: DecorKind; decor: Decor; on
         <span className="grid h-12 w-20 flex-none place-items-center overflow-hidden rounded-lg bg-subtle ring-1 ring-line">
           {image ? <img src={image} alt="" onError={hideBroken} className="size-full object-cover" /> : <span className="text-[11px] text-muted dv:text-xs dv:text-fg-subtle">{t.widgets.decor.default}</span>}
         </span>
-        {sources ? (
-          sources.map((from) => (
-            <button key={from} type="button" onClick={() => pickFrom(from)} className={BUTTON}>
-              {t.widgets.decor[from]}
+        {/* 앱에서 네 버튼(갤러리 · Google 포토 · 위치 조정 · 기본으로)이면 미리 보기 옆에 2×2 로 — 412 폭에서 '기본으로' 하나만 둘째 줄로 내려갔다. 그 밖에는 contents 라 줄이 전과 같다 */}
+        <div className={sources?.length === 2 && image ? 'grid min-w-0 flex-1 grid-cols-2 gap-2 [&>button]:justify-center [&>button]:px-2' : 'contents'}>
+          {sources ? (
+            sources.map((from) => (
+              <button key={from} type="button" onClick={() => pickFrom(from)} className={BUTTON}>
+                {t.widgets.decor[from]}
+              </button>
+            ))
+          ) : (
+            <button type="button" onClick={open} className={BUTTON}>
+              {t.widgets.decor.choose}
             </button>
-          ))
-        ) : (
-          <button type="button" onClick={open} className={BUTTON}>
-            {t.widgets.decor.choose}
-          </button>
-        )}
-        {image && (
-          <button
-            type="button"
-            onClick={() => {
-              onAdjust()
-              decor.startAdjust(kind)
-            }}
-            className={BUTTON}
-          >
-            {t.widgets.decor.adjust}
-          </button>
-        )}
-        {image && (
-          <button type="button" onClick={() => void pick(null)} className={BUTTON}>
-            {t.widgets.decor.reset}
-          </button>
-        )}
+          )}
+          {image && (
+            <button
+              type="button"
+              onClick={() => {
+                onAdjust()
+                decor.startAdjust(kind)
+              }}
+              className={BUTTON}
+            >
+              {t.widgets.decor.adjust}
+            </button>
+          )}
+          {image && (
+            <button type="button" onClick={() => void pick(null)} className={BUTTON}>
+              {t.widgets.decor.reset}
+            </button>
+          )}
+        </div>
         {input}
       </div>
       {error && (
