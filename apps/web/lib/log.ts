@@ -35,7 +35,7 @@ const HINTS = {
   'login.retry_expired': '오래 열어 둔 로그인 탭에서 돌아와 로그인을 한 번 다시 시작했다 — 정상',
   'login.app_ok': '앱이 낸 로그인 티켓으로 WebView 에 쿠키를 심었다(302)',
   'login.app_ticket_invalid': '앱 로그인 티켓이 깨졌거나 · 60초가 지났거나 · verifier 가 맞지 않는다',
-  'login.app_link_page': '앱으로 가는 App Link(로그인 · logout=true 면 앱의 로그아웃)가 앱을 열지 못해 브라우저에 떴다 — 앱으로 돌아가는 버튼을 보였다. 잦으면 assetlinks.json · 앱 서명을 본다',
+  'login.app_link_page': '로그인 티켓을 앱으로 넘기는 App Link 가 앱을 열지 못해 브라우저에 떴다 — 앱으로 돌아가는 버튼을 보였다. 잦으면 assetlinks.json · 앱 서명을 본다',
   logout: '로그아웃 — 통합 로그인 세션을 서버에서 끝내고(sso: ended · rejected 이미 끝남 · unreachable Keycloak 에 닿지 못해 남음 · none refresh token 없음) 허브 쿠키를 로그아웃 표시로 바꿔 로그인 안내로 보냈다(302)',
   'auth.config_missing': '로그인에 필요한 환경변수(SESSION_SECRET · OIDC_*)가 없다',
   'auth.error_page': '로그인 오류 화면을 보였다 — who 가 keycloak 이면 통합 로그인이 거절, request 면 대개 오래 연 로그인 탭, config 면 우리 설정',

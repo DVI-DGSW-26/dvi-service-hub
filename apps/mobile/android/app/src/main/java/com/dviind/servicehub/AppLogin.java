@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Base64;
-import android.webkit.CookieManager;
 import android.webkit.WebView;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.WebViewListener;
@@ -28,8 +27,6 @@ public class AppLogin extends Plugin {
     private static final String HUB_HOST = "service-hub.dvi-ind.com";
     /** apps/web/lib/session.ts 의 APP_LINK */
     private static final String RETURN_PATH = "/api/auth/return";
-    /** apps/web/lib/session.ts 의 APP_LOGOUT_STATE */
-    private static final String LOGOUT_STATE = "app-logout";
     private static final int B64 = Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP;
 
     /** 진행 중인 로그인의 verifier. 앱이 그사이 닫혔으면 사라지지만, 다시 열 때 허브가 로그인을 새로 시작한다 */
@@ -72,18 +69,6 @@ public class AppLogin extends Plugin {
             openTab(url, false);
             return true;
         }
-        // 통합 로그아웃(/api/auth/logout 이 보낸 end_session) — 통합 로그인 세션은 Custom Tab(Chrome)에 있어 WebView 에서 끝내면 남는다.
-        // Custom Tab 에서 끝내고, 돌아올 때 허브가 App Link 로 앱에 넘기도록 state 를 붙인다(apps/web/lib/session.ts 의 APP_LOGOUT_STATE).
-        // WebView 쪽은 쿠키를 지우고 로그인 안내를 띄운다
-        if ("api.dvi-ind.com".equals(host) && path.endsWith("/protocol/openid-connect/logout")) {
-            CookieManager cookies = CookieManager.getInstance();
-            cookies.removeAllCookies(null);
-            cookies.flush();
-            verifier = null;
-            showLoginNeeded(getBridge().getWebView());
-            openTab(url.buildUpon().appendQueryParameter("state", LOGOUT_STATE).build(), false);
-            return true;
-        }
         // 허브 · 통합 로그인(위에서 가로채지 않은 이동은 앱 안에서) · 앱의 오류 화면(localhost) 밖의 웹 주소
         boolean web = "https".equals(url.getScheme()) || "http".equals(url.getScheme());
         if (web && !HUB_HOST.equals(host) && !appHost().equals(host) && !"api.dvi-ind.com".equals(host) && !"localhost".equals(host)) {
@@ -99,8 +84,6 @@ public class AppLogin extends Plugin {
         Uri data = intent.getData();
         if (data == null || !isAppLink(data)) return;
         waiting = false;
-        // 로그아웃을 마친 Custom Tab — 로그인 안내는 로그아웃을 열 때 이미 띄웠다
-        if ("1".equals(data.getQueryParameter("logout"))) return;
         String ticket = data.getQueryParameter("ticket");
         WebView webView = getBridge().getWebView();
         if (ticket == null || verifier == null) {

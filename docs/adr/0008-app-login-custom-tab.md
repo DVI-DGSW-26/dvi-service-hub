@@ -115,5 +115,21 @@ App Link 가 앱을 열지 못하면(확인 전 · 디버그 서명) 그 Custom 
 - Keycloak 에 닿지 못하거나 받지 않아도 허브에서는 로그아웃한다(로그 `logout` 의 `sso`). 이때 통합 로그인 세션은 남는다.
   화면의 갱신과 같은 순간에 누르면 막 바뀐 refresh token 이라 Keycloak 이 받지 않을 수 있다(`sso: rejected`). 잦으면 id_token_hint 로 브라우저 로그아웃을 더한다.
 
-남은 정리: `state=app-logout`(middleware · `lib/session.ts` 의 `APP_LOGOUT_STATE` · `api/auth/return.ts` 의 `logout=1`)과 AppLogin 의 end_session 가로채기,
-전체 로그아웃의 id_token_hint 로만 쓰던 `hub_idt` 쿠키는 이제 쓰이지 않는다. 다음 앱 릴리스 때 같이 지운다.
+## 고침 4 (2026-12-10): 고침 3 의 빈틈을 막고 남은 길을 지운다
+
+교차 리뷰에서 나온 것이다.
+
+- 로그아웃한 뒤의 로그인은 Keycloak 에 `prompt=login` 을 넣어 비밀번호를 다시 묻는다(`api/auth/login.ts`). Keycloak 이 로그아웃을 받지 못하면
+  (rejected · unreachable · refresh token 없음) 통합 로그인 세션이 남아, 안내 화면의 '로그인'이 화면 없이 바로 들어갔다.
+  웹은 `hub_session` 의 로그아웃 표시로 안다. 앱은 로그인을 Custom Tab(Chrome)에서 해 WebView 의 표시가 실려 가지 않으므로, 안내 화면 버튼이 `prompt=login` 을 실어 온다(middleware, AppLogin 은 쿼리를 그대로 넘긴다).
+- Keycloak 로그아웃 POST 는 3초에 끊는다. 답하지 않으면 Edge 함수 제한 시간에 걸려 로그아웃 자체가 되지 않았다.
+- 로그아웃할 때 열려 있던 다른 탭은 세션 갱신이 `401 reason: signed_out` 으로 거절되고, 통합 로그인 대신 안내(`/`)로 간다(`src/shared/api/session.ts`).
+  갱신은 로그아웃 표시가 있으면 refresh token 이 남아 있어도 늘리지 않는다.
+- `public/sw.js` 는 로그아웃의 두 이동(`/api/auth/logout` · `/api/auth/refresh?logout=1`) 모두에서 서버 응답을 받은 뒤에 받아 둔 화면을 버린다.
+  쿠키가 바뀌기 전에 버리면 그 사이 다른 탭이 살아 있는 쿠키로 다시 받아 둘 수 있었다.
+- 뒤로 가기가 bfcache 에서 되살린 화면은 새로 불러온다(`src/app/main.tsx`). 로그아웃했으면 안내가 뜬다.
+- 지운 것: `state=app-logout`(middleware · `lib/session.ts` 의 `APP_LOGOUT_STATE` · `api/auth/return.ts` 의 `logout=1`), AppLogin 의 end_session 가로채기와
+  `logout=1` App Link 처리, `hub_idt` 를 심는 것. `hub_idt` 는 전에 심은 것이 남아 있어 로그아웃에서 지우는 목록에는 둔다.
+  옛 앱(1.4 · 1.5.0)은 그 길을 가진 채지만, 서버가 더는 end_session 으로 보내지 않아 불리지 않는다. 배포하는 그 순간 Custom Tab 에서 로그아웃을 마치던 사람만
+  Chrome 에 Keycloak 로그인 화면이 남을 수 있다.
+- 남은 위험: 다른 탭의 갱신 요청이 로그아웃 직전에 떠나 직후에 돌아오면, 그 응답의 새 `hub_session` 이 로그아웃 표시를 덮어 로그아웃이 풀린다. 서버에 상태를 두지 않는 한 막을 수 없어 두었다.
