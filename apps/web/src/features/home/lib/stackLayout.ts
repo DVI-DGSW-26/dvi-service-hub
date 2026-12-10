@@ -95,25 +95,14 @@ export function keepInView(was: Edges, now: Edges, view: Edges, fromTop: boolean
   return Math.min(Math.max(keep, now.bottom - bottom), now.top - top)
 }
 
-/** 크기를 바꾸는 동안 판 위 · 아래에 더한 빈 자리(px) */
-export interface Pad {
-  top: number
-  bottom: number
-}
-
 /**
- * keepInView 의 스크롤(by)을 화면이 다 받지 못할 때 — 화면 맨 위(scrollY 0)라 더 못 올리거나 맨 아래(max)라 더 못 내리면 모자란 만큼 판 위 · 아래에 빈 자리를 둔다.
+ * keepInView 의 스크롤(by)을 화면 맨 위라 다 받지 못할 때 — scrollY 0 아래로는 못 올리니 모자란 만큼 판 위에 빈 자리(top, px)를 둔다.
  * 맨 위에서 위 손잡이로 줄이면 스크롤을 못 올려 아래 끝이 손 쪽으로 따라 올라왔다(손은 내리는데 위젯은 아래에서 줄어 거꾸로 보였다).
- * 위 빈 자리를 걷는 것은 아래로 스크롤하는 것과 같아 그것부터 걷는다. 돌려주는 by 는 빈 자리를 바꾼 뒤 실제로 스크롤할 만큼
+ * 위 빈 자리를 걷는 것은 아래로 스크롤하는 것과 같아 그것부터 걷는다. 돌려주는 by 는 빈 자리를 바꾼 뒤 실제로 스크롤할 만큼.
+ * 아래로 못 내리는 것(문서 끝)은 StackBoard 가 편집 동안 문서 높이를 붙들고 늘려 푼다
  */
-export function makeRoom(by: number, scrollY: number, maxScroll: number, pad: Pad): Pad & { by: number } {
-  let { top, bottom } = pad
+export function makeRoom(by: number, scrollY: number, top: number): { top: number; by: number } {
   const take = by > 0 ? Math.min(top, by) : 0
-  top -= take
-  by -= take
-  const short = Math.min(0, by + scrollY)
-  top -= short
-  by -= short
-  if (by > maxScroll - scrollY) bottom += by - (maxScroll - scrollY)
-  return { top, bottom, by }
+  const short = Math.min(0, by - take + scrollY)
+  return { top: top - take - short, by: by - take - short }
 }

@@ -337,17 +337,15 @@ test('keepInView — 크기를 바꾸는 위젯: 위 손잡이면 아래 끝을 
   assert.equal(keepInView(e(369, 650), e(567, 964), { top: 84, bottom: 887 }, false), 198)
 })
 
-test('makeRoom — 화면 맨 위 · 맨 아래라 스크롤을 다 못 하면 모자란 만큼 판 위 · 아래 빈 자리로', () => {
-  const none = { top: 0, bottom: 0 }
+test('makeRoom — 화면 맨 위라 스크롤을 다 못 올리면 모자란 만큼 판 위 빈 자리로', () => {
   // 맨 위(scrollY 0)에서 위 손잡이로 한 칸 줄이면 99 를 올려야 하는데 못 올린다 — 위에 99 를 비워 아래 끝을 붙든다(전에는 아래 끝이 손 쪽으로 올라왔다)
-  assert.deepEqual(makeRoom(-99, 0, 1300, none), { top: 99, bottom: 0, by: 0 })
+  assert.deepEqual(makeRoom(-99, 0, 0), { top: 99, by: 0 })
   // 조금은 올릴 수 있으면 올리고 나머지만
-  assert.deepEqual(makeRoom(-99, 40, 1300, none), { top: 59, bottom: 0, by: -40 })
+  assert.deepEqual(makeRoom(-99, 40, 0), { top: 59, by: -40 })
   // 다시 키우면 위 빈 자리부터 걷는다(아래로 스크롤과 같다)
-  assert.deepEqual(makeRoom(99, 0, 1300, { top: 198, bottom: 0 }), { top: 99, bottom: 0, by: 0 })
-  assert.deepEqual(makeRoom(99, 0, 1300, { top: 40, bottom: 0 }), { top: 0, bottom: 0, by: 59 })
-  // 맨 아래(max)에서 더 내려야 하면 아래에 비운다
-  assert.deepEqual(makeRoom(99, 1300, 1300, none), { top: 0, bottom: 99, by: 99 })
+  assert.deepEqual(makeRoom(99, 0, 198), { top: 99, by: 0 })
+  assert.deepEqual(makeRoom(99, 0, 40), { top: 0, by: 59 })
   // 스크롤로 되면 그대로
-  assert.deepEqual(makeRoom(-99, 500, 1300, none), { top: 0, bottom: 0, by: -99 })
+  assert.deepEqual(makeRoom(-99, 500, 0), { top: 0, by: -99 })
+  assert.deepEqual(makeRoom(99, 500, 0), { top: 0, by: 99 })
 })
