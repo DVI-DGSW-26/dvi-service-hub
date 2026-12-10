@@ -10,6 +10,7 @@ import { type StackSize } from '@/shared/widget'
 import { text, type WidgetDef } from '../lib/widgetDef'
 import { StackFrame, type Side } from './StackFrame'
 import { fromOverlay } from '../hooks/useLongPress'
+import { reach } from '../lib/reach'
 interface StackBoardProps {
   layout: StackLayout
   defs: WidgetDef[]
@@ -29,17 +30,6 @@ const HOLD = 350
 /** 끄는 위젯이 화면 위 · 아래 끝 이만큼(px) 안에 오면 화면이 따라 스크롤된다 — 끝에 가까울수록 빠르게, 맨 끝에서 초당 SCROLL_MAX(px) */
 const EDGE = 100
 const SCROLL_MAX = 1100
-/** 크기를 바꾸는 위젯 가장자리와 화면 위 · 아래 끝(상태 표시줄 · 내비 바 안쪽) 사이에 남길 거리(px) — 테두리(6) + 변 밖으로 나온 손잡이 누르는 칸(22) */
-const HANDLE_ROOM = 28
-/** 손잡이가 손에 닿는 화면 안(px) — 끄는 끝은 이 밖으로 가지 않는다. 상단 바 위는 괜찮다(끄는 동안 위젯이 상단 바 위로 올라온다, stack.css 의 data-resizing) */
-const reach = () => {
-  const probe = document.body.appendChild(document.createElement('div'))
-  probe.style.cssText = 'position:fixed;visibility:hidden;top:var(--safe-top);bottom:var(--safe-bottom)'
-  const r = probe.getBoundingClientRect()
-  probe.remove()
-  return { top: r.top + HANDLE_ROOM, bottom: r.bottom - HANDLE_ROOM }
-}
-
 /**
  * 좁은 화면의 위젯 판 — 4칸 격자에 좁은 화면 순서 · 크기(1×1 ~ 4×4, lib/widgetLayout.ts 의 STACK_CELLS)대로 쌓는다. 편집은 홈 화면 그 자리에서(삼성 One UI 처럼).
  * 쉴 때: 누르면 위젯 기능(링크 등)이 그대로 돈다. 길게 누르면 홈 편집이 켜지고(상단 바의 홈 편집과 같은 상태) 그 위젯이 골라진다.
@@ -94,7 +84,7 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
   const swallow = useRef(false)
   /** 크기를 바꾸며 붙든 끝이 움직이지 않게 — 판 위 빈 자리(top, 화면 맨 위라 더 못 올린 만큼, lib/stackLayout.ts 의 makeRoom)와 문서 높이(body min-height).
    * 문서는 편집 동안 줄지 않고 필요하면 늘어난다 — 줄면 스크롤이 당겨져 화면 아래쪽 위젯의 끝이 움직였고, 화면보다 짧은 홈은 더 내릴 수 없었다.
-   * 놓아도 남기고 편집이 끝날 때 걷는다(놓을 때 걷으면 붙든 끝이 260ms 동안 미끄러졌다). 스타일로 바로 건다(flushSync 뒤 같은 틀에서 재야 해서) */
+   * 놓는 순간 걷는다(settle). 스타일로 바로 건다(flushSync 뒤 같은 틀에서 재야 해서) */
   const room = useRef(0)
   const hold = (top: number, height: number) => {
     room.current = top
@@ -116,12 +106,7 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
     anchor.current = null
     const node = a && el(a.i)
     if (node) scrollBy(0, node.getBoundingClientRect().top - a.top)
-    if (!editing && (room.current || document.body.style.minHeight)) {
-      const first = rects()
-      hold(0, 0)
-      slide(first, undefined, 260)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 편집을 켜고 끌 때만 — rects · slide 는 렌더마다 새로 만드는 DOM 도우미다
+     
   }, [editing])
   // 실제 폰은 든 뒤 움직이면 브라우저가 스크롤로 가져가 pointercancel 을 보낸다 — 든 동안만 막는다.
   // touch-action 은 손을 댈 때 정해져 나중에 바꿀 수 없고, React 의 onTouchMove 는 passive 라 직접 단다
@@ -324,11 +309,26 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
     return true
   }
   /** 크기 손잡이를 놓았다(키보드면 한 단계) — 그 크기로 저장한다. 크기가 그대로면(누르기만 했거나 처음 크기로 되돌려 놓았다) 저장하지 않는다 — 기본 크기를 저장값으로 굳히지 않게 */
-  const resize = (i: string, s: StackSize, side: Side) =>
-    void reflow(i, side, () => {
+  const resize = (i: string, s: StackSize, side: Side) => {
+    reflow(i, side, () => {
       setLook(null)
       if (s !== sizeOf(i)) layout.resize(i, s)
     })
+    settle(i)
+  }
+  /**
+   * 놓았다 — 끄는 동안 둔 빈 자리 · 문서 높이를 걷는다. 걷어 위젯 i 가 움직인 만큼 먼저 스크롤로 되돌려 화면에서 아무것도 움직이지 않게 하고,
+   * 스크롤로 못 받는 만큼(짧은 홈 · 화면 맨 위 · 맨 아래)만 지금 260ms 에 제자리로 미끄러진다. 나중에(편집을 끝낼 때) 따로 움직이지 않게 놓는 순간에 한다
+   */
+  const settle = (i: string) => {
+    if (!room.current && !document.body.style.minHeight) return
+    const first = rects()
+    const was = first.get(i)
+    hold(0, 0)
+    const now = el(i)?.getBoundingClientRect()
+    if (was && now && now.top !== was.top) scrollBy({ top: now.top - was.top, behavior: 'instant' })
+    slide(first, undefined, 260)
+  }
   /** 한 칸(+ 간격)의 [폭, 높이] — 높이는 그려진 첫 줄에서 잰다(넓은 화면은 폭보다 낮다, styles/widgets/stack.css) */
   const cell = (): [number, number] => {
     const board = boardRef.current
