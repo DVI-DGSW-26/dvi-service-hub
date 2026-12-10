@@ -97,7 +97,7 @@ test('로그아웃한 사람의 페이지 이동은 갱신 · 통합 로그인�
   assert.equal(res.headers.get('cache-control'), 'no-store')
   const html = await res.text()
   assert.match(html, /로그인이 필요해요/)
-  assert.ok(html.includes('href="/api/auth/login?next=%2Fapp%2F%3Fx%3D1"'))
+  assert.ok(html.includes('href="/api/auth/login?prompt=login&#38;next=%2Fapp%2F%3Fx%3D1"'))
   assert.ok(!html.includes('/assets/'))
   // API 는 다른 401 과 같고 이유만 signed_out
   const api = await middleware(request('/api/hub/notices', { cookie: SIGNED_OUT, mode: 'cors' }))

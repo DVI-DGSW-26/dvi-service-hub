@@ -1,4 +1,4 @@
-// api/auth/logout.ts · refresh.ts 의 로그아웃 — 통합 로그인 세션은 서버에서 끝내고, 브라우저(앱의 WebView)는 Keycloak 으로 가지 않는다. pnpm test
+// api/auth/logout.ts · refresh.ts 의 로그아웃과 그 뒤의 로그인(login.ts) — 통합 로그인 세션은 서버에서 끝내고, 브라우저(앱의 WebView)는 Keycloak 으로 가지 않는다. pnpm test
 //
 // Edge 코드는 './session.js' 처럼 .js 로 .ts 를 가져온다 — middleware.test.ts 와 같이 불러오기 전에 .ts 로 돌린다
 
@@ -54,6 +54,7 @@ beforeEach(() => {
 
 const { default: logout } = await import('../api/auth/logout.ts')
 const { default: refresh } = await import('../api/auth/refresh.ts')
+const { default: login } = await import('../api/auth/login.ts')
 
 /** 로그아웃 버튼이 보내는 이동을 서버가 주는 대로 따라간다. 쿠키는 그 경로에 실리는 것만 싣는다(hub_rt 는 /api/auth/refresh 에만) */
 async function signOut(refreshToken?: string) {
@@ -108,6 +109,21 @@ test('Keycloak 이 받지 않거나 닿지 않아도 허브에서는 로그아�
   assert.equal(cookiesOf(res)[SESSION_COOKIE].value, SIGNED_OUT)
   assert.equal(ended.length, 0)
   assert.deepEqual(logs.map((l) => [l.event, l.sso]), [['logout', 'none']])
+})
+
+test('로그아웃한 뒤의 로그인은 비밀번호를 다시 묻는다(prompt=login) — 남은 통합 로그인 세션으로 그냥 들어가지 않게', async () => {
+  const promptOf = async (path: string, cookie?: string) => {
+    const res = await login(new Request(`${HUB}${path}`, { headers: cookie ? { cookie } : {} }))
+    assert.equal(res.status, 302)
+    return new URL(res.headers.get('location')!).searchParams.get('prompt')
+  }
+  // 웹: 로그아웃 표시가 실려 온다
+  assert.equal(await promptOf('/api/auth/login?next=/', `${SESSION_COOKIE}=${SIGNED_OUT}`), 'login')
+  // 앱의 Custom Tab: 쿠키는 없고 안내 화면 버튼이 실어 온다
+  assert.equal(await promptOf('/api/auth/login?prompt=login&next=/&app=' + 'a'.repeat(43) + '&link=1'), 'login')
+  // 세션이 끝났을 뿐인 사람은 전처럼 화면 없이(SSO)
+  assert.equal(await promptOf('/api/auth/login?next=/'), null)
+  assert.equal(await promptOf('/api/auth/login?prompt=none&next=/'), null)
 })
 
 test('logout=1 이 없는 갱신은 그대로 — 거절돼도 로그아웃 표시를 남기지 않고 통합 로그인으로', async () => {

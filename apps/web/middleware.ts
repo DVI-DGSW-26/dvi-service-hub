@@ -89,7 +89,7 @@ export default async function middleware(req: Request): Promise<Response> {
   // 모양 · 문구는 앱의 로그인 안내(apps/mobile/www/index.html 의 #login)와 같다. 200 이라 앱도 오류 화면 대신 이것을 띄운다(lib/oidc.ts 의 htmlError)
   if (reason === 'signed_out') {
     return htmlPage('로그인이 필요해요', '로그인하면 허브가 열려요.',
-      { href: `/api/auth/login?next=${encodeURIComponent(url.pathname + url.search)}`, label: '로그인' });
+      { href: `/api/auth/login?prompt=login&next=${encodeURIComponent(url.pathname + url.search)}`, label: '로그인' });
   }
 
   log('info', 'session.renew', 'user', { path: url.pathname, reason, rid: requestId(req) });

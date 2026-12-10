@@ -7,7 +7,7 @@
  * ?action= 이 있으면 Keycloak 에 kc_action 으로 넘긴다 (Application Initiated Action) — 설정 화면의
  * 비밀번호 변경 · OTP 등록 · 패스키 등록 · 삭제. 이미 로그인돼 있으면 Keycloak 이 그 화면만 띄우고 돌려보낸다.
  */
-import { AUTH_COOKIE, CHALLENGE, authCookie, buildCookie, signSession } from '../../lib/session.js';
+import { AUTH_COOKIE, CHALLENGE, SESSION_COOKIE, SIGNED_OUT, authCookie, buildCookie, readCookie, signSession } from '../../lib/session.js';
 import { configError, discover, htmlError, pkceChallenge, randomString, redirect, safePath, type PendingLogin }
   from '../../lib/oidc.js';
 import { log } from '../../lib/log.js';
@@ -27,6 +27,12 @@ function appLogin(url: URL): Pick<PendingLogin, 'app'> | null {
   if (!app || !CHALLENGE.test(app)) return {};
   return url.searchParams.get('link') === '1' ? { app } : null;
 }
+
+/**
+ * 로그아웃한 뒤의 로그인 — 남은 통합 로그인 세션(로그아웃을 Keycloak 이 받지 못했을 때)으로 그냥 들어가지 않고 비밀번호를 다시 묻는다(prompt=login).
+ * 앱의 Custom Tab(Chrome)에는 WebView 의 로그아웃 표시가 없어 안내 화면의 버튼이 prompt=login 을 실어 온다(middleware)
+ */
+const afterLogout = (req: Request, url: URL) => url.searchParams.get('prompt') === 'login' || readCookie(req, SESSION_COOKIE) === SIGNED_OUT;
 
 export default async function handler(req: Request): Promise<Response> {
   const issuer = process.env.OIDC_ISSUER;
@@ -78,7 +84,9 @@ export default async function handler(req: Request): Promise<Response> {
   auth.searchParams.set('code_challenge', await pkceChallenge(verifier));
   auth.searchParams.set('code_challenge_method', 'S256');
   if (action) auth.searchParams.set('kc_action', action);
+  const fresh = afterLogout(req, url);
+  if (fresh) auth.searchParams.set('prompt', 'login');
 
-  log('info', 'login.start', 'user', { next, action, app: !!app, retried });
+  log('info', 'login.start', 'user', { next, action, app: !!app, retried, fresh });
   return redirect(auth.toString(), buildCookie(authCookie(state), pending, 600));
 }
