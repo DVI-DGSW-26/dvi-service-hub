@@ -6,6 +6,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
+import android.provider.MediaStore;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -34,7 +35,7 @@ public class PhotoPickerPlugin extends Plugin {
         call.resolve(res);
     }
 
-    /** from: 'gallery' · 'googlePhotos'. 고르면 { uri }, 닫으면 {}, 그 앱이 없으면 NOT_INSTALLED */
+    /** from: 'gallery' · 'googlePhotos'. 고르면 { uri }, 닫으면 {}. 그 앱이 없으면 NOT_INSTALLED, 골랐다는데 content 주소가 없으면 NO_IMAGE */
     @PluginMethod
     public void pick(PluginCall call) {
         Intent intent = "googlePhotos".equals(call.getString("from")) ? googlePhotos() : gallery();
@@ -48,10 +49,19 @@ public class PhotoPickerPlugin extends Plugin {
     @ActivityCallback
     private void picked(PluginCall call, ActivityResult result) {
         if (call == null) return;
-        Uri uri = result.getResultCode() == Activity.RESULT_OK && result.getData() != null ? result.getData().getData() : null;
+        if (result.getResultCode() != Activity.RESULT_OK) {
+            call.resolve(new JSObject());
+            return;
+        }
+        Uri uri = result.getData() == null ? null : result.getData().getData();
+        // 웹은 content 주소만 읽는다(_capacitor_content_) — file 주소는 앱의 파일을 내보일 수 있어 받지 않는다.
+        // 골랐는데 주소가 없으면(일부 삼성 기기의 PICK 보고) 닫은 것과 갈라 웹이 다시 고르라고 안내한다
+        if (uri == null || !"content".equals(uri.getScheme())) {
+            call.reject("고른 이미지를 받지 못했다", "NO_IMAGE");
+            return;
+        }
         JSObject res = new JSObject();
-        // 웹은 content 주소만 읽는다(_capacitor_content_) — file 주소는 앱의 파일을 내보일 수 있어 받지 않는다
-        if (uri != null && "content".equals(uri.getScheme())) res.put("uri", uri.toString());
+        res.put("uri", uri.toString());
         call.resolve(res);
     }
 
@@ -62,11 +72,12 @@ public class PhotoPickerPlugin extends Plugin {
     }
 
     /**
-     * 이미지 고르기(ACTION_PICK)를 받는 Google 포토 밖의 갤러리 앱 — 삼성 갤러리, 다른 기기에 든 앱(제조사 갤러리), 사용자가 깐 첫 앱 차례.
+     * 이미지 고르기(ACTION_PICK, MediaStore 이미지)를 받는 Google 포토 밖의 갤러리 앱 — 삼성 갤러리, 다른 기기에 든 앱(제조사 갤러리), 사용자가 깐 첫 앱 차례.
      * 그런 앱이 없으면(Pixel 처럼 Google 포토뿐인 기기) null
      */
     private Intent gallery() {
-        Intent intent = new Intent(Intent.ACTION_PICK).setType("image/*");
+        // 표준 형태(data = 이미지 모음) — 삼성 갤러리가 결과를 돌려주는 흔한 경로다
+        Intent intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
         ActivityInfo found = null;
         for (ResolveInfo r : getContext().getPackageManager().queryIntentActivities(intent, 0)) {
             ActivityInfo a = r.activityInfo;

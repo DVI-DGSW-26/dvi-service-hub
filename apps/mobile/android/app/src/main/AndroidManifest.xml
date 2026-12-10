@@ -55,6 +55,10 @@
         <package android:name="com.sec.android.gallery3d" />
         <intent>
             <action android:name="android.intent.action.PICK" />
+            <data android:mimeType="vnd.android.cursor.dir/image" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.PICK" />
             <data android:mimeType="image/*" />
         </intent>
     </queries>
