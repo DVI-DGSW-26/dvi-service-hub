@@ -107,11 +107,17 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
     resizing.current = null
     onResize(to, side)
   }
-  /** 키보드 — ds 쪽을 차례로 보고 처음 들어가는 크기로 한 단계. 없으면 그대로 */
+  /**
+   * 키보드 — ds 쪽을 차례로 보고 처음 들어가는 크기로 한 단계. 없으면 그대로.
+   * 그 크기가 되는 가장 가까운 스크롤로 먼저 간다 — 지금 스크롤에서 되면 그대로다. 안 되면(위로 키우면 위 끝이 상단 바 밑 등) 화면 전체가 움직이지만
+   * 손이 없어 괜찮고, 붙들 끝은 그 화면에서 그대로, 손잡이 · 빼기 버튼(끄는 끝)은 손 닿는 화면 안에 남는다
+   */
   const press = (button: HTMLElement, side: Side, ds: (1 | -1)[]) => {
     const node = button.closest<HTMLElement>('[data-type]')
     const next = node ? ds.map((d) => step(node, side, d)).find(Boolean) : undefined
-    if (next) onResize(next.size, side)
+    if (!next) return
+    scrollTo({ top: Math.min(Math.max(scrollY, next.range[0]), next.range[1]), behavior: 'instant' })
+    onResize(next.size, side)
   }
   return (
     // 테두리 층은 누름을 받지 않는다(손잡이만) — 위젯을 덮어 그 위젯의 빼기 버튼이 눌리지 않았다. 위젯 안을 누르면 판이 받는다(고르기 끄기 · 길게 눌러 옮기기)
