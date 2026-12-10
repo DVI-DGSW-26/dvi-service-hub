@@ -16,12 +16,11 @@ public class PhotoPickerPluginTest {
     }
 
     @Test
-    public void 미리_깔린_앱은_삼성_갤러리_갤러리_앱_파일_관리자_차례() {
+    public void 미리_깔린_앱은_삼성_갤러리_갤러리_앱_차례고_파일_관리자는_치지_않는다() {
         int samsung = PhotoPickerPlugin.rank(PhotoPickerPlugin.SAMSUNG_GALLERY, true, false);
         int gallery = PhotoPickerPlugin.rank("com.miui.gallery", true, true);
-        int files = PhotoPickerPlugin.rank("com.google.android.documentsui", true, false);
         assertTrue(samsung > gallery);
-        assertTrue(gallery > files);
-        assertTrue(files > 0);
+        assertTrue(gallery > 0);
+        assertEquals(0, PhotoPickerPlugin.rank("com.google.android.documentsui", true, false));
     }
 }

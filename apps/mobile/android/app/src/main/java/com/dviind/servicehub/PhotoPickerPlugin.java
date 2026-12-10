@@ -121,12 +121,12 @@ public class PhotoPickerPlugin extends Plugin {
     }
 
     /**
-     * 갤러리로 칠 앱의 차례. 0 이면 치지 않는다 — Google 포토(따로 고른다)와 사용자가 깐 앱(파일 관리자 · 클라우드 앱).
-     * 미리 깔린 앱 가운데 삼성 갤러리 > 갤러리 앱(CATEGORY_APP_GALLERY) > 그 밖(DocumentsUI 같은 파일 관리자)
+     * 갤러리로 칠 앱의 차례. 0 이면 치지 않는다 — Google 포토(따로 고른다), 사용자가 깐 앱, 갤러리 앱이 아닌 것(미리 깔린 파일 관리자도).
+     * '갤러리'를 눌렀는데 파일 관리자가 뜨면 안 된다 — 제조사 갤러리가 없으면 갤러리 갈래를 감춘다. 미리 깔린 앱 가운데 삼성 갤러리 > 갤러리 앱(CATEGORY_APP_GALLERY)
      */
     static int rank(String pkg, boolean preinstalled, boolean gallery) {
         if (GOOGLE_PHOTOS.equals(pkg) || !preinstalled) return 0;
         if (SAMSUNG_GALLERY.equals(pkg)) return 3;
-        return gallery ? 2 : 1;
+        return gallery ? 2 : 0;
     }
 }
