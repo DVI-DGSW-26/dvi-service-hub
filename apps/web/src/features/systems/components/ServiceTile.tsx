@@ -20,7 +20,7 @@ export function ServiceTile({ service: s }: { service: Service }) {
         className="flex flex-col items-center gap-2 rounded-2xl px-1 py-2 dv:rounded-lg text-center transition-[background-color,scale] duration-150 hover:bg-subtle active:scale-95"
       >
         <ServiceLogo service={s} size="xl" />
-        <span className="wall-plate -mx-1 max-w-[calc(100%+0.5rem)] truncate rounded-md px-1 text-[13px] font-semibold dv:text-xs">
+        <span className="w-full truncate text-[13px] font-semibold dv:text-xs">
           {s.name}
           <span className="sr-only"> {t.common.newTab}</span>
         </span>
