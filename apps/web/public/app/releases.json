@@ -1,5 +1,15 @@
 [
   {
+    "versionCode": 11,
+    "versionName": "1.5.1",
+    "date": "2026-12-11",
+    "size": 3356066,
+    "notes": [
+      "이미지 선택을 누르면 OS 갤러리와 Google 포토 중에서 골라요",
+      "Debrief 같은 다른 서비스가 허브 안이 아니라 앱이나 브라우저로 열려요"
+    ]
+  },
+  {
     "versionCode": 10,
     "versionName": "1.5.0",
     "date": "2026-12-10",

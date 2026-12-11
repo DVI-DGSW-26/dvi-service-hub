@@ -5,7 +5,6 @@
  *
  *   hub_session  서명한 세션          SESSION_SECONDS (10분) — 갱신으로 늘린다
  *   hub_rt       refresh token       refresh_expires_in — SSO 세션 길이
- *   hub_idt      id token            refresh_expires_in — 전체 로그아웃의 id_token_hint
  *   hub_access   역할만 담은 서명값    refresh_expires_in — 다른 사이트의 서비스 이동 버튼
  *
  * ── 갱신을 한 곳에서만 하는 이유 ──────────────────────────────
@@ -99,8 +98,6 @@ export async function sessionCookies(
   const cookies = [sessionCookie];
   // 화면 스크립트는 읽지 못한다(HttpOnly). refresh token 을 못 받았으면 세션이 끝날 때 다시 로그인한다
   if (token.refresh_token) cookies.push(buildCookie(REFRESH_COOKIE, token.refresh_token, keep));
-  // 전체 로그아웃 때 id_token_hint 로 쓴다
-  if (token.id_token) cookies.push(buildCookie(IDTOKEN_COOKIE, token.id_token, keep));
   // 서비스 이동 버튼이 다른 사이트에서 역할을 묻는 데 쓴다 — 허브를 닫아 둔 동안에도 SSO 가 살아 있으면 버튼이 맞게 보이게
   cookies.push(await buildAccessCookie({ realm: session.realm, svc: session.svc, exp: now + keep }, secret));
   return { cookies, exp: session.exp };
@@ -113,7 +110,7 @@ export const tooLarge = () =>
 /** 로그아웃 표시(hub_session 의 SIGNED_OUT)가 남는 시간 — 그 뒤에는 처음 온 사람처럼 통합 로그인으로 바로 간다 */
 const SIGNED_OUT_SECONDS = 365 * 24 * 3600;
 
-/** 로그아웃 — 로그인 쿠키를 모두 지우고, hub_session 자리에는 로그아웃 표시를 남긴다(middleware 가 로그인 안내를 보인다) */
+/** 로그아웃 — 로그인 쿠키를 모두 지우고, hub_session 자리에는 로그아웃 표시를 남긴다(middleware 가 로그인 안내를 보인다). hub_idt 는 이제 심지 않지만 전에 심은 것이 남아 있어 지운다 */
 export const signedOutCookies = () => [
   buildCookie(SESSION_COOKIE, SIGNED_OUT, SIGNED_OUT_SECONDS),
   ...[REFRESH_COOKIE, IDTOKEN_COOKIE, ACCESS_COOKIE].map((name) => buildCookie(name, '', 0)),
@@ -125,7 +122,7 @@ export const signedOutCookies = () => [
  * 앱이 Custom Tab 을 열지 않고 WebView 안에서 로그인 안내로 바로 온다.
  *   ended        끝냈다
  *   rejected     Keycloak 이 받지 않았다 — 이미 끝난 세션 · 막 바뀐 refresh token
- *   unreachable  Keycloak 에 닿지 못했다
+ *   unreachable  Keycloak 에 닿지 못했다 · 3초 안에 답하지 않았다(그동안 로그아웃 이동이 멈춰 있다 — 기다리면 Edge 함수 제한 시간에 걸려 로그아웃 자체가 안 된다)
  */
 export async function endSession(
   meta: OidcMetadata,
@@ -139,6 +136,7 @@ export async function endSession(
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: form,
+      signal: AbortSignal.timeout(3000),
     });
     if (res.ok) return 'ended';
     return res.status >= 500 ? 'unreachable' : 'rejected';

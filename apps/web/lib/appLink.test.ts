@@ -60,12 +60,3 @@ test('App Link 가 브라우저에 뜨면 이 앱 패키지로만 넘기는 버�
     assert.equal(none.headers.get('location'), `${HUB}/`)
   })
 })
-
-test('앱의 로그아웃에서 돌아가는 App Link 가 브라우저에 뜨면 로그아웃했다는 말과 같은 버튼을 보인다', async () => {
-  mock.method(console, 'info', () => undefined)
-  const res = appReturn(new Request(`${HUB}${APP_LINK}?logout=1`))
-  assert.equal(res.status, 200)
-  const html = await res.text()
-  assert.ok(html.includes('로그아웃했어요'))
-  assert.ok(html.includes(`href="intent://service-hub.dvi-ind.com${APP_LINK}?logout=1#Intent;scheme=https;package=com.dviind.servicehub;`))
-})

@@ -1,6 +1,23 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import type { Decor, DecorPos } from '../hooks/useDecor'
 import { panBy, placeStyle } from '../lib/wallpaper'
+import { veilFloor } from '../lib/veil'
+
+/** 그림(32×32 로 줄여) 또는 CSS 색(1 칸)을 sRGB 칸들로 — 다른 곳 그림이라 읽지 못하면 null */
+function pixels(src: HTMLImageElement | string) {
+  const n = typeof src === 'string' ? 1 : 32
+  const ctx = Object.assign(document.createElement('canvas'), { width: n, height: n }).getContext('2d', { willReadFrequently: true })
+  if (!ctx) return null
+  if (typeof src === 'string') {
+    ctx.fillStyle = src
+    ctx.fillRect(0, 0, 1, 1)
+  } else ctx.drawImage(src, 0, 0, n, n)
+  try {
+    return ctx.getImageData(0, 0, n, n).data
+  } catch {
+    return null
+  }
+}
 
 /**
  * 홈 배경 그림(위젯 편집의 꾸미기) — 화면에 고정해 깔고 바탕색을 반쯤 덮어 옅게. muted 면(홈 밖) 흐리고 더 덮어 글자를 방해하지 않게(styles/home.css 의 .wallpaper).
@@ -16,6 +33,19 @@ export function Wallpaper({ src, pos, muted = false, pagesOff = false }: { src: 
     el?.style.removeProperty('--wall-shown')
     if (el) delete el.dataset.swiping
   }, [muted, pagesOff])
+  // 홈 밖 바탕 위 글자 받침의 하한(--wall-floor, styles/home.css 의 .wall-plate) — 본문이 읽게 뿌리에 적는다. 그림 · 라이트 · 다크 · 디자인 · 강조색이 바뀌면 다시 잰다
+  const px = useRef<Uint8ClampedArray | null>(null)
+  const floor = () => {
+    const root = document.documentElement
+    const [bg, text] = ['--color-bg', '--color-muted-wall'].map((v) => pixels(getComputedStyle(root).getPropertyValue(v)))
+    root.style.setProperty('--wall-floor', px.current && bg && text ? String(veilFloor(px.current, bg, text)) : '')
+  }
+  useEffect(() => {
+    const watch = new MutationObserver(floor)
+    watch.observe(document.documentElement, { attributeFilter: ['data-theme', 'data-design', 'data-accent'] })
+    return () => watch.disconnect()
+  })
+  useEffect(() => () => void document.documentElement.style.removeProperty('--wall-floor'), [])
   // 못 불러온 그림(오프라인 · 지운 주소 등)은 깨진 그림 대신 기본 바탕으로 — 저장해 둔 선택은 그대로 두어 다음에 다시 불러 본다
   const [failed, setFailed] = useState<string | null>(null)
   if (failed === src) return null
@@ -23,7 +53,15 @@ export function Wallpaper({ src, pos, muted = false, pagesOff = false }: { src: 
     <div ref={ref} aria-hidden="true" data-muted={muted || undefined} data-pages-off={pagesOff || undefined} data-off={(muted && pagesOff) || undefined} className="wallpaper">
       <img data-decor="wallpaper" src={src} alt="" style={placeStyle(pos)} onError={() => setFailed(src)} />
       <div className="wallpaper-muted">
-        <img src={src} alt="" style={placeStyle(pos)} />
+        <img
+          src={src}
+          alt=""
+          style={placeStyle(pos)}
+          onLoad={(e) => {
+            px.current = pixels(e.currentTarget)
+            floor()
+          }}
+        />
       </div>
     </div>
   )

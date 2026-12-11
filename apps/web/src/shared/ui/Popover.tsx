@@ -31,8 +31,10 @@ export function PopoverPanel({ label, onClose, className = '', children }: { lab
       ref={ref as RefObject<HTMLDialogElement & HTMLDivElement>}
       role={sheet ? undefined : 'dialog'}
       aria-label={label}
-      // Esc — 바로 닫지 않고 부모 상태로 닫는다(지우면서 닫힌다)
+      // Esc — 바로 닫지 않고 부모 상태로 닫는다(지우면서 닫힌다).
+      // 안에서 연 모달(배경 메뉴의 '이미지 선택' 시트)의 cancel 은 React 에서 여기까지 올라온다 — 그 모달만 닫히게 제 것만 받는다
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return
         e.preventDefault()
         onClose()
       }}

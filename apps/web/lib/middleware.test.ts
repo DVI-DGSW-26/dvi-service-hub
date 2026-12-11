@@ -97,7 +97,7 @@ test('로그아웃한 사람의 페이지 이동은 갱신 · 통합 로그인�
   assert.equal(res.headers.get('cache-control'), 'no-store')
   const html = await res.text()
   assert.match(html, /로그인이 필요해요/)
-  assert.ok(html.includes('href="/api/auth/login?next=%2Fapp%2F%3Fx%3D1"'))
+  assert.ok(html.includes('href="/api/auth/login?prompt=login&#38;next=%2Fapp%2F%3Fx%3D1"'))
   assert.ok(!html.includes('/assets/'))
   // API 는 다른 401 과 같고 이유만 signed_out
   const api = await middleware(request('/api/hub/notices', { cookie: SIGNED_OUT, mode: 'cors' }))
@@ -123,15 +123,6 @@ test('옛 주소(dvi-service-hub.vercel.app)는 같은 경로의 회사 도메�
   const res = await middleware(new Request('https://dvi-service-hub.vercel.app/app/?x=1'))
   assert.equal(res.status, 308)
   assert.equal(res.headers.get('location'), `${HUB}/app/?x=1`)
-})
-
-test('앱의 로그아웃을 마친 Custom Tab(/?state=app-logout)은 로그인 검사 없이 앱으로 가는 App Link 로, 다른 state 는 그대로 검사', async () => {
-  const res = await middleware(request('/?state=app-logout', { mode: 'navigate' }))
-  assert.equal(res.status, 302)
-  assert.equal(res.headers.get('location'), `${HUB}/api/auth/return?logout=1`)
-  assert.deepEqual(logs, [])
-  const other = await middleware(request('/?state=x', { mode: 'navigate' }))
-  assert.equal(new URL(other.headers.get('location')!).pathname, '/api/auth/refresh')
 })
 
 test('preview 배포와 로컬 vercel dev 는 로그인 없이 통과한다(목업 화면)', async () => {

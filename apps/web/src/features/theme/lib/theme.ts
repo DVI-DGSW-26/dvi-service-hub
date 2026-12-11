@@ -46,7 +46,7 @@ export const savedGlass = () => {
 }
 
 export function applyGlass(on: boolean) {
-  setGlassAttr(document.documentElement, on, requestAnimationFrame)
+  setGlassAttr(document.documentElement, on)
 }
 
 /** 루트에 수 하나를 CSS 변수로 적는다. null 이면 지워 CSS 의 기본값(지금 모습)을 쓴다 */

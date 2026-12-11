@@ -1,4 +1,4 @@
-// lib/native.ts 의 사진 고르기 플러그인 가리기 · 고른 이미지 읽기 — pnpm test
+// lib/native.ts 의 사진 고르는 앱 가리기 · 고른 이미지 읽기 — pnpm test
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -6,12 +6,12 @@ import { native } from './native.ts'
 
 const g = globalThis as unknown as { Capacitor?: unknown; fetch: typeof fetch }
 
-/** 앱이 페이지에 넣는 Capacitor 통로를 흉내 낸다 — pick 은 PhotoPicker.pick 이 돌려줄 값 */
-function app(plugins: string[], pick: { uri?: string } = {}) {
+/** 앱이 페이지에 넣는 Capacitor 통로를 흉내 낸다 — answer 는 플러그인이 돌려줄 값 */
+function app(plugins: string[], answer: object = {}) {
   const calls: unknown[] = []
   g.Capacitor = {
     PluginHeaders: plugins.map((name) => ({ name })),
-    nativePromise: (plugin: string, method: string, options?: object) => (calls.push([plugin, method, options]), Promise.resolve(pick)),
+    nativePromise: (plugin: string, method: string, options?: object) => (calls.push([plugin, method, options]), Promise.resolve(answer)),
     convertFileSrc: (path: string) => path.replace('content:/', 'https://hub.test/_capacitor_content_'),
   }
   return calls
@@ -28,13 +28,22 @@ async function withFetch(fake: (url: string) => Response, run: () => Promise<voi
   }
 }
 
-test('웹 브라우저 · PhotoPicker 가 없는 옛 앱에서는 두 갈래를 쓰지 않는다', () => {
+test('고를 앱 목록 — 웹 브라우저 · 1.4.0 · 1.5.0 은 빈 목록(input 하나)', async () => {
   g.Capacitor = undefined
-  assert.equal(native.hasPhotoPicker(), false)
+  assert.deepEqual(await native.photoSources(), [])
   app(['App', 'Haptics'])
-  assert.equal(native.hasPhotoPicker(), false)
-  app(['App', 'PhotoPicker'])
-  assert.equal(native.hasPhotoPicker(), true)
+  assert.deepEqual(await native.photoSources(), [])
+  // 1.5.0 은 gallery 를 모른다
+  app(['PhotoPicker'], { googlePhotos: true })
+  assert.deepEqual(await native.photoSources(), [])
+  app(['PhotoPicker'], { gallery: true, googlePhotos: true })
+  assert.deepEqual(await native.photoSources(), ['gallery', 'googlePhotos'])
+  app(['PhotoPicker'], { gallery: false, googlePhotos: true })
+  assert.deepEqual(await native.photoSources(), ['googlePhotos'])
+  app(['PhotoPicker'], { gallery: true, googlePhotos: false })
+  assert.deepEqual(await native.photoSources(), ['gallery'])
+  app(['PhotoPicker'], { gallery: false, googlePhotos: false })
+  assert.deepEqual(await native.photoSources(), [])
 })
 
 test('닫으면 null, 고르면 허브 주소로 바꿔 읽은 File', async () => {

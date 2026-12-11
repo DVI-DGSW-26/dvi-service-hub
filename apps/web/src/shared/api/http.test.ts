@@ -136,3 +136,20 @@ test('갱신이 거절되면(401) 통합 로그인으로 보낸다 — 돌아올
   await assert.rejects(hubApi.get('/calendar'), (e) => statusOf(e) === 401)
   assert.equal(here.href, `/api/auth/login?next=${encodeURIComponent('/?a=1#/systems')}`)
 })
+
+test('다른 탭에서 로그아웃해 갱신이 signed_out 으로 거절되면 통합 로그인 대신 로그아웃 이동으로 간다 — 받아 둔 메인 화면이 남은 / 로 가면 끝없이 되풀이했다', async () => {
+  // toLogin 은 탭마다 한 번이라 session.ts 를 새로 불러 따로 본다
+  const session = (await import(new URL('./session.ts?signed-out', import.meta.url).href)) as { renewSession: () => Promise<string>; toLogin: () => void }
+  refresh(() => Promise.resolve(Response.json({ signedIn: false, reason: 'signed_out' }, { status: 401 })))
+  const replaced: string[] = []
+  const tab = { ...here, replace: (to: string) => void replaced.push(to) }
+  Object.defineProperty(globalThis, 'location', { value: tab, configurable: true, writable: true })
+  try {
+    assert.equal(await session.renewSession(), 'expired')
+    session.toLogin()
+    assert.deepEqual(replaced, ['/api/auth/logout'])
+    assert.equal(tab.href, here.href)
+  } finally {
+    Object.defineProperty(globalThis, 'location', { value: here, configurable: true, writable: true })
+  }
+})

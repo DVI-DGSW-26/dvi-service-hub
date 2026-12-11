@@ -13,7 +13,7 @@
  * 버튼을 눌러야 로그인을 시작한다(앱은 그 이동을 가로채 Custom Tab 으로 연다).
  */
 import { next } from '@vercel/edge';
-import { APP_LINK, APP_LOGOUT_STATE, SESSION_COOKIE, readCookie, sessionProblem, verifySession } from './lib/session.js';
+import { SESSION_COOKIE, readCookie, sessionProblem, verifySession } from './lib/session.js';
 import { htmlPage, redirect } from './lib/oidc.js';
 import { log, requestId } from './lib/log.js';
 
@@ -50,11 +50,6 @@ export default async function middleware(req: Request): Promise<Response> {
     return Response.redirect(url.toString(), 308);
   }
 
-  // 앱의 로그아웃을 마친 Custom Tab(lib/session.ts 의 APP_LOGOUT_STATE) — 세션 검사로 가면 통합 로그인으로 다시 들어간다
-  if (url.pathname === '/' && url.searchParams.get('state') === APP_LOGOUT_STATE) {
-    return redirect(`${url.origin}${APP_LINK}?logout=1`);
-  }
-
   // 목업으로 띄운 화면 — 로그인할 것이 없으니 막지 않는다. production 은 그대로 막는다.
   //   preview 배포   빌드가 목업이다(vite.config.ts). 로그인 서버(OIDC) 설정 없이 미리보기로 연다.
   //                  바깥 공개를 막는 일은 Vercel 의 Deployment Protection 이 맡는다
@@ -89,7 +84,7 @@ export default async function middleware(req: Request): Promise<Response> {
   // 모양 · 문구는 앱의 로그인 안내(apps/mobile/www/index.html 의 #login)와 같다. 200 이라 앱도 오류 화면 대신 이것을 띄운다(lib/oidc.ts 의 htmlError)
   if (reason === 'signed_out') {
     return htmlPage('로그인이 필요해요', '로그인하면 허브가 열려요.',
-      { href: `/api/auth/login?next=${encodeURIComponent(url.pathname + url.search)}`, label: '로그인' });
+      { href: `/api/auth/login?prompt=login&next=${encodeURIComponent(url.pathname + url.search)}`, label: '로그인' });
   }
 
   log('info', 'session.renew', 'user', { path: url.pathname, reason, rid: requestId(req) });

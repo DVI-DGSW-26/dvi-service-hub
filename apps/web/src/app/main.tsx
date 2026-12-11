@@ -20,6 +20,12 @@ if (location.hostname === 'dvi-service-hub.vercel.app') {
   location.replace('https://service-hub.dvi-ind.com' + location.pathname + location.search + location.hash)
 }
 
+// 뒤로 가기가 bfcache(멈춰 둔 화면)에서 되살린 것 — 그사이 로그아웃했으면 로그인 없이 메인 화면이 다시 보인다. 새로 불러 서버(middleware)를 거친다.
+// 로그인 중이면 받아 둔 화면(sw.js)으로 바로 다시 뜬다. bfcache 가 없는 브라우저 · 화면에서 늘 하던 것과 같다
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) location.reload()
+})
+
 applySavedPrefs()
 
 // 시트 · 모달 글자의 글꼴 조각을 한가할 때 미리 받는다 — 처음 여는 시트가 올라오는 도중 줄 높이가 바뀌어 들썩이지 않게(shared/lib/lazy.ts)

@@ -7,6 +7,8 @@ declare global {
   var Capacitor:
     | {
         nativePromise: (plugin: string, method: string, options?: object) => Promise<unknown>
+        /** 플러그인 이벤트 받기(addListener) — 앱이 페이지에 넣는다 */
+        nativeCallback?: (plugin: string, method: string, options: object, callback: (data: unknown) => void) => unknown
         /** 앱에 든 네이티브 플러그인 — 앱이 페이지에 넣는다(Capacitor.Plugins 는 @capacitor/core 가 채워 웹에서는 비어 있다) */
         PluginHeaders?: { name: string }[]
         /** content:// 주소를 WebView 가 읽는 주소(허브 주소의 /_capacitor_content_/…)로 — 앱이 페이지에 넣는다 */
@@ -38,6 +40,8 @@ function call<T = void>(plugin: string, method: string, options?: object): Promi
   return cap ? (cap.nativePromise(plugin, method, options) as Promise<T>) : Promise.reject(new Error('앱 밖에서는 부를 수 없다'))
 }
 
+let restoredListening = false
+
 export const native = {
   /** 첫 화면을 그렸으니 스플래시를 내린다(Capacitor SplashScreen) */
   hideSplash: () => call('SplashScreen', 'hide'),
@@ -53,14 +57,37 @@ export const native = {
   hasHaptics: () => hasPlugin('Haptics'),
   /** 진동 ms. 탭한 적이 없어도 바로 울린다(navigator.vibrate 는 막힌다). 짧은 진동이라 Android 가 터치 진동으로 쳐서, 휴대폰의 터치 진동이 꺼져 있으면 울리지 않는다 */
   vibrate: (duration: number) => call('Haptics', 'vibrate', { duration }),
-  /** 앱(1.4.0 다음 버전부터)에 배경 이미지를 갤러리 · Google 포토 두 갈래로 고르는 플러그인(PhotoPickerPlugin)이 있는지 — 웹 브라우저 · 옛 앱은 false */
+  /** 앱의 이미지 고르기(PhotoPicker)가 있는지 — 없으면(웹 브라우저 · 1.4.0) 부르는 쪽이 await 없이 바로 input 을 연다 */
   hasPhotoPicker: () => hasPlugin('PhotoPicker'),
-  /** Google 포토가 깔려 있는지 — 없으면 그 갈래를 감춘다 */
-  photoSources: () => call<{ googlePhotos: boolean }>('PhotoPicker', 'sources'),
-  /** 갤러리(시스템 사진 고르기) · Google 포토로 이미지 하나를 고른다. 닫으면 null, 못 읽으면 거절 */
+  /**
+   * 배경 이미지를 고를 수 있는 앱 — 제조사 갤러리 앱 · Google 포토 가운데 깔린 것(PhotoPickerPlugin, 1.5.1 부터). 빈 목록이면 input 하나로 고른다.
+   * 웹 브라우저 · 1.4.0 은 플러그인이 없고, 1.5.0 은 gallery 를 모른다(그 앱의 갤러리 갈래는 Google 포토 화면이라) — 둘 다 빈 목록
+   */
+  photoSources: async (): Promise<PhotoSource[]> => {
+    if (!native.hasPhotoPicker()) return []
+    const s = await call<Partial<Record<PhotoSource, boolean>>>('PhotoPicker', 'sources')
+    if (s.gallery === undefined) return []
+    return (['gallery', 'googlePhotos'] as const).filter((k) => s[k])
+  },
+  /** 갤러리 앱 · Google 포토로 이미지 하나를 고른다. 닫으면 null. 골랐는데 이미지를 받지 못했거나(NO_IMAGE) 못 읽거나 그 앱이 없으면 거절 */
   pickPhoto: async (from: PhotoSource): Promise<File | null> => {
     const { uri } = await call<{ uri?: string }>('PhotoPicker', 'pick', { from })
     return uri ? readContent(uri) : null
+  },
+  /**
+   * 고르는 동안 앱이 메모리에서 내려갔다가 돌아오면 pickPhoto 의 약속은 페이지와 함께 사라진다 — 앱이 다시 연 페이지에 그 결과를 한 번 넘긴다.
+   * 앱은 듣는 쪽이 생길 때까지 결과를 쥐고 있다(retainUntilConsumed). 한 번만 듣는다. 웹 브라우저 · PhotoPicker 가 없는 앱은 아무것도 안 한다
+   */
+  onRestoredPhoto: (onFile: (file: Promise<File>) => void) => {
+    const cap = globalThis.Capacitor
+    if (restoredListening || !cap?.nativeCallback || !hasPlugin('PhotoPicker')) return
+    restoredListening = true
+    cap.nativeCallback('App', 'addListener', { eventName: 'appRestoredResult' }, (data) => {
+      // 앱이 메모리에서 내려갔다 돌아온 동안 끝난 플러그인 부름의 결과(Capacitor App 의 appRestoredResult)
+      const r = data as { pluginId?: string; methodName?: string; success?: boolean; data?: { uri?: string } } | null
+      const uri = r?.pluginId === 'PhotoPicker' && r.methodName === 'pick' && r.success ? r.data?.uri : undefined
+      if (uri) onFile(readContent(uri))
+    })
   },
 }
 

@@ -85,10 +85,12 @@ function fakeCaches() {
 function fakeFetch(server: Server) {
   return (input: string | { url: string; mode?: string }) => {
     if (!server.online) return Promise.reject(new TypeError('Failed to fetch'))
-    const path = new URL(typeof input === 'string' ? input : input.url, ORIGIN).pathname
+    const where = new URL(typeof input === 'string' ? input : input.url, ORIGIN)
+    const path = where.pathname
     const navigate = typeof input !== 'string' && input.mode === 'navigate'
-    // 로그아웃 — 서버가 쿠키를 로그아웃 표시로 바꾸고 302(갱신 경로를 거쳐 / 로)
-    if (path === '/api/auth/logout') {
+    // 로그아웃 — /api/auth/logout 은 쿠키를 그대로 두고 302(갱신 경로로), 거기서 쿠키를 로그아웃 표시로 바꾸고 302(/ 로)
+    if (path === '/api/auth/logout') return Promise.resolve(typed(new Response(null, { status: 200 }), 'opaqueredirect'))
+    if (path === '/api/auth/refresh' && where.searchParams.get('logout') === '1') {
       Object.assign(server, { session: false, signedOut: true })
       return Promise.resolve(typed(new Response(null, { status: 200 }), 'opaqueredirect'))
     }
@@ -112,10 +114,15 @@ type Handler = (e: unknown) => void
 /** sw.js 를 새 서비스 워커로 켠다. caches 는 기기에 남는 것이라 넘겨받아 이어 쓸 수 있다 */
 async function start(server: Server, caches = fakeCaches()) {
   const on = new Map<string, Handler>()
+  /** 열린 창(탭) — 서비스 워커가 다른 곳으로 보낸 주소를 적는다 */
+  const windows = [{ sent: [] as string[] }, { sent: [] as string[] }]
   const self = {
     addEventListener: (type: string, fn: Handler) => on.set(type, fn),
     skipWaiting: () => Promise.resolve(),
-    clients: { claim: () => Promise.resolve() },
+    clients: {
+      claim: () => Promise.resolve(),
+      matchAll: () => Promise.resolve(windows.map((w) => ({ navigate: (url: string) => (w.sent.push(url), Promise.resolve()) }))),
+    },
   }
   vm.runInNewContext(SOURCE, { self, caches, fetch: fakeFetch(server), location: { origin: ORIGIN }, URL, Response })
   await dispatch(on, 'activate', {})
@@ -144,7 +151,7 @@ async function start(server: Server, caches = fakeCaches()) {
   /** 화면이 보내는 알림(postMessage) */
   const message = (data: unknown) => dispatch(on, 'message', { data })
 
-  return { caches, request, open, message }
+  return { caches, request, open, message, windows }
 }
 
 /** 이벤트 하나를 부르고 waitUntil 로 넘긴 일이 모두 끝날 때까지 기다린다(일 안에서 또 넘길 수 있다) */
@@ -307,6 +314,7 @@ test('로그아웃하면 받아 둔 화면을 버려, 돌아온 / 와 다음 실
   const sw = await start(server)
   assert.equal((await sw.open()).shown, true)
   assert.equal((await sw.request('/api/auth/logout', 'navigate'))?.type, 'opaqueredirect') // 서버로 보냈다
+  assert.equal((await sw.request('/api/auth/refresh?logout=1', 'navigate'))?.type, 'opaqueredirect')
   for (let i = 0; i < 2; i++) {
     const res = await sw.request('/', 'navigate')
     assert.equal(await res?.text(), '<html>로그인이 필요해요</html>')
@@ -315,6 +323,7 @@ test('로그아웃하면 받아 둔 화면을 버려, 돌아온 / 와 다음 실
   assert.ok(await sw.caches.match(files('a')[0]))
   Object.assign(server, { session: true, signedOut: false })
   assert.equal((await sw.open()).shown, true)
+  await sw.message('revalidate') // 로그인한 화면이 세션을 받고 알린다 — 그때부터 받아 둔 화면을 다시 쓴다
   server.session = false
   assert.deepEqual(await sw.open(), { shown: true, why: '', deploy: 'a' })
 })
@@ -326,4 +335,64 @@ test('로그아웃 중 서버에 닿지 못하면 브라우저 오류 화면 대
   server.online = false
   assert.equal((await sw.request('/api/auth/logout', 'navigate'))?.status, 503)
   assert.equal(await sw.caches.match('/', { cacheName: 'shell-v2' }), undefined)
+})
+
+test('로그아웃 이동 사이에 다른 탭이 화면을 다시 받아 두어도, 쿠키가 로그아웃 표시로 바뀐 뒤 다시 버린다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  await sw.open()
+  await sw.request('/api/auth/logout', 'navigate')
+  // 아직 쿠키가 살아 있는 사이 — 다른 탭이 세션을 늘리고 알린다(revalidate)
+  await sw.message('revalidate')
+  assert.ok(await sw.caches.match('/', { cacheName: 'shell-v2' }))
+  await sw.request('/api/auth/refresh?logout=1', 'navigate')
+  assert.equal(await sw.caches.match('/', { cacheName: 'shell-v2' }), undefined)
+  assert.equal(await (await sw.request('/', 'navigate'))?.text(), '<html>로그인이 필요해요</html>')
+  // 그 뒤의 알림은 쿠키가 로그아웃 표시라 401 — 받아 두지 않는다
+  await sw.message('revalidate')
+  assert.equal(await sw.caches.match('/', { cacheName: 'shell-v2' }), undefined)
+})
+
+test('로그아웃 표시가 된 뒤에도 메인 화면이 남아 있으면 / 는 그것을 내주지만, 화면이 보내는 로그아웃 이동이 지워 다음 / 부터 안내가 뜬다 — 401 → / 되풀이가 끝난다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  await sw.open()
+  // 로그아웃 두 이동 사이에 다른 탭이 / 를 열어 다시 받아 둔 채 쿠키가 로그아웃 표시가 됐다
+  Object.assign(server, { session: false, signedOut: true })
+  assert.equal((await sw.open()).shown, true) // 남은 메인 화면 — API 는 401 signed_out 이라 화면(session.ts 의 toLogin)이 로그아웃 이동을 보낸다
+  await sw.request('/api/auth/logout', 'navigate')
+  await sw.request('/api/auth/refresh?logout=1', 'navigate')
+  for (let i = 0; i < 2; i++) assert.equal(await (await sw.request('/', 'navigate'))?.text(), '<html>로그인이 필요해요</html>')
+})
+
+
+test('로그아웃하면 열려 있던 다른 창도 / 로 보내 안내를 받게 한다 — 다음 401 까지 메인 화면이 남지 않는다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  await sw.open()
+  await sw.request('/api/auth/logout', 'navigate')
+  assert.deepEqual(sw.windows.map((w) => w.sent), [[], []]) // 쿠키가 아직 살아 있는 첫 이동에서는 보내지 않는다
+  await sw.request('/api/auth/refresh?logout=1', 'navigate')
+  assert.deepEqual(sw.windows.map((w) => w.sent), [['/'], ['/']])
+  assert.equal(await (await sw.request('/', 'navigate'))?.text(), '<html>로그인이 필요해요</html>')
+})
+
+test('로그아웃을 본 뒤에는 받아 둔 화면이 늦게 다시 들어와도 / 에 내주지 않고, 다시 로그인한 화면이 알린 뒤에야 쓴다', async () => {
+  const server: Server = { deploy: 'a', session: true, online: true }
+  const sw = await start(server)
+  await sw.open()
+  await sw.request('/api/auth/logout', 'navigate')
+  await sw.request('/api/auth/refresh?logout=1', 'navigate')
+  // 지운 뒤 늦게 받아 둔 메인 화면(로그아웃 전에 받은 응답)이 다시 들어왔다
+  await (await sw.caches.open('shell-v2')).put('/', new Response(htmlOf('a'), { headers: { 'content-type': 'text/html' } }))
+  for (let i = 0; i < 2; i++) assert.equal(await (await sw.request('/', 'navigate'))?.text(), '<html>로그인이 필요해요</html>')
+  // 서비스 워커가 다시 켜져도 그대로
+  const again = await start(server, sw.caches)
+  assert.equal(await (await again.request('/', 'navigate'))?.text(), '<html>로그인이 필요해요</html>')
+  // 다시 로그인 — 처음 / 는 서버에서 받고, 화면이 알린 뒤로는 받아 둔 화면이 바로 뜬다
+  Object.assign(server, { session: true, signedOut: false })
+  assert.equal((await again.open()).shown, true)
+  await again.message('revalidate')
+  server.online = false
+  assert.deepEqual(await again.open(), { shown: true, why: '', deploy: 'a' })
 })
