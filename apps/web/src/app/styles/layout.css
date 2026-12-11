@@ -70,6 +70,17 @@
 }
 
 /*
+ * 낮은 화면(휴대폰 가로)의 상단 바는 본문과 함께 올라가(TopBar 의 LOW_HEADER) 뒤로 지나가는 것이 없다 — 흐림을 끈다.
+ * 켜 두면 안드로이드 WebView(133, 가로)가 그 흐림을 아래 히어로 자리에 덮어 그려 화면 위쪽이 통째로 흐려졌다
+ */
+@media (max-height: 500px) {
+  .app-bar::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/*
  * 손가락 화면에서 입력칸을 누르면(자판이 올라오면) 아래 탭바를 내린다 — 앱처럼, 자판 위에 탭바가 떠 있지 않게.
  * shortcut: 자판만 뒤로 가기로 내리고 입력칸에 초점이 남으면 탭바도 숨은 채다, 거슬리면 visualViewport 로 자판 높이를 본다
  */
