@@ -125,11 +125,11 @@
   :root[data-theme='dark']:not([data-design='dvision']):not([data-glass='off']) {
     --floor: calc(1.174 - 1.122 * var(--veil));
     --floor-strong: calc(1.193 - 1.107 * var(--veil));
-    --glass-bg-chrome: oklch(0.21 0.008 var(--accent-h) / max(var(--floor), calc(0.7 - var(--see-c) * (0.7 - clamp(0, var(--floor), 0.7)) + var(--see-s) * 0.22)));
-    --glass-bg-strong: oklch(0.23 0.008 var(--accent-h) / max(var(--floor-strong), calc(0.92 - var(--see-c) * (0.92 - clamp(0, var(--floor-strong), 0.92)) + var(--see-s) * 0.06)));
+    --glass-bg-chrome: oklch(0.24 0.008 var(--accent-h) / max(var(--floor), calc(0.7 - var(--see-c) * (0.7 - clamp(0, var(--floor), 0.7)) + var(--see-s) * 0.22)));
+    --glass-bg-strong: oklch(0.26 0.008 var(--accent-h) / max(var(--floor-strong), calc(0.92 - var(--see-c) * (0.92 - clamp(0, var(--floor-strong), 0.92)) + var(--see-s) * 0.06)));
   }
   :root[data-theme='dark']:not([data-design='dvision']):not([data-glass='off']):has(.wallpaper:not([data-off])) {
-    --glass-bg: oklch(0.21 0.008 var(--accent-h) / max(var(--floor), calc(0.8 - var(--see-c) * (0.8 - clamp(0, var(--floor), 0.8)) + var(--see-s) * 0.14)));
+    --glass-bg: oklch(0.24 0.008 var(--accent-h) / max(var(--floor), calc(0.8 - var(--see-c) * (0.8 - clamp(0, var(--floor), 0.8)) + var(--see-s) * 0.14)));
   }
   /* OS 의 '투명도 줄이기' — 위 비침 값이 theme.css(@layer base)의 불투명 면을 이겨서 여기서 다시 불투명하게. 위 규칙들보다 앞서야 해 !important */
   @media (prefers-reduced-transparency: reduce) {
@@ -147,7 +147,7 @@
     box-shadow: var(--glass-shadow);
   }
   :root[data-theme='dark'] .hero {
-    background: linear-gradient(90deg, oklch(0.27 0.05 var(--accent-h)) 0%, oklch(0.22 0.025 var(--accent-h)) 50%, oklch(0.2 0.012 var(--accent-h)) 100%);
+    background: linear-gradient(90deg, oklch(0.31 0.05 var(--accent-h)) 0%, oklch(0.26 0.025 var(--accent-h)) 50%, oklch(0.24 0.012 var(--accent-h)) 100%);
   }
   /* 히어로 위 칩 · 공지 줄 — 흰 유리 */
   .hero-glass {

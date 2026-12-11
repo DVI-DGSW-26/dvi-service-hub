@@ -106,14 +106,15 @@
     line-height: normal;
   }
 
+  /* 클래식 다크 — 바탕을 검정에서 한 단계 올리고 카드 · 테두리를 더 밝게 둬 바탕과 카드 · 칸이 구분된다(예전 0.16 · 5.5% 는 카드가 바탕에 묻혔다) */
   :root[data-theme='dark'] {
-    --color-bg: oklch(0.16 0.008 var(--accent-h));
+    --color-bg: oklch(0.2 0.008 var(--accent-h));
     --color-fg: oklch(0.97 0.003 var(--accent-h));
     --color-muted: oklch(0.76 0.01 var(--accent-h));
-    --color-line: oklch(1 0 0 / 0.09);
-    --color-subtle: oklch(1 0 0 / 0.05);
-    --color-raised: oklch(1 0 0 / 0.12);
-    --color-surface: oklch(0.24 0.008 var(--accent-h) / 0.8);
+    --color-line: oklch(1 0 0 / 0.12);
+    --color-subtle: oklch(1 0 0 / 0.07);
+    --color-raised: oklch(1 0 0 / 0.14);
+    --color-surface: oklch(0.27 0.008 var(--accent-h) / 0.8);
     --color-accent: oklch(0.76 calc(var(--accent-c) * 0.85) var(--accent-h));
     --color-accent-fill: oklch(0.53 var(--accent-c) var(--accent-h));
     --color-accent-soft: oklch(0.7 var(--accent-c) var(--accent-h) / 0.18);
@@ -126,11 +127,11 @@
     --color-live: oklch(0.78 0.14 155);
     --color-live-soft: oklch(0.7 0.14 155 / 0.16);
 
-    --glass-bg: oklch(1 0 0 / 0.055);
-    --glass-bg-chrome: oklch(0.21 0.008 var(--accent-h) / 0.7);
-    --glass-bg-strong: oklch(0.23 0.008 var(--accent-h) / 0.92);
-    --glass-solid: oklch(0.21 0.008 var(--accent-h));
-    --glass-border: oklch(1 0 0 / 0.1);
+    --glass-bg: oklch(1 0 0 / 0.08);
+    --glass-bg-chrome: oklch(0.24 0.008 var(--accent-h) / 0.7);
+    --glass-bg-strong: oklch(0.26 0.008 var(--accent-h) / 0.92);
+    --glass-solid: oklch(0.24 0.008 var(--accent-h));
+    --glass-border: oklch(1 0 0 / 0.14);
     --glass-highlight: oklch(1 0 0 / 0.16);
     --glass-sheen: 0.09;
     --glass-rim: 0.32;
