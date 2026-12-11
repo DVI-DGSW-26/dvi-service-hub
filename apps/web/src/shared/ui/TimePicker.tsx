@@ -5,6 +5,7 @@ import { pad } from '@/shared/lib'
 import { clockTime } from '@/shared/format'
 import { PickerPopover } from './PickerPopover'
 import { moveOption } from './moveOption'
+import { typedTime } from './typedTime'
 import { DV_BUTTON } from './dv'
 
 /** 30분 간격 — 점검 일정은 정각 · 30분이면 충분하다. 다른 시각은 직접 적는다 */
@@ -45,7 +46,7 @@ interface TimePickerProps {
 }
 
 /**
- * 시각 — 두 가지로 넣는다. 칸에 숫자를 바로 적거나(2230 → 오후 10:30), 시계 단추로 30분 간격 목록을 펼쳐 고른다.
+ * 시각 — 두 가지로 넣는다. 칸에 숫자를 바로 적거나(적는 동안 2230 → 22:30, 벗어나면 오후 10:30), 시계 단추로 30분 간격 목록을 펼쳐 고른다.
  * 칸을 벗어나면 적은 글을 읽어 '오후 10:30' 처럼 보여주고, 다시 누르면 '22:30' 으로 고치기 쉽게 돌아온다.
  */
 export function TimePicker({ value, onChange, onInvalidChange, label, invalid = false, clearable = false }: TimePickerProps) {
@@ -106,7 +107,7 @@ export function TimePicker({ value, onChange, onInvalidChange, label, invalid = 
       >
         <input
           value={shown}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => setText(typedTime(e.target.value))}
           onFocus={(e) => {
             setEditing(true)
             if (!bad) setText(value)
