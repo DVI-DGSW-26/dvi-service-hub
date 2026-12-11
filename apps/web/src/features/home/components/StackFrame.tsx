@@ -146,7 +146,8 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
             .join(' ')}
           onPointerDown={(e) => {
             const node = e.currentTarget.closest<HTMLElement>('[data-type]')
-            if (!node) return
+            // 둘째 손가락은 끄기를 새로 시작하지 않는다(StackBoard 의 outside 와 같다)
+            if (!node || !e.isPrimary) return
             e.currentTarget.setPointerCapture(e.pointerId)
             // 내려앉는 중이면 끝 모양으로 — 그 자리에서 다시 잡는다
             for (const a of node.getAnimations()) a.finish()
@@ -156,7 +157,7 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
           }}
           onPointerMove={(e) => {
             const r = resizing.current
-            if (!r) return
+            if (!r || !e.isPrimary) return
             const axis = side === 'r' ? 0 : 1
             const c = cell()[axis]
             // 바깥으로 끈 거리 — 반 칸을 넘을 때마다 다음 크기로(표시 · 진동)
@@ -179,9 +180,9 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
             const left = o - (STACK_CELLS[r.to][axis] - STACK_CELLS[r.from][axis]) * c
             band(side, Math.sign(left) * stretch(Math.abs(left) - c / 2))
           }}
-          onPointerUp={() => resizing.current && end(side, resizing.current.to)}
+          onPointerUp={(e) => e.isPrimary && resizing.current && end(side, resizing.current.to)}
           // 시스템이 손을 가져가면(스크롤 등) 처음 크기로 내려앉는다
-          onPointerCancel={() => resizing.current && end(side, resizing.current.from)}
+          onPointerCancel={(e) => e.isPrimary && resizing.current && end(side, resizing.current.from)}
           onLostPointerCapture={() => resizing.current && end(side, resizing.current.to)}
           // 화살표는 그 쪽으로 그 끝을 한 단계 옮긴다(오른쪽 손잡이: → 넓히기 · ← 좁히기, 위 손잡이: ↑ 늘리기 · ↓ 줄이기, 아래 손잡이: ↓ 늘리기 · ↑ 줄이기)
           onKeyDown={(e) => {

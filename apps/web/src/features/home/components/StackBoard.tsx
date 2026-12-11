@@ -103,10 +103,11 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
     document.addEventListener('touchmove', stop, { passive: false })
     return () => document.removeEventListener('touchmove', stop)
   }, [])
-  // 고른 위젯 밖을 누르거나 Esc 면 꺼진다 — Esc 는 편집 끝내기(App)보다 먼저 받아 거기서 멈춘다
+  // 고른 위젯 밖을 누르거나 Esc 면 꺼진다 — Esc 는 편집 끝내기(App)보다 먼저 받아 거기서 멈춘다.
+  // 둘째 손가락(isPrimary 아님)은 끄는 손을 거든 것이라 풀지 않는다 — 풀면 끄던 크기가 처음 크기로 돌아가며 잡지 않은 끝이 한 칸 움직였다
   useEffect(() => {
     if (!picked) return
-    const outside = (e: globalThis.PointerEvent) => !el(picked)?.contains(e.target as Node) && setPicked(null)
+    const outside = (e: globalThis.PointerEvent) => e.isPrimary && !el(picked)?.contains(e.target as Node) && setPicked(null)
     const esc = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return
       e.stopPropagation()
@@ -247,7 +248,8 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
     swallow.current = false
     const i = (e.target as Element).closest<HTMLElement>('[data-type]')?.dataset.type
     // 쉴 때는 위젯 안 버튼(한 줄 위젯은 통째로 버튼)을 길게 눌러도 든다 — 짧게 누르면 버튼 그대로. 편집 중 버튼은 손잡이 · 빼기뿐이라 들지 않는다(내용은 inert)
-    if (e.button !== 0 || i === undefined || fromOverlay(e) || (e.target as Element).closest(editing ? 'button, input, .no-drag' : 'input, .no-drag')) return
+    // 둘째 손가락은 다른 위젯을 고르거나 들지 않는다 — 한 손가락이 끄는 동안 닿은 손가락이다
+    if (!e.isPrimary || e.button !== 0 || i === undefined || fromOverlay(e) || (e.target as Element).closest(editing ? 'button, input, .no-drag' : 'input, .no-drag')) return
     held.current = { i, id: e.pointerId, x: e.clientX, y: e.clientY, lifted: false, moved: false, timer: window.setTimeout(lift, HOLD), ox: 0, oy: 0 }
   }
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -337,12 +339,13 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         // 편집 중 들지 않고 뗐으면 누르기 — 그 위젯 테두리를 켜고, 이미 켜져 있으면 끈다
-        onPointerUp={() => {
+        onPointerUp={(e) => {
           const h = held.current
-          if (editing && h && !h.lifted) setPicked((p) => (p === h.i ? null : h.i))
+          if (h?.id !== e.pointerId) return
+          if (editing && !h.lifted) setPicked((p) => (p === h.i ? null : h.i))
           drop()
         }}
-        onPointerCancel={drop}
+        onPointerCancel={(e) => held.current?.id === e.pointerId && drop()}
         // 안드로이드는 길게 누르면 이미지 · 링크 메뉴가 떠 끌기를 끊는다
         onContextMenu={(e) => held.current && e.preventDefault()}
         onClickCapture={(e) => {
