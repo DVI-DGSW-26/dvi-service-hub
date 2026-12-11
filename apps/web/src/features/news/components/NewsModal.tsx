@@ -14,13 +14,15 @@ interface NewsModalProps {
   onIndexChange: (i: number | null) => void
   /** 홈에서 열었을 때 — 창에는 최신 몇 건만 있으니 '전체 n건'(사내정보)으로 가는 링크를 둔다 */
   viewAll?: { href: string; count: number }
+  /** 넘기기의 전체 수 — 아직 받지 않은 소식까지(사내정보). 받은 것보다 뒤로 넘기면 onIndexChange 를 받은 쪽이 이어 받는다. 없으면 news 수 */
+  count?: number
 }
 
 /**
  * 사내 소식 펼쳐 보기. 이전 · 다음으로 넘기고, 아래 목록에서 다른 소식을 고른다.
  * 넓은 화면에서는 왼쪽에 그림을 크게, 오른쪽에 글을 두고 글만 스크롤한다.
  */
-export function NewsModal({ news, index, onIndexChange, viewAll }: NewsModalProps) {
+export function NewsModal({ news, index, onIndexChange, viewAll, count = news.length }: NewsModalProps) {
   const titleId = useId()
   const { t, f, lang } = useI18n()
   const title = useTitle()
@@ -103,7 +105,7 @@ export function NewsModal({ news, index, onIndexChange, viewAll }: NewsModalProp
           {/* 원문 · 이전 · 다음은 창 아래에 고정 — 본문 길이에 따라 오르내리지 않게 */}
           <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4 sm:px-8 dv:gap-2">
             <OpenLink href={item.url} label={t.home.news.original} />
-            {news.length > 1 && <Pager index={shown} count={news.length} onChange={onIndexChange} prevLabel={t.home.news.prev} nextLabel={t.home.news.next} />}
+            {count > 1 && <Pager index={shown} count={count} onChange={onIndexChange} prevLabel={t.home.news.prev} nextLabel={t.home.news.next} />}
           </div>
           {zoom && big && <ImageViewer src={big} onClose={() => setZoom(false)} />}
         </>
