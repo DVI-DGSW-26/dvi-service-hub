@@ -111,6 +111,9 @@ export function StackBoard({ layout, defs, editing, onEdit, onPick, onDone, rend
     const esc = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return
       e.stopPropagation()
+      // 초점이 손잡이에 있었으면 손잡이와 함께 사라져 body 로 간다 — 그 위젯으로 돌린다
+      const node = el(picked)
+      if (node?.contains(document.activeElement)) node.focus()
       setPicked(null)
     }
     document.addEventListener('pointerdown', outside, true)

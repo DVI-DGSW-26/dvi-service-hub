@@ -124,11 +124,23 @@ export function StackFrame({ name, sizes, current, cell, onPreview, onResize, ar
       return
     }
     moving.current = true
-    addEventListener('scrollend', () => {
+    let timer = 0
+    const done = () => {
+      clearTimeout(timer)
+      removeEventListener('scroll', quiet)
+      removeEventListener('scrollend', done)
       moving.current = false
       // 옮기는 동안 고르기가 풀렸으면(Esc · 편집 끝) 바꾸지 않는다
       if (frame.current) onResize(next.size, side)
-    }, { once: true })
+    }
+    // scrollend 를 보내지 않는 브라우저(옛 Safari 등)는 스크롤이 150ms 멈추면 다 옮긴 것으로 본다 — 없으면 moving 이 남아 키가 듣지 않았다
+    const quiet = () => {
+      clearTimeout(timer)
+      timer = window.setTimeout(done, 150)
+    }
+    addEventListener('scroll', quiet)
+    addEventListener('scrollend', done)
+    quiet()
     scrollTo({ top, behavior: motionOff() ? 'instant' : 'smooth' })
   }
   return (
