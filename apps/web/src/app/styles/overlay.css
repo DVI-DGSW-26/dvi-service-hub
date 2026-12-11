@@ -26,7 +26,8 @@
 @layer components {
   .modal {
     margin: auto;
-    padding: 0;
+    /* 옆 내비 바 · 카메라 구멍만큼 비운 자리의 가운데 — 비운 띠는 막처럼 눌러 닫힌다 */
+    padding: 0 var(--safe-right) 0 var(--safe-left);
     border: 0;
     background: transparent;
     color: inherit;

@@ -22,8 +22,8 @@
 - 상태 표시줄 · 아래 내비 바: 앱은 WebView 판과 상관없이 화면을 늘 바 뒤까지 채우고(웹 `viewport-fit=cover`), 바 바탕에는 웹 배경이 비친다.
   바 높이는 앱의 `EdgeToEdge` 가 CSS 변수 `--safe-area-inset-top · right · bottom · left` 로 `<html>` 에 넣고(바가 바뀔 때와 문서가 바뀔 때마다),
   웹은 그 값을 먼저 쓰고 없을 때만(웹 브라우저) `env(safe-area-inset-*)` 를 쓴다(`styles/base.css` 의 `--safe-*`). 키보드가 뜨면 앱이
-  그 높이만큼 창 아래를 비우고 아래 값은 0 이 된다. 가로 화면의 옆 내비 바 · 카메라 구멍(좌우)은 웹이 비우지 않아 앱이 창 좌우를 비우고
-  좌우 값은 늘 0 으로 넘긴다(비운 띠는 허브 바탕색). Capacitor `SystemBars` 의 바 처리는 `insetsHandling: 'disable'` 로 끈다.
+  그 높이만큼 창 아래를 비우고 아래 값은 0 이 된다. 가로 화면의 옆 내비 바 · 카메라 구멍(좌우)도 바 뒤까지 그리고
+  그 너비를 좌우 값으로 넘긴다 — 웹은 본문(body)과 화면에 붙는 바 · 모달을 그만큼 비킨다. 예전에는 앱이 창 좌우를 비워 그 띠가 허브 바탕과 다른 색으로 보였고, 새로 고침 뒤 비움이 풀리기도 했다(2026-12-11). Capacitor `SystemBars` 의 바 처리는 `insetsHandling: 'disable'` 로 끈다.
   예전에는 Capacitor 에 맡겼다. Capacitor 는 WebView 140 아래에서 바 뒤로 그리지 않고 창에 여백을 줬는데, 2026-12-03 에뮬레이터(WebView 133)에서
   그 여백이 사라져 WebView 가 2205 에서 2400px 로 커지고 상단 바가 상태 표시줄과 겹쳤다(그때 `env()` 와 변수 둘 다 0). 새로 고침 뒤에는
   여백이 있는데도 `env(safe-area-inset-top)` 에 카메라 구멍 높이(51px)가 잡혀 상단 바 위에 빈 띠가 생겼다. 여백이 사라진 순서는 다시 만들지
@@ -75,7 +75,7 @@
 
 | 이름 | 누가 · 언제 | 약속 | 양쪽 이름 |
 | --- | --- | --- | --- |
-| `--safe-area-inset-top · right · bottom · left` | 앱이 `<html>` 의 style 에, 바가 바뀔 때와 문서가 바뀔 때마다 | 웹이 그 가장자리에서 비워 둘 CSS px. 새 앱은 늘 실제 바 높이(키보드가 뜨면 아래는 0, 좌우는 창이 비워 늘 0), 예전 앱(Capacitor)은 창 여백을 줄 때 0 이다. 없으면 웹은 `env()` 를 쓴다 | `EdgeToEdge.java` · `styles/base.css` 의 `--safe-*` |
+| `--safe-area-inset-top · right · bottom · left` | 앱이 `<html>` 의 style 에, 바가 바뀔 때와 문서가 바뀔 때마다 | 웹이 그 가장자리에서 비워 둘 CSS px. 새 앱은 늘 실제 바 높이(키보드가 뜨면 아래는 0), 예전 앱(Capacitor)은 창 여백을 줄 때 0 이다. 없으면 웹은 `env()` 를 쓴다 | `EdgeToEdge.java` · `styles/base.css` 의 `--safe-*` |
 
 ### 앱이 가로채거나 받는 주소
 

@@ -32,7 +32,7 @@ export function PickerPopover({ open, anchor, onClose, label, matchWidth = false
     if (matchWidth) el.style.width = `${a.width}px`
     // 화면 끝은 상태 표시줄 · 내비 바 안쪽 — 앱은 바 뒤까지 그려, 화면 끝에 붙이면 마지막 항목('기타' 등) 바로 밑이 내비 바 단추였다
     const probe = document.body.appendChild(document.createElement('div'))
-    probe.style.cssText = 'position:fixed;visibility:hidden;top:var(--safe-top);bottom:var(--safe-bottom)'
+    probe.style.cssText = 'position:fixed;visibility:hidden;inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left)'
     const safe = probe.getBoundingClientRect()
     probe.remove()
     const below = safe.bottom - a.bottom - 12 >= el.offsetHeight
@@ -41,7 +41,7 @@ export function PickerPopover({ open, anchor, onClose, label, matchWidth = false
     const cs = box && getComputedStyle(box)
     const origin = cs && (cs.transform !== 'none' || cs.willChange.includes('transform')) ? box.getBoundingClientRect() : { left: 0, top: 0 }
     setPos({
-      left: Math.max(8, Math.min(a.left, innerWidth - el.offsetWidth - 8)) - origin.left,
+      left: Math.max(safe.left + 8, Math.min(a.left, safe.right - el.offsetWidth - 8)) - origin.left,
       top: (below ? a.bottom + 6 : Math.max(safe.top + 8, a.top - el.offsetHeight - 6)) - origin.top,
       ...(matchWidth && { width: a.width }),
     })

@@ -34,7 +34,7 @@ interface ModalProps {
 const SIZE = {
   normal: 'sm:w-[72vw] sm:max-h-[64dvh] lg:w-[50vw] xl:w-[42vw]',
   wide: 'sm:w-[90vw] sm:max-h-[72dvh] lg:w-[72vw] xl:w-[60vw]',
-  full: 'h-[90dvh] max-h-none sm:w-[96vw] lg:w-[92vw] 2xl:w-[84vw]',
+  full: 'h-[90dvh] max-h-none sm:w-[calc(96vw-var(--safe-left)-var(--safe-right))] lg:w-[92vw] 2xl:w-[84vw]',
   compact: 'sm:w-[56vw] lg:w-[36vw] xl:w-[28vw]',
 }
 // 디비전도 같은 크기 · 여백이다(사용자 결정 2026-12-09) — 모서리 · 색 · 글꼴만 dv: 로 바꾼다
