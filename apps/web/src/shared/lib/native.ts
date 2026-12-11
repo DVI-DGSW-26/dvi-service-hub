@@ -41,6 +41,7 @@ function call<T = void>(plugin: string, method: string, options?: object): Promi
 }
 
 let restoredListening = false
+let backListening = false
 
 export const native = {
   /** 첫 화면을 그렸으니 스플래시를 내린다(Capacitor SplashScreen) */
@@ -74,6 +75,18 @@ export const native = {
     const { uri } = await call<{ uri?: string }>('PhotoPicker', 'pick', { from })
     return uri ? readContent(uri) : null
   },
+  /**
+   * 휴대폰 뒤로 단추를 웹이 맡는다(Capacitor App 의 backButton). 듣는 쪽이 없으면 앱은 WebView 기록을 되돌리기만 하고,
+   * 되돌릴 기록이 없으면 아무것도 하지 않아 앱이 닫히지 않았다. 들으면 앱은 아무것도 하지 않으니 handle 이 모든 경우를 맡는다. 한 번만 듣는다
+   */
+  onBackButton: (handle: () => void) => {
+    const cap = globalThis.Capacitor
+    if (backListening || !cap?.nativeCallback || !hasPlugin('App')) return
+    backListening = true
+    cap.nativeCallback('App', 'addListener', { eventName: 'backButton' }, handle)
+  },
+  /** 앱을 닫는다(Capacitor App) — 뒤로 단추로 첫 화면에서 나갈 때 */
+  exitApp: () => call('App', 'exitApp'),
   /**
    * 고르는 동안 앱이 메모리에서 내려갔다가 돌아오면 pickPhoto 의 약속은 페이지와 함께 사라진다 — 앱이 다시 연 페이지에 그 결과를 한 번 넘긴다.
    * 앱은 듣는 쪽이 생길 때까지 결과를 쥐고 있다(retainUntilConsumed). 한 번만 듣는다. 웹 브라우저 · PhotoPicker 가 없는 앱은 아무것도 안 한다

@@ -1,4 +1,4 @@
-// 홈 밖 바탕 위 글자 받침의 하한 — 흐린 배경 그림 위에 바로 놓인 글자(화면 설명 · 보기 전환 등, 카드 밖)가 대비를 지키게(styles/home.css 의 .wall-plate).
+// 홈 밖 덮개의 하한 — 흐린 배경 그림 위에 바로 놓인 글자(화면 설명 · 보기 전환 등, 카드 밖)가 대비를 지키게(styles/home.css 의 .wallpaper-muted::after).
 // React 없이 값만 다룬다(node --test 가 직접 읽는다).
 
 type Rgb = ArrayLike<number>
@@ -12,8 +12,8 @@ const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b
 
 /**
  * 그림의 칸들(px, RGBA 차례) 어디에 바탕색(bg)을 a 만큼 덮어도(브라우저처럼 sRGB 값으로 섞는다) 흐린 글자(text)가 target 대비를 넘는 가장 작은 a(0.01 단위).
- * 다크에서 밝은 그림(sand 등) · 라이트에서 어두운 그림(night 등)일수록 커진다. 화면 전체 덮개가 아니라 글자 뒤 받침에만 쓴다(덮개가 이미 가린 만큼은 뺀다).
- * target 은 4.5 에 여유를 둔 값 — 보기 전환 글자는 받침 위에 옅은 면(bg-subtle)이 한 겹 더 있다(4.6 이면 4.18).
+ * 다크에서 밝은 그림(sand 등) · 라이트에서 어두운 그림(night 등)일수록 커진다. 홈 밖 덮개는 이 값보다 옅어지지 않는다.
+ * target 은 4.5 에 여유를 둔 값 — 보기 전환 글자는 덮개 위에 옅은 면(bg-subtle)이 한 겹 더 있다(4.6 이면 4.18).
  * 0 부터 올리며 처음 넘는 값을 쓴다 — 홈 밖 흐린 글자색(styles/home.css 의 --color-muted-wall)은 바탕과 반대쪽 끝(다크의 흰색 · 라이트의 검은색)과는 덮개 없이 target 을 못 넘어, 처음 넘는 값이 곧 하한이다
  */
 export function veilFloor(px: Rgb, bg: Rgb, text: Rgb, target = 5.5): number {

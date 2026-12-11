@@ -15,6 +15,10 @@ export function PopoverPanel({ label, onClose, className = '', children }: { lab
   const sheet = useMedia(PHONE)
   useLayoutEffect(() => {
     if (sheet && !ref.current?.open) ref.current?.showModal()
+    // 넓은 화면 패널은 아래 탭 바(가로 휴대폰 · 태블릿) 위에서 끝난다 — 탭 바가 위 층이라 패널 아래쪽 항목이 그 밑에 깔려 눌리지 않았다
+    const el = ref.current
+    const bar = document.querySelector('.tab-bar')?.getBoundingClientRect()
+    if (!sheet && el && bar?.height) el.style.maxHeight = `min(calc(100dvh - 6rem), ${bar.top - el.getBoundingClientRect().top - 8}px)`
   }, [sheet])
   const Tag = sheet ? 'dialog' : 'div'
   // 끌어 내려 닫으면 손 속도로 내려가는 transition 이 끝난 뒤에 지운다 — 바로 지우면 시트가 그 자리에서 사라진다

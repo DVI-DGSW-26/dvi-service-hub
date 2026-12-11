@@ -67,7 +67,13 @@ export function useHashRoute(): Route {
   useLayoutEffect(() => {
     const a = takeArrive()
     shown = location.hash
-    if (route.dir !== undefined) scrollTo({ top: a?.hash === shown ? a.y : 0, behavior: 'instant' })
+    if (route.dir === undefined) return
+    scrollTo({ top: a?.hash === shown ? a.y : 0, behavior: 'instant' })
+    // 옮기는 동안 상단 바는 새 화면 상태로 바로 — 내려 본 화면에서 오면 상단 바 밑 선 · 유리가 도착한 뒤 0.2초 남았다 사라졌다(styles/layout.css)
+    const root = document.documentElement
+    root.dataset.pageSwitch = ''
+    const id = setTimeout(() => delete root.dataset.pageSwitch, 300)
+    return () => clearTimeout(id)
   }, [route])
 
   return route

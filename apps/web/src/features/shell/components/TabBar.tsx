@@ -13,7 +13,7 @@ import { NAV_ITEMS } from '../lib/navItems'
 
 // 아래 내비 바(앱은 그 뒤까지 그린다) · 홈 표시줄 위에 띄운다 — 바를 그 아래로 늘리면 3버튼 내비 바를 덮는다(S26).
 // 높이는 그대로라 탭 바 위에 놓는 것들(bottom-[calc(5.25rem+inset)])은 고치지 않는다
-const BAR = 'tab-bar glass-chrome fixed inset-x-3 bottom-[calc(0.75rem+var(--safe-bottom))] z-30 rounded-[22px] p-1.5 lg:hidden dv:rounded-2xl'
+const BAR = 'tab-bar glass-chrome fixed left-[calc(0.75rem+var(--safe-left))] right-[calc(0.75rem+var(--safe-right))] bottom-[calc(0.75rem+var(--safe-bottom))] z-30 rounded-[22px] p-1.5 lg:hidden dv:rounded-2xl'
 /**
  * 탭 한 칸의 모양 — 아이콘 위 · 글자 아래. 글자는 rem 이라 글자 크기 설정을 따르고, 넘치면 말줄임 대신 줄 간격을 좁혀 낱말 사이에서 두 줄로 감싼다(낱말 가운데서는 꺾지 않는다).
  * 낱말 하나가 칸보다 길면(큰 글자 크기) 네 칸 글자를 같이 줄인다(--tab-fit, useFitLabels). 칸은 h-full 로 줄(grid)의 높이를 채워, 한 칸만 두 줄이 돼도 네 칸 높이가 같다

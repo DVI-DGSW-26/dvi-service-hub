@@ -42,7 +42,7 @@ export function NewsPanel({ size, className = '' }: { size?: StackSize; classNam
   const SUMMARY_HIDE = `[@container(max-height:130px)]:hidden! ${size ? 'max-sm:hidden' : ''}`
   const LIST = `mt-3 divide-y divide-line border-t border-line fit:mt-2 tall:mt-4 ${size ? 'min-h-0 flex-1 overflow-hidden' : 'flex-none fit:min-h-0 fit:shrink fit:overflow-hidden'}`
   const ROW = 'flex w-full gap-3 py-3 text-left fit:py-2.5 tall:py-3.5'
-  const modal = <NewsModal news={shown} index={open} onIndexChange={setOpen} viewAll={{ href: hrefOf('info'), count: total }} />
+  const modal = <NewsModal news={shown} index={open} onIndexChange={setOpen} viewAll={{ href: hrefOf('info', 'news'), count: total }} />
 
   // 아주 작은 칸 — 아이콘, 한 줄 띠면 가장 최근 소식 제목. 누르면 펼쳐 보기
   if (isMini(size)) {
@@ -105,8 +105,8 @@ export function NewsPanel({ size, className = '' }: { size?: StackSize; classNam
     <Panel
       title={t.home.news.title}
       icon={Newspaper}
-      // 전체 소식은 사내정보 페이지에서 — 소식이 많아도 그림과 함께 훑어보고 더 불러온다
-      action={news.length > 0 ? { label: f(t.home.news.viewAll, { count: total }), href: hrefOf('info') } : undefined}
+      // 전체 소식은 사내정보 페이지에서 — 가자마자 첫 소식을 펼쳐 넘겨 보고(#/info/news), 닫으면 그림과 함께 훑어본다
+      action={news.length > 0 ? { label: f(t.home.news.viewAll, { count: total }), href: hrefOf('info', 'news') } : undefined}
       className={`fit:overflow-hidden ${className}`}
     >
       {loading ? (

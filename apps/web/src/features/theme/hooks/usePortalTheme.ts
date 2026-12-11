@@ -19,7 +19,7 @@ function switchTheme(change: () => void) {
 
 /** 폰 상태 표시줄 · 앱 전환 화면 색 — 클래식은 styles/theme.css, 디비전은 styles/dvision.css 의 --color-bg(canvas) 와 맞춘다 */
 const BAR_BG = {
-  classic: { light: '#f3f4f7', dark: '#0d0e12' },
+  classic: { light: '#f3f4f7', dark: '#14161a' },
   dvision: { light: '#f2f3f7', dark: '#0a0c17' },
 } as const
 

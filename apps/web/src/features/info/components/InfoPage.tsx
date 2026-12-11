@@ -12,23 +12,39 @@ import { formatDate, useTitle } from '@/shared/format'
 
 /**
  * 사내정보: 사내 소식 + 조직도(창). 규정 · 매뉴얼 같은 분류는 아직 자료가 없어 두지 않는다.
- * #/info/org 로 오면(홈 바로가기를 새 탭으로 연 경우) 조직도 창을 바로 연다.
+ * #/info/org 로 오면(홈 바로가기를 새 탭으로 연 경우) 조직도 창을, #/info/news 로 오면(홈 소식의 '전체 n건') 첫 소식 창을 바로 연다.
  */
 export function InfoPage({ categoryId }: { categoryId?: string }) {
   const { t, f, lang } = useI18n()
   const title = useTitle()
   // 소식은 한 쪽(6건)씩 받고 '더 보기'로 다음 쪽을 이어 받는다 — 홈 패널과 같은 캐시
   const news = useInfiniteQuery(newsQueries.pages())
-  const [openNews, setOpenNews] = useState<number | null>(null)
   const all = news.data?.pages.flatMap((p) => p.items) ?? []
-  const left = Math.max(0, (news.data?.pages[0]?.total ?? 0) - all.length)
-  // #/info/org 로 들어오면 주소는 곧바로 사내정보로 바꿔 두고 조직도 창만 띄운다 — 새로고침해도 다시 뜨지 않고,
+  const total = news.data?.pages[0]?.total ?? 0
+  const left = Math.max(0, total - all.length)
+  // #/info/org · #/info/news 로 들어오면 주소는 곧바로 사내정보로 바꿔 두고 그 창만 띄운다 — 새로고침해도 다시 뜨지 않고,
   // 뒤로 가기는 창을 닫는다(Modal 이 쌓는 기록). 창이 기록을 쌓기(자식 effect) 전에 바꿔야 해서 처음 그릴 때 한다
-  const [org, setOrg] = useState(() => {
-    if (categoryId !== 'org') return false
+  const [arrived] = useState(() => {
+    if (categoryId !== 'org' && categoryId !== 'news') return undefined
     history.replaceState(history.state, '', hrefOf('info'))
-    return true
+    return categoryId
   })
+  const [openNews, setOpenNews] = useState<number | null>(arrived === 'news' ? 0 : null)
+  // 받은 소식보다 뒤로 넘기면(받은 끝에서 다음 · 첫 소식에서 이전) 그 자리까지 이어 받은 뒤 연다. 못 받으면 그 자리에 머문다
+  const showNews = async (i: number | null) => {
+    let r: { data?: typeof news.data; hasNextPage: boolean } = news
+    while (i !== null && i >= (r.data?.pages.flatMap((p) => p.items).length ?? 0) && r.hasNextPage) {
+      const next = await news.fetchNextPage({ cancelRefetch: false })
+      if (next.isError) return
+      r = next
+    }
+    setOpenNews(i)
+  }
+  // 창으로 넘겨 보다 받은 끝에서 둘째 안으로 오면 다음 쪽을 미리 받아 둔다 — 다음을 눌러도 기다리지 않게
+  useEffect(() => {
+    if (openNews !== null && openNews >= all.length - 2 && news.hasNextPage && !news.isFetchingNextPage) void news.fetchNextPage()
+  }, [openNews, all.length, news])
+  const [org, setOrg] = useState(arrived === 'org')
   const [orgMounted, setOrgMounted] = useState(org)
   // 처음 열 때 고를 팀 (조직도 패널의 팀 칸을 누른 경우)
   const [orgTeam, setOrgTeam] = useState<string>()
@@ -37,12 +53,13 @@ export function InfoPage({ categoryId }: { categoryId?: string }) {
     setOrgMounted(true)
     setOrg(true)
   }
-  // 사내정보를 보는 중에 #/info/org 로 오면 — 주소가 아직 /org 일 때만(위에서 바꿨으면 건너뛴다)
+  // 사내정보를 보는 중에 #/info/org · #/info/news 로 오면 — 주소가 아직 그대로일 때만(위에서 바꿨으면 건너뛴다)
   useEffect(() => {
-    if (categoryId !== 'org' || location.hash === hrefOf('info')) return
+    if ((categoryId !== 'org' && categoryId !== 'news') || location.hash === hrefOf('info')) return
     history.replaceState(history.state, '', hrefOf('info'))
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 주소(#/info/org)가 바뀐 뒤에 창을 연다 — 바깥 변화에 맞추는 일
-    openOrg()
+    if (categoryId === 'org') openOrg()
+    else setOpenNews(0)
   }, [categoryId])
 
   return (
@@ -104,7 +121,8 @@ export function InfoPage({ categoryId }: { categoryId?: string }) {
             </button>
           </div>
         )}
-        <NewsModal news={all} index={openNews} onIndexChange={setOpenNews} />
+        {/* 바로 열기(#/info/news)는 소식을 받은 뒤에 — 빈 창이 먼저 뜨지 않게 */}
+        <NewsModal news={all} index={all.length ? openNews : null} onIndexChange={(i) => void showNews(i)} count={Math.max(total, all.length)} />
       </Panel>
       {orgMounted && (
         <OrgChartModal

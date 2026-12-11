@@ -90,8 +90,8 @@ export function AccountPage({ me, loading, section, theme, onCustomize }: Accoun
       <div className="lg:grid lg:grid-cols-[200px_minmax(0,760px)] lg:items-start lg:gap-8 xl:grid-cols-[220px_minmax(0,800px)] 2xl:grid-cols-[240px_minmax(0,1120px)] min-[137.5rem]:grid-cols-[260px_minmax(0,1440px)] dv:lg:gap-6">
         {/* 긴 칸을 내려도 메뉴는 남게 — 상단 바 아래 본문 첫 줄 자리에 붙인다(클래식: 떠 있는 바 0.75rem + 4rem + 본문 위 여백 1.25rem, 디비전: 헤더 6rem + 1.5rem) */}
         <nav aria-label={t.account.nav.label} className="max-lg:hidden lg:sticky lg:top-[calc(6rem+var(--safe-top))] dv:lg:top-[calc(7.5rem+var(--safe-top))]">
-          {/* 메뉴는 카드 밖 바탕에 바로 놓여 받침(.wall-plate)을 깐다 — 홈 밖 배경 그림 위에서 흐린 글자가 4.5:1 을 지키게. 고른 항목은 연한 강조 바탕 밑에 바탕색을 채워 그림이 비치지 않게 하고(그림이 없을 때와 같은 모습), 글자는 강조색 배지와 같은 색(.on-accent-soft, styles/theme.css) */}
-          <ul className="wall-plate space-y-1 rounded-xl">
+          {/* 메뉴는 카드 밖 바탕에 바로 놓인다 — 홈 밖 배경 그림 위에서 흐린 글자의 4.5:1 은 덮개의 하한(styles/home.css)이 지킨다. 고른 항목은 연한 강조 바탕 밑에 바탕색을 채워 그림이 비치지 않게 하고(그림이 없을 때와 같은 모습), 글자는 강조색 배지와 같은 색(.on-accent-soft, styles/theme.css) */}
+          <ul className="space-y-1">
             {SECTIONS.map(({ id, icon: I }) => (
               <li key={id}>
                 <a

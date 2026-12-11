@@ -15,6 +15,7 @@ import { LazyAccountPage, accountQueries } from '@/features/account'
 // 홈만 첫 번들에 — 나머지 화면은 처음 갈 때 받는다(Lazy*)
 import { LazyInfoPage } from '@/features/info'
 import { useAppStart, usePageIn } from './useAppStart'
+import { useBackButton } from './useBackButton'
 
 /**
  * 디비전 디자인의 셸 여백 — 사이드바(화면 높이 전체, w-64 · 접힘 w-18)에 붙은 오른쪽 열. 헤더는 열 맨 위에 붙고 본문(canvas)이 p-6(휴대폰 p-4).
@@ -96,6 +97,7 @@ export default function App() {
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   }, [editing, adjusting])
+  useBackButton({ home, editing, stopEditing })
   // 편집이 끝나면(완료 · 다른 화면으로) 위치 조정도 지금 자리로 마친다
   useEffect(() => {
     if (!editing && adjusting) decor.endAdjust(true)

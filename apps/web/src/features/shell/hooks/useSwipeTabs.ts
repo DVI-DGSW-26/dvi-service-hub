@@ -9,8 +9,11 @@ const COMMIT = 0.3
 /** 옆이 위 · 아래보다 이만큼 커야 탭 넘기기로 본다 — 비스듬한 스크롤을 빼앗지 않게 */
 const SLOPE = 1.2
 
-/** 쓰는 중 — 시작점 · 민 거리(dx) · 지난 자리(trail, 빠르기용) · 정한 방향 */
-interface Swipe { x: number; y: number; dx: number; trail: Trail; axis?: 'x' | 'y' }
+/** 쓰는 중 — 민 손가락(id) · 시작점 · 민 거리(dx) · 지난 자리(trail, 빠르기용) · 정한 방향 */
+interface Swipe { id: number; x: number; y: number; dx: number; trail: Trail; axis?: 'x' | 'y' }
+
+/** 목록에서 민 손가락 — 다른 손가락 · 손날이 닿아도 처음 손가락만 따른다 */
+const finger = (list: TouchList, id: number) => Array.from(list).find((t) => t.identifier === id)
 
 /**
  * 손가락 아래가 스스로 옆으로 움직이는 곳인지 — 거기서 시작한 밀기는 그쪽 몫이다.
@@ -49,6 +52,15 @@ function blendWallpaper(from: Page, to: Page | null, p: number, live: boolean) {
   w.style.setProperty('--wall-shown', String(s0 + (s1 - s0) * p))
 }
 
+/** 옆 탭 화면(SwipePeek)을 드러낸다 — 처음 드러낼 때 상단 바 바로 아래부터 보이게 자리를 잡는다 */
+function showPeek(el: HTMLElement) {
+  if (!('swiping' in el.dataset)) {
+    const bar = document.querySelector('.app-bar')?.getBoundingClientRect().bottom ?? 0
+    el.style.setProperty('--peek-top', `${Math.max(0, bar - el.getBoundingClientRect().top)}px`)
+  }
+  el.dataset.swiping = ''
+}
+
 /**
  * 본문을 놓은 자리에서 x(px)까지 — 손 빠르기(v, px/ms, 오른쪽이 +)를 그대로 이어받는다(glide).
  * 시작 시각을 지금 프레임으로 박아 둔다 — 두지 않으면 합성기가 받아 갈 때까지 한 프레임 멈췄다가 출발했다
@@ -85,16 +97,18 @@ export function useSwipeTabs(page: Page, enabled: boolean) {
     let leaving: Page | null = null
 
     const down = (e: TouchEvent) => {
+      // 옆으로 미는 중에 닿은 둘째 손가락 · 손날은 무시한다 — 전에는 밀기를 버려 본문이 반쯤 민 자리에 멈춰 남았다
+      if (s?.axis === 'x' && finger(e.touches, s.id)) return
       const t = e.touches[0]
       if (leaving === pageRef.current) return void (s = null)
       leaving = null
       // #main 밖(탭 바 · 상단 바)은 조상마다 스타일을 읽는 ownsSwipe 까지 가지 않는다
       const free = e.touches.length === 1 && (e.target as Element).closest('#main') && !document.querySelector('dialog[open]') && !ownsSwipe(e.target)
-      s = free ? { x: t.clientX, y: t.clientY, dx: 0, trail: [] } : null
+      s = free ? { id: t.identifier, x: t.clientX, y: t.clientY, dx: 0, trail: [] } : null
     }
     const move = (e: TouchEvent) => {
-      if (!s) return
-      const t = e.touches[0]
+      const t = s && finger(e.touches, s.id)
+      if (!s || !t) return
       const dx = t.clientX - s.x
       const dy = t.clientY - s.y
       const decided = s.axis
@@ -111,16 +125,13 @@ export function useSwipeTabs(page: Page, enabled: boolean) {
       // 내려 본 자리에서 밀면 옆 화면은 상단 바 바로 아래부터 보인다
       const side = neighbor(dx)
       blendWallpaper(pageRef.current, side?.page ?? null, Math.min(1, Math.abs(dx) / innerWidth), true)
-      if (side) {
-        if (!('swiping' in el.dataset)) {
-          const bar = document.querySelector('.app-bar')?.getBoundingClientRect().bottom ?? 0
-          el.style.setProperty('--peek-top', `${Math.max(0, bar - el.getBoundingClientRect().top)}px`)
-        }
-        el.dataset.swiping = ''
-      } else delete el.dataset.swiping
+      if (side) showPeek(el)
+      else delete el.dataset.swiping
       el.style.transform = `translateX(${neighbor(dx) ? dx : rubberband(dx, innerWidth)}px)`
     }
     const up = (e: TouchEvent) => {
+      // 민 손가락이 떨어질 때만 — 다른 손가락 · 손날이 떨어진 것은 밀기를 끝내지 않는다
+      if (s && !finger(e.changedTouches, s.id)) return
       const done = s
       s = null
       const el = main()
@@ -150,6 +161,7 @@ export function useSwipeTabs(page: Page, enabled: boolean) {
 
     // 시스템이 터치를 가져가면(가장자리 뒤로 가기 등) 넘기지 않고 제자리로
     const cancel = (e: TouchEvent) => {
+      if (s && !finger(e.changedTouches, s.id)) return
       if (s) Object.assign(s, { dx: 0, trail: [] })
       up(e)
     }

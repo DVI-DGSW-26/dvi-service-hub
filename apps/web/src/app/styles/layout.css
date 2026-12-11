@@ -51,10 +51,14 @@
   .app-bar::after {
     transition: opacity 200ms ease;
   }
-  /* 유리 효과를 켜고 끄는 순간(features/theme/lib/glass.ts)에는 바탕 전환을 건너뛴다 — 흐림은 바로 꺼지는데 바탕이 0.2초 반투명으로 남아 뒤 카드가 상단 바 위로 비쳐 보였다 */
+  /* 유리 효과를 켜고 끄는 순간(features/theme/lib/glass.ts)에는 바탕 전환을 건너뛴다 — 흐림은 바로 꺼지는데 바탕이 0.2초 반투명으로 남아 뒤 카드가 상단 바 위로 비쳐 보였다.
+     화면을 옮기는 순간(shared/hooks/useHashRoute 의 data-page-switch)도 — 새 화면은 맨 위라 상단 바가 그 상태로 바로 바뀐다 */
   :root[data-glass-switch] .app-bar,
   :root[data-glass-switch] .app-bar::before,
-  :root[data-glass-switch] .app-bar::after {
+  :root[data-glass-switch] .app-bar::after,
+  :root[data-page-switch] .app-bar,
+  :root[data-page-switch] .app-bar::before,
+  :root[data-page-switch] .app-bar::after {
     transition: none;
   }
   /* 배경 이미지가 깔렸으면 맨 위에서도 유리를 그대로 둔다 — 무늬가 많은 이미지 위에서 아이콘 · 제목이 묻혔다(다크에서 심함) */
@@ -66,6 +70,17 @@
   :root:not(:has(.wallpaper:not([data-off]))) .app-bar:not([data-scrolled])::before,
   :root:not(:has(.wallpaper:not([data-off]))) .app-bar:not([data-scrolled])::after {
     opacity: 0;
+  }
+}
+
+/*
+ * 낮은 가로 화면(휴대폰 가로)의 상단 바는 본문과 함께 올라가(TopBar 의 LOW_HEADER) 뒤로 지나가는 것이 없다 — 흐림을 끈다.
+ * 켜 두면 안드로이드 WebView(133, 가로)가 그 흐림을 아래 히어로 자리에 덮어 그려 화면 위쪽이 통째로 흐려졌다
+ */
+@media (max-height: 500px) and (orientation: landscape) {
+  .app-bar::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 

@@ -34,7 +34,7 @@ interface ModalProps {
 const SIZE = {
   normal: 'sm:w-[72vw] sm:max-h-[64dvh] lg:w-[50vw] xl:w-[42vw]',
   wide: 'sm:w-[90vw] sm:max-h-[72dvh] lg:w-[72vw] xl:w-[60vw]',
-  full: 'h-[90dvh] max-h-none sm:w-[96vw] lg:w-[92vw] 2xl:w-[84vw]',
+  full: 'h-[90dvh] max-h-none sm:w-[calc(96vw-var(--safe-left)-var(--safe-right))] lg:w-[92vw] 2xl:w-[84vw]',
   compact: 'sm:w-[56vw] lg:w-[36vw] xl:w-[28vw]',
 }
 // 디비전도 같은 크기 · 여백이다(사용자 결정 2026-12-09) — 모서리 · 색 · 글꼴만 dv: 로 바꾼다
@@ -119,7 +119,8 @@ export function Modal({ open, onClose, labelledBy, wide = false, full = false, c
           aria-label={t.common.close}
           className={`absolute top-3 right-3 z-10 grid size-11 cursor-pointer place-items-center rounded-full bg-surface text-fg shadow-[0_2px_8px_oklch(0_0_0/0.15)] ring-1 ring-line transition-[background-color,scale] duration-150 hover:bg-raised active:scale-90 dv:top-3.5 dv:right-4 ${DV_ICON_BUTTON}`}
         >
-          <X className="size-5" aria-hidden="true" />
+          {/* 20px 은 시트 위에서 작아 보였다 — 버튼(44px)은 그대로, 표시만 24px · 조금 굵게 */}
+          <X className="size-6 stroke-[2.25]" aria-hidden="true" />
         </button>
         {children}
       </div>
