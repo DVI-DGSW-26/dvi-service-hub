@@ -48,11 +48,14 @@
     filter: blur(24px) saturate(0.8);
   }
   /* 홈 밖 덮개는 홈 덮개(--wall-veil)와 바탕색 사이 15% 자리(기본 0.55 → 0.62)라 홈보다 은은하고, 배경 선명도를 따라 같이 옅어진다. 전에는 80% 로 고정이라 흐린 그림이 거의 보이지 않았다 */
+  :root {
+    --wall-cover: calc(var(--wall-veil, 0.55) * 0.85 + 0.15);
+  }
   .wallpaper-muted::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: color-mix(in oklch, var(--color-bg) calc((var(--wall-veil, 0.55) * 0.85 + 0.15) * 100%), transparent);
+    background: color-mix(in oklch, var(--color-bg) calc(var(--wall-cover) * 100%), transparent);
   }
   /*
    * 카드 밖 바탕에 바로 놓인 글자(화면 설명 · 보기 전환 · 최근 사용 등)는 그 글자 뒤에만 바탕색 받침(.wall-plate)을 깐다 — 화면 전체 덮개는 배경이 보이게 그대로 둔다.
@@ -60,7 +63,7 @@
    * 가장자리는 같은 색 그림자로 번져 사라지게 한다 — 각진 상자면 글자를 끌어 고른 것처럼 보였다. 글자 자리는 상자 안이라 진하기 그대로다
    */
   :root:has(.wallpaper[data-muted]:not([data-off])) .wall-plate {
-    --plate: color-mix(in oklch, var(--color-bg) calc(max(0, 1 - (1 - var(--wall-floor, 0)) / (0.85 - 0.85 * var(--wall-veil, 0.55))) * 100%), transparent);
+    --plate: color-mix(in oklch, var(--color-bg) calc(max(0, 1 - (1 - var(--wall-floor, 0)) / (1 - var(--wall-cover))) * 100%), transparent);
     background-color: var(--plate);
     box-shadow: 0 0 12px 10px var(--plate);
   }
