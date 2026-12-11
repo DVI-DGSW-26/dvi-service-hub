@@ -68,14 +68,14 @@ export function Select<T extends string>({ value, onChange, options, label }: Se
         <ChevronDown className={`size-[18px] flex-none text-muted transition-transform duration-200 dv:size-4 dv:text-fg-subtle ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
 
-      <PickerPopover open={open} anchor={anchor} onClose={close} label={label} matchWidth className="p-1.5">
+      <PickerPopover open={open} anchor={anchor} onClose={close} label={label} matchWidth shrink className="p-1.5">
         {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- 초점은 안의 항목 단추가 받는다(화살표로 옮긴다) */}
         <div
           ref={listRef}
           role="listbox"
           aria-label={label}
           onKeyDown={(e) => moveOption(e, listRef.current)}
-          className="max-h-72 overflow-y-auto overscroll-contain"
+          className="max-h-[min(18rem,calc(var(--room,100dvh)-0.75rem))] overflow-y-auto overscroll-contain"
         >
           {options.map((o) => {
             const selected = o.value === value

@@ -7,6 +7,8 @@ interface PickerPopoverProps {
   label: string
   /** 펼친 버튼과 같은 너비로 (고르기 칸) */
   matchWidth?: boolean
+  /** 아래 자리가 모자라도 아래로 펴고 안쪽 목록을 그 자리만큼 줄인다(고르기 칸 — 안이 --room 높이까지 스크롤한다) */
+  shrink?: boolean
   /** Esc 로 닫은 뒤 초점이 돌아갈 곳. 없으면 anchor */
   returnFocus?: RefObject<HTMLElement | null>
   className?: string
@@ -17,7 +19,7 @@ interface PickerPopoverProps {
  * 날짜 · 시각 고르기 판. 모달 안 스크롤 상자에 잘리지 않도록 화면 기준(fixed)으로 띄운다.
  * 바깥을 누르거나 뒤가 스크롤되면 닫힌다. Esc 는 판만 닫고 모달은 그대로 둔다(기본 동작을 막아 dialog 의 cancel 이 일지 않게).
  */
-export function PickerPopover({ open, anchor, onClose, label, matchWidth = false, returnFocus, className = '', children }: PickerPopoverProps) {
+export function PickerPopover({ open, anchor, onClose, label, matchWidth = false, shrink = false, returnFocus, className = '', children }: PickerPopoverProps) {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<CSSProperties>()
 
@@ -35,7 +37,9 @@ export function PickerPopover({ open, anchor, onClose, label, matchWidth = false
     probe.style.cssText = 'position:fixed;visibility:hidden;inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left)'
     const safe = probe.getBoundingClientRect()
     probe.remove()
-    const below = safe.bottom - a.bottom - 12 >= el.offsetHeight
+    const room = safe.bottom - a.bottom - 12
+    // 고르기 목록은 항목 서너 개가 들어갈 자리만 있으면 아래로 — 위로 펴면 누른 칸 위로 목록이 솟아 어디서 나왔는지 헷갈렸다
+    const below = room >= el.offsetHeight || (shrink && room >= 160)
     // 휴대폰 시트는 dialog 가 fixed 의 기준 상자다(overlay.css 의 will-change: transform) — 화면 좌표에서 dialog 자리를 뺀다
     const box = el.closest('dialog')
     const cs = box && getComputedStyle(box)
@@ -44,8 +48,9 @@ export function PickerPopover({ open, anchor, onClose, label, matchWidth = false
       left: Math.max(safe.left + 8, Math.min(a.left, safe.right - el.offsetWidth - 8)) - origin.left,
       top: (below ? a.bottom + 6 : Math.max(safe.top + 8, a.top - el.offsetHeight - 6)) - origin.top,
       ...(matchWidth && { width: a.width }),
+      ...(shrink && below && ({ '--room': `${room - 6}px` } as CSSProperties)),
     })
-  }, [open, anchor, matchWidth])
+  }, [open, anchor, matchWidth, shrink])
 
   useEffect(() => {
     if (!open) return
