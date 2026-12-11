@@ -30,14 +30,19 @@ export function PickerPopover({ open, anchor, onClose, label, matchWidth = false
     if (!a || !el) return
     // 너비를 먼저 맞춰야 높이를 제대로 잰다
     if (matchWidth) el.style.width = `${a.width}px`
-    const below = innerHeight - a.bottom - 12 >= el.offsetHeight
+    // 화면 끝은 상태 표시줄 · 내비 바 안쪽 — 앱은 바 뒤까지 그려, 화면 끝에 붙이면 마지막 항목('기타' 등) 바로 밑이 내비 바 단추였다
+    const probe = document.body.appendChild(document.createElement('div'))
+    probe.style.cssText = 'position:fixed;visibility:hidden;top:var(--safe-top);bottom:var(--safe-bottom)'
+    const safe = probe.getBoundingClientRect()
+    probe.remove()
+    const below = safe.bottom - a.bottom - 12 >= el.offsetHeight
     // 휴대폰 시트는 dialog 가 fixed 의 기준 상자다(overlay.css 의 will-change: transform) — 화면 좌표에서 dialog 자리를 뺀다
     const box = el.closest('dialog')
     const cs = box && getComputedStyle(box)
     const origin = cs && (cs.transform !== 'none' || cs.willChange.includes('transform')) ? box.getBoundingClientRect() : { left: 0, top: 0 }
     setPos({
       left: Math.max(8, Math.min(a.left, innerWidth - el.offsetWidth - 8)) - origin.left,
-      top: (below ? a.bottom + 6 : Math.max(8, a.top - el.offsetHeight - 6)) - origin.top,
+      top: (below ? a.bottom + 6 : Math.max(safe.top + 8, a.top - el.offsetHeight - 6)) - origin.top,
       ...(matchWidth && { width: a.width }),
     })
   }, [open, anchor, matchWidth])
