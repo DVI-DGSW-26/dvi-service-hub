@@ -6,8 +6,8 @@ export type BadgeTone = 'accent' | 'info' | 'ok' | 'warn' | 'danger' | 'neutral'
 
 /** 디비전은 PDF 7.9 상태 배지(-soft 바탕 · -fg 글자 · -line 테두리) */
 const TONE: Record<BadgeTone, string> = {
-  accent: `badge-accent bg-accent-soft text-accent ${DV_TONE.brand}`,
-  info: `badge-accent bg-accent-soft text-accent ${DV_TONE.info}`,
+  accent: `on-accent-soft bg-accent-soft text-accent ${DV_TONE.brand}`,
+  info: `on-accent-soft bg-accent-soft text-accent ${DV_TONE.info}`,
   ok: `bg-ok-soft text-ok ${DV_TONE.success}`,
   warn: `bg-warn-soft text-warn ${DV_TONE.warn}`,
   danger: `bg-danger-soft text-danger ${DV_TONE.danger}`,

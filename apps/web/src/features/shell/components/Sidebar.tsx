@@ -65,7 +65,8 @@ export function Sidebar({ page, collapsed, onToggleCollapsed }: SidebarProps) {
         </div>
 
         <nav aria-label={t.layout.mainNav} className={`px-3 ${dragging ? 'cursor-grabbing' : ''}`}>
-          <div className="relative">
+          {/* 고른 칸 물방울만 강조 채움을 조금 진하게(0.53 → 0.48) — 칸이 낮아 위쪽 흰 광택이 글자 줄까지 내려와, 초록 · 청록에서 흰 글자가 4.3 까지 떨어졌다 */}
+          <div className="relative [--color-accent-fill:oklch(0.48_var(--accent-c)_var(--accent-h))]">
             <LiquidBlobs dropRef={dropRef} anchorRefs={anchorRefs} rounded="rounded-xl" />
 
             <ul ref={listRef} onPointerDown={onPointerDown} onDragStart={onDragStart} className="relative space-y-1 touch-none select-none">
