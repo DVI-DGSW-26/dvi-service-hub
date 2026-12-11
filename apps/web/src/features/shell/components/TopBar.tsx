@@ -56,16 +56,17 @@ function useScrolled(px: number) {
 }
 
 /**
- * 낮은 화면(휴대폰 가로 등, 높이 500px 아래) — 상단 바는 따라 내려오지 않고 본문과 함께 올라간다.
- * 폭만 보고 96px(디비전)이 되고 붙어 있어 탭 바와 함께 화면 절반 가까이를 덮었다. 디비전은 높이도 휴대폰과 같은 56px 로(DV_HEADER)
+ * 낮은 가로 화면(휴대폰 가로, 높이 500px 아래) — 상단 바는 따라 내려오지 않고 본문과 함께 올라간다.
+ * 폭만 보고 96px(디비전)이 되고 붙어 있어 탭 바와 함께 화면 절반 가까이를 덮었다. 디비전은 높이도 휴대폰과 같은 56px 로(DV_HEADER).
+ * 세로 화면은 키보드가 올라와 낮아져도 그대로 붙어 있다 — 높이만 보면 키보드를 여는 순간 상단 바가 본문과 함께 밀려 사라졌다
  */
-const LOW_HEADER = '[@media(max-height:500px)]:static!'
+const LOW_HEADER = '[@media(max-height:500px)_and_(orientation:landscape)]:static!'
 /**
  * 디비전 헤더 — 사이드바와 같은 surface(.sidebar-scope 로 다크도 같은 판), 테두리 · 그림자 없음. 넓은 화면 96px, 휴대폰 · 낮은 화면 56px.
  * 휴대폰의 .app-bar 규칙(styles/layout.css, 레이어 밖)은 클래식 전용이라 붙이지 않는다
  */
 const DV_HEADER =
-  `sidebar-scope sticky top-0 z-20 flex h-[calc(3.5rem+var(--safe-top))] items-center gap-2 bg-surface px-4 pt-[var(--safe-top)] sm:gap-3 md:h-[calc(6rem+var(--safe-top))] md:gap-6 md:px-6 [@media(max-height:500px)]:h-[calc(3.5rem+var(--safe-top))]! ${LOW_HEADER}`
+  `sidebar-scope sticky top-0 z-20 flex h-[calc(3.5rem+var(--safe-top))] items-center gap-2 bg-surface px-4 pt-[var(--safe-top)] sm:gap-3 md:h-[calc(6rem+var(--safe-top))] md:gap-6 md:px-6 [@media(max-height:500px)_and_(orientation:landscape)]:h-[calc(3.5rem+var(--safe-top))]! ${LOW_HEADER}`
 
 /** 본문 위에 떠 있는 유리 상단 바. 본문이 그 아래로 흘러 지나간다. 휴대폰에서는 화면 맨 위에 붙는다(styles/layout.css 의 .app-bar) */
 export function TopBar({ me, meLoading, page, query, onQueryChange, theme, onEditWidgets, onCustomize, editing }: TopBarProps) {
