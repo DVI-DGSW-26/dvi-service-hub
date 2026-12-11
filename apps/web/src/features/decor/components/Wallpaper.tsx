@@ -33,7 +33,7 @@ export function Wallpaper({ src, pos, muted = false, pagesOff = false }: { src: 
     el?.style.removeProperty('--wall-shown')
     if (el) delete el.dataset.swiping
   }, [muted, pagesOff])
-  // 홈 밖 바탕 위 글자 받침의 하한(--wall-floor, styles/home.css 의 .wall-plate) — 본문이 읽게 뿌리에 적는다. 그림 · 라이트 · 다크 · 디자인 · 강조색이 바뀌면 다시 잰다
+  // 홈 밖 덮개의 하한(--wall-floor, styles/home.css 의 .wallpaper-muted::after) — 본문이 읽게 뿌리에 적는다. 그림 · 라이트 · 다크 · 디자인 · 강조색이 바뀌면 다시 잰다
   const px = useRef<Uint8ClampedArray | null>(null)
   const floor = () => {
     const root = document.documentElement
