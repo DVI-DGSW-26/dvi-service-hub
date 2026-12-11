@@ -119,8 +119,8 @@ export function Modal({ open, onClose, labelledBy, wide = false, full = false, c
           aria-label={t.common.close}
           className={`absolute top-3 right-3 z-10 grid size-11 cursor-pointer place-items-center rounded-full bg-surface text-fg shadow-[0_2px_8px_oklch(0_0_0/0.15)] ring-1 ring-line transition-[background-color,scale] duration-150 hover:bg-raised active:scale-90 dv:top-3.5 dv:right-4 ${DV_ICON_BUTTON}`}
         >
-          {/* 20px 은 시트 위에서 작아 보였다 — 버튼(44px)은 그대로, 표시만 24px · 조금 굵게 */}
-          <X className="size-6 stroke-[2.25]" aria-hidden="true" />
+          {/* 20px 은 시트 위에서 작아 보였다 — 버튼은 그대로, 표시만 24px · 조금 굵게. 디비전 아이콘 버튼의 20px(DV_ICON_BUTTON)보다 앞서게 ! */}
+          <X className="size-6! stroke-[2.25]" aria-hidden="true" />
         </button>
         {children}
       </div>
