@@ -15,13 +15,13 @@ import { NowGuide, ScheduleRow } from './ScheduleRow'
 // 첫 화면 번들에서 빼고 한가할 때 미리 받는다 — 처음 누를 때 받고 기다리느라 늦게 열렸다
 const TodayModal = lazyPreload(() => import('./TodayModal').then((m) => ({ default: m.TodayModal })))
 
-/** 패널에 보여줄 일정 수 — 나머지는 전체 일정 모달에서 */
-const VISIBLE = 3
+/** 패널에 넣어 볼 일정 수 — 칸에 다 들어가지 않는 줄은 숨는다(useClipRows). 나머지는 전체 일정 모달에서 */
+const VISIBLE = 12
 
 /**
  * 오늘의 일정. 연령대가 넓은 사용자를 생각해
  * 시각은 크게 '오전/오후'로, 상태는 글자로, 지금 기준 안내는 문장으로 보여준다.
- * 일정이 많으면 끝난 일정은 건너뛰고 지금부터 3건만 — 패널 높이는 늘 같다.
+ * 일정이 많으면 끝난 일정은 건너뛰고 지금부터 칸에 들어가는 만큼만 — 패널 높이는 늘 같다.
  * 전체 · 지난 일정 · 검색은 '전체 N건' 버튼의 모달에서.
  */
 export function TodayPanel({ size, className = '' }: { size?: StackSize; className?: string }) {
@@ -35,13 +35,11 @@ export function TodayPanel({ size, className = '' }: { size?: StackSize; classNa
   const { data, isPending: loading, error } = useQuery({ ...scheduleQueries.recent(toIso(date)), select: (days) => days.at(-1)?.items })
   const items = data ?? []
 
-  // 좁은 화면 고정 칸은 들어가는 만큼 — 넓게 · 보통 · 크게 순으로 더 보인다. 넓은 화면 칸도 낮으면 다 들어가지 않는 줄은 숨긴다(useClipRows)
-  const visible = size ? 12 : VISIBLE
   const rows = useClipRows<HTMLOListElement>(true)
   // 작게(2×2) — 칸에 다 들어가지 않는 줄(전체 n건 등)은 숨긴다
   const body = useClipRows<HTMLButtonElement>(size === 's')
-  const shown = todayRows(items, (s) => statusOf(s, now), visible)
-  const more = items.length > visible
+  const shown = todayRows(items, (s) => statusOf(s, now), VISIBLE)
+  const more = items.length > VISIBLE
   const listModal = modal.mounted && (
     <Suspense>
       <TodayModal key={modal.key} items={items} now={now} date={date} open={modal.open} onClose={modal.close} />
