@@ -3,6 +3,7 @@
 import { KEYS, applyDesign, inApp, native, readPref, savedDesign } from '@/shared/lib'
 import { setGlassAttr } from './glass'
 import { GLASS_LEGACY, glassSee, parseLevel, wallVeil } from './levels'
+import { startLens } from './liquidGlass'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 
@@ -121,4 +122,5 @@ export function applySavedPrefs() {
   applyCardSee(savedCardSee())
   applyWallVeil(savedWallVeil())
   applyMotion(savedMotion())
+  startLens()
 }

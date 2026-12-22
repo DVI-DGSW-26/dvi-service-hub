@@ -176,6 +176,9 @@ test('lookFor — 넓은 크기가 안 들어가는 칸은 넓게 · 작게 · �
     assert.deepEqual(new Set([[74, 88.9], [75.3, 92.3]].map(([cw, rh]) => lookFor({ sizes: ['s', 'm', 'l'], compact: ALL }, span(w, cw), span(h, rh)) ?? 'wide')), new Set([want]))
   // 1280 · 1366 폭의 처음 배치 8칸(디비전 300 · 329px)은 넓은 크기 그대로
   assert.equal(lookFor({ sizes: ['s', 'm', 'l'], compact: ALL }, 300, 340), undefined)
+  // 1024 폭의 처음 배치 16칸(480 · 461px)은 높아서 넓은 크기, 낮으면 넓게
+  for (const w of [480, 461]) assert.equal(lookFor({ sizes: ['m', 'xl'], compact: ['w', 's'] }, w, 340), undefined)
+  assert.equal(lookFor({ sizes: ['m', 'xl'], compact: ['w', 's'] }, 480, 300), 'w')
   // 빌린 모양이 없는 위젯은 늘 넓은 크기, 하나도 안 들어가는 칸은 좁은 화면의 작게(인사 카드처럼 compact 에 없어도)
   assert.equal(lookFor({ sizes: ['s'] }, 100, 100), undefined)
   assert.equal(lookFor({ sizes: ['s'], compact: ALL, stack: ['s'] }, 100, 100), 's')

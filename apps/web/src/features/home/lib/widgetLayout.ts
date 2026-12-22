@@ -63,6 +63,8 @@ export const LOOK_PX: Record<CompactLook, { w: number; h: number }> = {
  * 2560 의 3 · 4칸(262 · 356px) · 2행(198px)이 두 디자인에서 같은 쪽. 1280 폭 처음 배치의 8칸(300px)도 넓은 크기 그대로
  */
 const BORROW = { w: 7 / 8, h: 40 }
+/** M 부터 그리는 위젯(인사 카드 · 업무시스템)은 칸이 이만큼 높으면 이 폭까지 넓은 크기로 — 1024 폭 처음 배치(480 · 461 × 340px)에서 한 줄짜리 '넓게'가 세로로 늘어나 카드 넷만 보였다 */
+const TALL_M = { w: 448, h: 320 }
 
 /**
  * 칸(px)에 그릴 빌린 모양 — 넓은 크기가 들어가면 undefined. compact(위젯이 넓은 화면에서 빌려 쓰는 모양) 중 들어가는 것을 넓게 → 작게 → 띠 순으로.
@@ -71,7 +73,8 @@ const BORROW = { w: 7 / 8, h: 40 }
 export function lookFor(def: { sizes: WidgetSize[]; compact?: CompactLook[]; stack?: StackSize[] }, w: number, h: number): CompactLook | undefined {
   const min = minSize(def.sizes)
   const looks = def.compact ?? []
-  if (!looks.length || (w >= min.w * BORROW.w && h >= min.h - BORROW.h)) return undefined
+  const tall = min.w === PX.m.w && w >= TALL_M.w && h >= TALL_M.h
+  if (!looks.length || tall || (w >= min.w * BORROW.w && h >= min.h - BORROW.h)) return undefined
   const ok = (Object.keys(LOOK_PX) as CompactLook[]).filter((s) => looks.includes(s))
   return ok.find((s) => w >= LOOK_PX[s].w && h >= LOOK_PX[s].h) ?? (def.stack?.includes('s') ? 's' : ok[0])
 }

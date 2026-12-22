@@ -68,7 +68,7 @@ export function ServiceCard({ service: s, variant = 'compact' }: ServiceCardProp
       title={dense ? s.description || undefined : undefined}
     >
       {/* 홈 카드가 좁으면(위젯을 줄였을 때) 로고를 위로 올리고 별은 모서리로 — 이름 · 설명이 카드 폭을 다 쓴다 */}
-      {/* dense 는 칸을 채워 높아지면(5.5rem 넘게) 넓은 여백 · 큰 이름 · 설명 두 줄 */}
+      {/* dense 는 이름 아래 설명 한 줄(3.25rem 아래로 낮으면 이름만), 칸을 채워 높아지면(5.5rem 넘게) 넓은 여백 · 큰 이름 · 설명 두 줄 */}
       <div className={dense ? 'flex h-full items-center gap-2.5 p-2 [@container(min-height:5.5rem)]:gap-3.5 [@container(min-height:5.5rem)]:p-4' : `flex items-start gap-3 p-4 ${detailed ? 'dv:p-5' : 'max-sm:p-3 fit:p-3 tall:p-4 @max-[14rem]:flex-col @max-[14rem]:items-stretch @max-[14rem]:gap-2'}`}>
         <ServiceLogo service={s} size={detailed ? 'lg' : dense ? 'fluid' : 'md'} />
         <div className="min-w-0 flex-1">
@@ -92,7 +92,7 @@ export function ServiceCard({ service: s, variant = 'compact' }: ServiceCardProp
               s.inDevelopment && <Badge tone="neutral">{t.systems.inDevelopment}</Badge>
             )}
           </div>
-          {s.description && <p className={`mt-1 text-sm/normal text-muted ${dense ? 'line-clamp-2 [@container(max-height:5.5rem)]:hidden' : detailed ? '' : 'line-clamp-2 max-sm:line-clamp-1 fit:line-clamp-1 tall:line-clamp-2'}`}>{s.description}</p>}
+          {s.description && <p className={`text-muted ${dense ? 'line-clamp-1 text-xs [@container(max-height:3.25rem)]:hidden [@container(min-height:5.5rem)]:mt-1 [@container(min-height:5.5rem)]:line-clamp-2 [@container(min-height:5.5rem)]:text-sm/normal' : `mt-1 text-sm/normal ${detailed ? '' : 'line-clamp-2 max-sm:line-clamp-1 fit:line-clamp-1 tall:line-clamp-2'}`}`}>{s.description}</p>}
           {detailed && <p className="mt-1.5 text-xs text-muted">{new URL(primary.url).host}</p>}
         </div>
         {!dense && (

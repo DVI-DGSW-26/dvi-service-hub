@@ -177,7 +177,7 @@ function Greeting({ name, loading, small = false }: { name?: string; loading: bo
   }
 
   return (
-    <h1 className="mt-3 min-h-[2.5em] text-[clamp(26px,2.8vw,36px)]/[1.25] font-bold tracking-[-0.03em] text-balance max-sm:mt-2 max-sm:min-h-0 max-sm:text-[25px] fit:min-h-0 fit:text-[32px] dv:mt-2 dv:text-3xl/snug dv:tracking-normal dv:max-sm:text-xl/snug dv:fit:text-3xl/snug">
+    <h1 className="mt-3 min-h-[2.5em] text-[clamp(26px,2.8vw,36px)]/[1.25] font-bold tracking-[-0.03em] text-balance max-sm:mt-2 max-sm:min-h-0 max-sm:text-[25px] fit:min-h-0 fit:text-[32px] fit:@max-[440px]:text-2xl dv:mt-2 dv:text-3xl/snug dv:tracking-normal dv:max-sm:text-xl/snug dv:fit:text-3xl/snug dv:fit:@max-[440px]:text-2xl/snug">
       <span key={line} className="block animate-greet fit:line-clamp-2">
         {line} <span aria-hidden="true">👋</span>
       </span>
